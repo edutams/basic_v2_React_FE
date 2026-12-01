@@ -54,6 +54,7 @@ import {
 import { fetchHolidays } from '@/api/tenant/holidays/holidayApi';
 import { fetchCalendarOverview } from '@/api/tenant/calendar/calendarAnalyticsApi';
 import CalendarIntelligence from './CalendarIntelligence';
+import WeeklyActivityModal from './WeeklyActivityModal';
 import TermCalendarCard from '@/pages/tenant/school-dashboard/AdminDashboard/components/TermCalendarCard';
 import { SchoolCalendarModal } from '@/pages/tenant/staff-manager/non-teaching-dashboard/components/School-calendar';
 
@@ -166,8 +167,14 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
   }, [calendarModalOpen, activeSessionTermId]);
 
   const termDateRange = (() => {
-    const starts = weeks.map((w) => w.start_date).filter(Boolean).sort();
-    const ends = weeks.map((w) => w.end_date).filter(Boolean).sort();
+    const starts = weeks
+      .map((w) => w.start_date)
+      .filter(Boolean)
+      .sort();
+    const ends = weeks
+      .map((w) => w.end_date)
+      .filter(Boolean)
+      .sort();
     return {
       start: starts.length ? formatIsoDate(starts[0]) : null,
       end: ends.length ? formatIsoDate(ends[ends.length - 1]) : null,
@@ -290,7 +297,10 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
   };
 
   const loadTenantSessions = async () => {
-    const res = await fetchTenantSessions({ page: sessionsPage + 1, per_page: sessionsRowsPerPage });
+    const res = await fetchTenantSessions({
+      page: sessionsPage + 1,
+      per_page: sessionsRowsPerPage,
+    });
     if (res.status) {
       setTenantSessions(res.data);
       setSessionsTotal(res.total);
@@ -452,7 +462,8 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
     } catch (error) {
       setBlockingNotice({
         open: true,
-        title: session.status !== 'active' ? 'Cannot Activate Session' : 'Cannot Deactivate Session',
+        title:
+          session.status !== 'active' ? 'Cannot Activate Session' : 'Cannot Deactivate Session',
         message: error.response?.data?.message || 'Failed to update status',
       });
     } finally {
@@ -636,6 +647,19 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
     }
   };
 
+  const [activityModalWeek, setActivityModalWeek] = useState(null);
+  const [weekMenuAnchor, setWeekMenuAnchor] = useState(null);
+  const [selectedWeekItem, setSelectedWeekItem] = useState(null);
+
+  const handleWeekMenuOpen = (event, item) => {
+    setWeekMenuAnchor(event.currentTarget);
+    setSelectedWeekItem(item);
+  };
+  const handleWeekMenuClose = () => {
+    setWeekMenuAnchor(null);
+    setSelectedWeekItem(null);
+  };
+
   const handleToggleWeekStatus = async (id) => {
     try {
       const response = await toggleWeekStatus(id);
@@ -762,19 +786,35 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                       {loading ? (
                         Array.from({ length: 4 }).map((_, i) => (
                           <TableRow key={i}>
-                            <TableCell><Skeleton variant="text" width={20} /></TableCell>
-                            <TableCell><Skeleton variant="text" width={140} height={20} /></TableCell>
-                            <TableCell align="center"><Skeleton variant="rounded" width={60} height={22} sx={{ borderRadius: '12px', mx: 'auto' }} /></TableCell>
-                            <TableCell align="center"><Skeleton variant="circular" width={28} height={28} sx={{ mx: 'auto' }} /></TableCell>
+                            <TableCell>
+                              <Skeleton variant="text" width={20} />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton variant="text" width={140} height={20} />
+                            </TableCell>
+                            <TableCell align="center">
+                              <Skeleton
+                                variant="rounded"
+                                width={60}
+                                height={22}
+                                sx={{ borderRadius: '12px', mx: 'auto' }}
+                              />
+                            </TableCell>
+                            <TableCell align="center">
+                              <Skeleton
+                                variant="circular"
+                                width={28}
+                                height={28}
+                                sx={{ mx: 'auto' }}
+                              />
+                            </TableCell>
                           </TableRow>
                         ))
                       ) : tenantSessions.length > 0 ? (
                         tenantSessions.map((session, i) => (
                           <TableRow key={session.id} hover>
                             <TableCell>{sessionsPage * sessionsRowsPerPage + i + 1}</TableCell>
-                            <TableCell sx={{ fontWeight: 500 }}>
-                              {session.session_name}
-                            </TableCell>
+                            <TableCell sx={{ fontWeight: 500 }}>{session.session_name}</TableCell>
                             <TableCell align="center">
                               <Chip
                                 label={session.status}
@@ -800,7 +840,8 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                         <TableRow>
                           <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
                             <Alert severity="info" sx={{ justifyContent: 'center' }}>
-                              No sessions added yet. Click "Add New Session" to fetch one from the landlord.
+                              No sessions added yet. Click "Add New Session" to fetch one from the
+                              landlord.
                             </Alert>
                           </TableCell>
                         </TableRow>
@@ -858,10 +899,28 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                       {loading ? (
                         Array.from({ length: 3 }).map((_, i) => (
                           <TableRow key={i}>
-                            <TableCell><Skeleton variant="text" width={20} /></TableCell>
-                            <TableCell><Skeleton variant="text" width={120} height={20} /></TableCell>
-                            <TableCell align="center"><Skeleton variant="rounded" width={60} height={22} sx={{ borderRadius: '12px', mx: 'auto' }} /></TableCell>
-                            <TableCell align="center"><Skeleton variant="circular" width={28} height={28} sx={{ mx: 'auto' }} /></TableCell>
+                            <TableCell>
+                              <Skeleton variant="text" width={20} />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton variant="text" width={120} height={20} />
+                            </TableCell>
+                            <TableCell align="center">
+                              <Skeleton
+                                variant="rounded"
+                                width={60}
+                                height={22}
+                                sx={{ borderRadius: '12px', mx: 'auto' }}
+                              />
+                            </TableCell>
+                            <TableCell align="center">
+                              <Skeleton
+                                variant="circular"
+                                width={28}
+                                height={28}
+                                sx={{ mx: 'auto' }}
+                              />
+                            </TableCell>
                           </TableRow>
                         ))
                       ) : tenantTerms.length > 0 ? (
@@ -895,7 +954,8 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                         <TableRow>
                           <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
                             <Alert severity="info" sx={{ justifyContent: 'center' }}>
-                              No terms synced yet. Click "Sync Terms" to pull them from the landlord.
+                              No terms synced yet. Click "Sync Terms" to pull them from the
+                              landlord.
                             </Alert>
                           </TableCell>
                         </TableRow>
@@ -974,9 +1034,25 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                       {loading ? (
                         Array.from({ length: 4 }).map((_, i) => (
                           <TableRow key={i}>
-                            <TableCell><Skeleton variant="text" width={180} height={20} /></TableCell>
-                            <TableCell align="center"><Skeleton variant="rounded" width={60} height={22} sx={{ borderRadius: '12px', mx: 'auto' }} /></TableCell>
-                            <TableCell align="center"><Skeleton variant="circular" width={28} height={28} sx={{ mx: 'auto' }} /></TableCell>
+                            <TableCell>
+                              <Skeleton variant="text" width={180} height={20} />
+                            </TableCell>
+                            <TableCell align="center">
+                              <Skeleton
+                                variant="rounded"
+                                width={60}
+                                height={22}
+                                sx={{ borderRadius: '12px', mx: 'auto' }}
+                              />
+                            </TableCell>
+                            <TableCell align="center">
+                              <Skeleton
+                                variant="circular"
+                                width={28}
+                                height={28}
+                                sx={{ mx: 'auto' }}
+                              />
+                            </TableCell>
                           </TableRow>
                         ))
                       ) : sessionTerms.length > 0 ? (
@@ -1113,24 +1189,22 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                 </Box>
 
                 {/* ── Generate hint  ── */}
-                {Boolean(activeSessionTermId) &&
-                  weeks.length === 0 &&
-                  hintStyle && (
-                    <ArrowHint
-                      show
-                      label="Set dates &amp; click Generate ☝️"
-                      direction="up-right"
-                      mode="persistent"
-                      delay="0.3s"
-                      position={{
-                        position: 'absolute',
-                        top: hintStyle.top,
-                        left: hintStyle.left,
-                        width: hintStyle.width,
-                        zIndex: 10,
-                      }}
-                    />
-                  )}
+                {Boolean(activeSessionTermId) && weeks.length === 0 && hintStyle && (
+                  <ArrowHint
+                    show
+                    label="Set dates &amp; click Generate ☝️"
+                    direction="up-right"
+                    mode="persistent"
+                    delay="0.3s"
+                    position={{
+                      position: 'absolute',
+                      top: hintStyle.top,
+                      left: hintStyle.left,
+                      width: hintStyle.width,
+                      zIndex: 10,
+                    }}
+                  />
+                )}
 
                 <TableContainer sx={{ maxHeight: 320, overflowY: 'auto' }}>
                   <Table size="small" stickyHeader sx={{ whiteSpace: 'nowrap' }}>
@@ -1139,7 +1213,11 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                         <TableCell sx={{ fontWeight: 'bold' }}>Week</TableCell>
                         <TableCell sx={{ fontWeight: 'bold' }}>Start Date</TableCell>
                         <TableCell sx={{ fontWeight: 'bold' }}>End Date</TableCell>
-                        <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
+                        {/* <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell> */}
+                        <TableCell sx={{ fontWeight: 'bold' }}>Weekly Activity</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 'bold' }}>
+                          Action
+                        </TableCell>
                         <TableCell sx={{ fontWeight: 'bold', width: 48 }} />
                       </TableRow>
                     </TableHead>
@@ -1147,10 +1225,31 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                       {weeksLoading ? (
                         Array.from({ length: 4 }).map((_, i) => (
                           <TableRow key={i}>
-                            <TableCell><Skeleton variant="text" width={60} /></TableCell>
-                            <TableCell><Skeleton variant="text" width={90} /></TableCell>
-                            <TableCell><Skeleton variant="text" width={90} /></TableCell>
-                            <TableCell><Skeleton variant="rounded" width={60} height={22} sx={{ borderRadius: '12px' }} /></TableCell>
+                            <TableCell>
+                              <Skeleton variant="text" width={60} />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton variant="text" width={90} />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton variant="text" width={90} />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton
+                                variant="rounded"
+                                width={60}
+                                height={22}
+                                sx={{ borderRadius: '12px' }}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton
+                                variant="rounded"
+                                width={70}
+                                height={22}
+                                sx={{ borderRadius: '12px' }}
+                              />
+                            </TableCell>
                             <TableCell />
                           </TableRow>
                         ))
@@ -1162,7 +1261,7 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                               <TableCell sx={{ fontWeight: 500 }}>{item.week_name}</TableCell>
                               <TableCell>{item.start_date || 'N/A'}</TableCell>
                               <TableCell>{item.end_date || 'N/A'}</TableCell>
-                              <TableCell>
+                              {/* <TableCell>
                                 <Chip
                                   label={item.status}
                                   size="small"
@@ -1173,26 +1272,32 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                                     color: item.status === 'active' ? '#166534' : '#991b1b',
                                   }}
                                 />
+                              </TableCell> */}
+                              <TableCell>
+                                <Chip
+                                  label={item.has_activity ? 'Posted' : 'Not posted'}
+                                  size="small"
+                                  sx={{
+                                    bgcolor: item.has_activity ? '#dcfce7' : '#fef3c7',
+                                    color: item.has_activity ? '#166534' : '#92400e',
+                                    fontWeight: 500,
+                                  }}
+                                />
                               </TableCell>
                               <TableCell align="center">
-                                {isLast && (
-                                  <IconButton
-                                    size="small"
-                                    color="error"
-                                    onClick={() => setConfirmDeleteWeek(true)}
-                                    disabled={loading}
-                                    title="Remove last week"
-                                  >
-                                    <IconTrash size={15} />
-                                  </IconButton>
-                                )}
+                                <IconButton
+                                  size="small"
+                                  onClick={(e) => handleWeekMenuOpen(e, item)}
+                                >
+                                  <MoreVertIcon size={18} />
+                                </IconButton>
                               </TableCell>
                             </TableRow>
                           );
                         })
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
+                          <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
                             <Typography color="textSecondary">
                               No weeks generated yet for this term.
                             </Typography>
@@ -1213,7 +1318,12 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
       </Grid>
 
       {/* ── Add Session Modal ── */}
-      <Dialog open={addSessionOpen} onClose={() => setAddSessionOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={addSessionOpen}
+        onClose={() => setAddSessionOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>Add New Session</DialogTitle>
         <DialogContent>
           <TextField
@@ -1257,8 +1367,8 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
         <DialogTitle>Rename Term</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-            Give this term whatever name your school uses — e.g. "Harmattan" instead of
-            "First Term". This only changes the name; the term id stays the same.
+            Give this term whatever name your school uses — e.g. "Harmattan" instead of "First
+            Term". This only changes the name; the term id stays the same.
           </Typography>
           <TextField
             fullWidth
@@ -1297,9 +1407,7 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
             fullWidth
             label="Session"
             value={sessionTermForm.session_id}
-            onChange={(e) =>
-              setSessionTermForm((p) => ({ ...p, session_id: e.target.value }))
-            }
+            onChange={(e) => setSessionTermForm((p) => ({ ...p, session_id: e.target.value }))}
             margin="normal"
             size="small"
             helperText={
@@ -1373,9 +1481,9 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
             {confirmSessionToggle.session?.status !== 'active' && (
               <Box mt={2}>
                 <Alert severity="info" sx={{ '& .MuiAlert-message': { fontSize: '0.8125rem' } }}>
-                  Only one session can be active at a time. If a different session's term is
-                  still the one actually running the school, this will be refused — deactivate
-                  it on the "Session/Term" tab first, then activate this session.
+                  Only one session can be active at a time. If a different session's term is still
+                  the one actually running the school, this will be refused — deactivate it on the
+                  "Session/Term" tab first, then activate this session.
                 </Alert>
               </Box>
             )}
@@ -1438,7 +1546,9 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
           <Box sx={{ mt: 1 }}>
             <Typography>
               Are you sure you want to{' '}
-              <strong>{confirmToggle.mapping?.status === 'active' ? 'deactivate' : 'activate'}</strong>{' '}
+              <strong>
+                {confirmToggle.mapping?.status === 'active' ? 'deactivate' : 'activate'}
+              </strong>{' '}
               <strong>
                 {confirmToggle.mapping?.session?.session_name} -{' '}
                 {confirmToggle.mapping?.term?.term_name}
@@ -1544,6 +1654,55 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
           {selectedMapping?.status === 'active' ? 'Deactivate' : 'Activate'}
         </MenuItem>
       </Menu>
+
+      {/* ── Week Row Action Menu ── */}
+      <Menu
+        anchorEl={weekMenuAnchor}
+        open={Boolean(weekMenuAnchor)}
+        onClose={handleWeekMenuClose}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <MenuItem
+          onClick={() => {
+            setActivityModalWeek(selectedWeekItem);
+            handleWeekMenuClose();
+          }}
+        >
+          <IconEdit size={14} style={{ marginRight: 8 }} />
+          {selectedWeekItem?.has_activity ? 'Edit Weekly Activity' : 'Post Weekly Activity'}
+        </MenuItem>
+        {selectedWeekItem && weeks[weeks.length - 1]?.wk_id === selectedWeekItem.wk_id && (
+          <MenuItem
+            onClick={() => {
+              setConfirmDeleteWeek(true);
+              handleWeekMenuClose();
+            }}
+            sx={{ color: 'error.main' }}
+          >
+            <IconTrash size={14} style={{ marginRight: 8 }} />
+            Remove Last Week
+          </MenuItem>
+        )}
+      </Menu>
+
+      <WeeklyActivityModal
+        open={Boolean(activityModalWeek)}
+        weekTerm={activityModalWeek}
+        onClose={() => setActivityModalWeek(null)}
+        onSaved={() => {
+          showSnackbar(
+            activityModalWeek?.has_activity
+              ? 'Weekly activity updated successfully'
+              : 'Weekly activity posted successfully',
+            'success',
+          );
+          loadWeeksData(activeSessionTermId);
+        }}
+        onError={() =>
+          showSnackbar('Could not save this weekly activity. Please try again.', 'error')
+        }
+      />
     </Box>
   );
 };

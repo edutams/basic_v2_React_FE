@@ -28,6 +28,10 @@ import {
   DialogActions,
   Snackbar,
 } from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import dayjs from 'dayjs';
 import { usePermissions } from '@/context/TenantContext/permissions';
 import PageContainer from '@/components/container/PageContainer';
 import ParentCard from '@/components/shared/ParentCard';
@@ -82,6 +86,7 @@ const PostExpenditure = () => {
   const [activeStatus, setActiveStatus] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
   const [sessionTerm, setSessionTerm] = useState({ sessionId: null, termId: null });
+  const [dateRange, setDateRange] = useState({ from: '', to: '' });
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [page, setPage] = useState(1);
@@ -104,7 +109,13 @@ const PostExpenditure = () => {
   const [tableLoading, setTableLoading] = useState(true);
   const [tableRows, setTableRows] = useState([]);
   const [tableMeta, setTableMeta] = useState({ last_page: 1, total: 0 });
-  const [tableCounts, setTableCounts] = useState({ pending: 0, outstanding: 0, full: 0, rejected: 0, all: 0 });
+  const [tableCounts, setTableCounts] = useState({
+    pending: 0,
+    outstanding: 0,
+    full: 0,
+    rejected: 0,
+    all: 0,
+  });
 
   useEffect(() => {
     fetchIncomeExpenditureSummary()
@@ -118,14 +129,22 @@ const PostExpenditure = () => {
   const fetchEntries = useCallback(() => {
     setLoading(true);
     fetchExpenditureEntries({
-        ...(searchQuery ? { search: searchQuery } : {}),
-        ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
-        ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
-      })
+      ...(searchQuery ? { search: searchQuery } : {}),
+      ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
+      ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
+      ...(dateRange.from ? { date_from: dateRange.from } : {}),
+      ...(dateRange.to ? { date_to: dateRange.to } : {}),
+    })
       .then((res) => setEntries(res?.data || []))
-      .catch(() => setSnackbar({ open: true, message: 'Could not load expenditure entries.', severity: 'error' }))
+      .catch(() =>
+        setSnackbar({
+          open: true,
+          message: 'Could not load expenditure entries.',
+          severity: 'error',
+        }),
+      )
       .finally(() => setLoading(false));
-  }, [searchQuery, sessionTerm]);
+  }, [searchQuery, sessionTerm, dateRange]);
 
   useEffect(() => {
     fetchEntries();
@@ -139,28 +158,39 @@ const PostExpenditure = () => {
   const fetchTableRows = useCallback(() => {
     setTableLoading(true);
     fetchExpenditureEntries({
-        tab: activeStatus,
-        page,
-        per_page: rowsPerPage,
-        ...(searchQuery ? { search: searchQuery } : {}),
-        ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
-        ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
-      })
+      tab: activeStatus,
+      page,
+      per_page: rowsPerPage,
+      ...(searchQuery ? { search: searchQuery } : {}),
+      ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
+      ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
+      ...(dateRange.from ? { date_from: dateRange.from } : {}),
+      ...(dateRange.to ? { date_to: dateRange.to } : {}),
+    })
       .then((res) => {
         setTableRows(res?.data || []);
         setTableMeta(res?.meta || { last_page: 1, total: 0 });
         setTableCounts(res?.counts || { pending: 0, outstanding: 0, full: 0, rejected: 0, all: 0 });
       })
-      .catch(() => setSnackbar({ open: true, message: 'Could not load expenditure entries.', severity: 'error' }))
+      .catch(() =>
+        setSnackbar({
+          open: true,
+          message: 'Could not load expenditure entries.',
+          severity: 'error',
+        }),
+      )
       .finally(() => setTableLoading(false));
-  }, [activeStatus, page, searchQuery, sessionTerm]);
+  }, [activeStatus, page, searchQuery, sessionTerm, dateRange]);
 
   useEffect(() => {
     fetchTableRows();
   }, [fetchTableRows]);
 
   const counts = tableCounts;
-  const paginatedData = useMemo(() => tableRows.map((e) => ({ ...e, _tab: getEntryTabStatus(e) })), [tableRows]);
+  const paginatedData = useMemo(
+    () => tableRows.map((e) => ({ ...e, _tab: getEntryTabStatus(e) })),
+    [tableRows],
+  );
   const pageCount = tableMeta.last_page || 1;
   const safePage = page;
 
@@ -190,7 +220,12 @@ const PostExpenditure = () => {
     const map = new Map();
     entries.forEach((e) => {
       if (!e.vendor) return;
-      const cur = map.get(e.vendor.name) || { vendor: e.vendor.name, actual: 0, paid: 0, balance: 0 };
+      const cur = map.get(e.vendor.name) || {
+        vendor: e.vendor.name,
+        actual: 0,
+        paid: 0,
+        balance: 0,
+      };
       cur.actual += Number(e.actual_amount);
       cur.paid += Number(e.paid_amount);
       cur.balance += Number(e.balance_amount);
@@ -208,7 +243,10 @@ const PostExpenditure = () => {
     entries.forEach((e) => (e.installments || []).forEach((i) => map.set(i.id, Number(i.amount))));
     return map;
   }, [entries]);
-  const selectedInstallmentTotal = selectedIds.reduce((s, id) => s + (installmentAmountById.get(id) || 0), 0);
+  const selectedInstallmentTotal = selectedIds.reduce(
+    (s, id) => s + (installmentAmountById.get(id) || 0),
+    0,
+  );
 
   // ===================== Menu / modal / selection handlers =====================
   const handleMenuOpen = (event, row) => {
@@ -244,17 +282,22 @@ const PostExpenditure = () => {
   const toggleRow = (row) => {
     const pending = getPendingInstallment(row);
     if (!pending) return;
-    setSelectedIds((prev) => (prev.includes(pending.id) ? prev.filter((x) => x !== pending.id) : [...prev, pending.id]));
+    setSelectedIds((prev) =>
+      prev.includes(pending.id) ? prev.filter((x) => x !== pending.id) : [...prev, pending.id],
+    );
   };
   const pendingRowsOnPage = paginatedData.filter((r) => getPendingInstallment(r));
   const toggleAllOnPage = () => {
     const ids = pendingRowsOnPage.map((r) => getPendingInstallment(r).id);
     const allSelected = ids.length > 0 && ids.every((id) => selectedIds.includes(id));
-    setSelectedIds((prev) => (allSelected ? prev.filter((id) => !ids.includes(id)) : [...new Set([...prev, ...ids])]));
+    setSelectedIds((prev) =>
+      allSelected ? prev.filter((id) => !ids.includes(id)) : [...new Set([...prev, ...ids])],
+    );
   };
   const clearSelection = () => setSelectedIds([]);
 
-  const requestBulkApprove = () => setConfirmAction({ type: 'bulkApprove', installmentIds: [...selectedIds] });
+  const requestBulkApprove = () =>
+    setConfirmAction({ type: 'bulkApprove', installmentIds: [...selectedIds] });
   const requestBulkReject = () => {
     setRejectReason('');
     setConfirmAction({ type: 'bulkReject', installmentIds: [...selectedIds] });
@@ -266,7 +309,8 @@ const PostExpenditure = () => {
 
     let request;
     if (type === 'approve') request = approveExpenditureInstallment(installmentIds[0]);
-    else if (type === 'reject') request = rejectExpenditureInstallment(installmentIds[0], rejectReason || null);
+    else if (type === 'reject')
+      request = rejectExpenditureInstallment(installmentIds[0], rejectReason || null);
     else if (type === 'bulkApprove') request = bulkApproveExpenditureInstallments(installmentIds);
     else request = bulkRejectExpenditureInstallments(installmentIds, rejectReason || null);
 
@@ -279,7 +323,11 @@ const PostExpenditure = () => {
         fetchTableRows();
       })
       .catch((err) => {
-        setSnackbar({ open: true, message: err.response?.data?.message || 'Something went wrong. Please try again.', severity: 'error' });
+        setSnackbar({
+          open: true,
+          message: err.response?.data?.message || 'Something went wrong. Please try again.',
+          severity: 'error',
+        });
         setConfirmAction(null);
       });
   };
@@ -287,7 +335,10 @@ const PostExpenditure = () => {
   const statusLabel = STATUS_TABS.find((s) => s.value === activeStatus)?.label.toLowerCase() || '';
 
   return (
-    <PageContainer title="Post Expenditure" description="Record, approve and post school expenditure">
+    <PageContainer
+      title="Post Expenditure"
+      description="Record, approve and post school expenditure"
+    >
       <Box sx={{ mt: 1 }}>
         {/* ===================== Header ===================== */}
         <Box
@@ -330,7 +381,12 @@ const PostExpenditure = () => {
             variant="contained"
             onClick={openCreateModal}
             startIcon={<IconPlus size={18} />}
-            sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+            sx={{
+              borderRadius: '8px',
+              textTransform: 'none',
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+            }}
           >
             Post Expenditure
           </Button>
@@ -420,7 +476,54 @@ const PostExpenditure = () => {
                 })}
               </Box>
 
-              {/* ===================== Search + Session/Term filter ===================== */}
+              {/* ===================== Session/Term + date range, then search ===================== */}
+              <Box
+                sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.2, mb: 1.5 }}
+              >
+                <SessionTermFilter
+                  onChange={(value) => {
+                    setSessionTerm(value);
+                    setPage(1);
+                  }}
+                />
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                  <DatePicker
+                    label="From"
+                    value={dateRange.from ? dayjs(dateRange.from) : null}
+                    onChange={(newValue) => {
+                      setDateRange((prev) => ({
+                        ...prev,
+                        from: newValue?.isValid() ? newValue.format('YYYY-MM-DD') : '',
+                      }));
+                      setPage(1);
+                    }}
+                    maxDate={dateRange.to ? dayjs(dateRange.to) : undefined}
+                    format="DD MMM YYYY"
+                    slotProps={{
+                      textField: { size: 'small', sx: { minWidth: 100 } },
+                      field: { clearable: true },
+                    }}
+                  />
+                  <DatePicker
+                    label="To"
+                    value={dateRange.to ? dayjs(dateRange.to) : null}
+                    onChange={(newValue) => {
+                      setDateRange((prev) => ({
+                        ...prev,
+                        to: newValue?.isValid() ? newValue.format('YYYY-MM-DD') : '',
+                      }));
+                      setPage(1);
+                    }}
+                    minDate={dateRange.from ? dayjs(dateRange.from) : undefined}
+                    format="DD MMM YYYY"
+                    slotProps={{
+                      textField: { size: 'small', sx: { minWidth: 100 } },
+                      field: { clearable: true },
+                    }}
+                  />
+                </LocalizationProvider>
+              </Box>
+
               <Grid container spacing={1.5} sx={{ mb: 2 }}>
                 <Grid size={{ xs: 12, md: 7 }}>
                   <TextField
@@ -439,15 +542,6 @@ const PostExpenditure = () => {
                         </InputAdornment>
                       ),
                       sx: { borderRadius: '8px' },
-                    }}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 5 }}>
-                  <SessionTermFilter
-                    autoSelectActive={false}
-                    onChange={(value) => {
-                      setSessionTerm(value);
-                      setPage(1);
                     }}
                   />
                 </Grid>
@@ -518,17 +612,33 @@ const PostExpenditure = () => {
                   <TableHead>
                     <TableRow
                       sx={{
-                        bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#F8FAFC',
-                        '& .MuiTableCell-root': { borderBottom: `1px solid ${theme.palette.divider}` },
+                        bgcolor:
+                          theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#F8FAFC',
+                        '& .MuiTableCell-root': {
+                          borderBottom: `1px solid ${theme.palette.divider}`,
+                        },
                       }}
                     >
-                      <TableCell rowSpan={2} sx={{ ...thCell, verticalAlign: 'bottom' }} padding="checkbox">
+                      <TableCell
+                        rowSpan={2}
+                        sx={{ ...thCell, verticalAlign: 'bottom' }}
+                        padding="checkbox"
+                      >
                         <Checkbox
                           size="small"
-                          checked={pendingRowsOnPage.length > 0 && pendingRowsOnPage.every((r) => selectedIds.includes(getPendingInstallment(r).id))}
+                          checked={
+                            pendingRowsOnPage.length > 0 &&
+                            pendingRowsOnPage.every((r) =>
+                              selectedIds.includes(getPendingInstallment(r).id),
+                            )
+                          }
                           indeterminate={
-                            pendingRowsOnPage.some((r) => selectedIds.includes(getPendingInstallment(r).id)) &&
-                            !pendingRowsOnPage.every((r) => selectedIds.includes(getPendingInstallment(r).id))
+                            pendingRowsOnPage.some((r) =>
+                              selectedIds.includes(getPendingInstallment(r).id),
+                            ) &&
+                            !pendingRowsOnPage.every((r) =>
+                              selectedIds.includes(getPendingInstallment(r).id),
+                            )
                           }
                           onChange={toggleAllOnPage}
                           disabled={pendingRowsOnPage.length === 0 || !canApprove}
@@ -543,26 +653,49 @@ const PostExpenditure = () => {
                       <TableCell rowSpan={2} sx={{ ...thCell, verticalAlign: 'bottom' }}>
                         Vendor / Supplier
                       </TableCell>
-                      <TableCell colSpan={3} align="center" sx={{ ...thCell, borderLeft: `1px solid ${theme.palette.divider}` }}>
+                      <TableCell
+                        colSpan={3}
+                        align="center"
+                        sx={{ ...thCell, borderLeft: `1px solid ${theme.palette.divider}` }}
+                      >
                         Expenditure
                       </TableCell>
-                      <TableCell colSpan={2} align="center" sx={{ ...thCell, borderLeft: `1px solid ${theme.palette.divider}` }}>
+                      <TableCell
+                        colSpan={2}
+                        align="center"
+                        sx={{ ...thCell, borderLeft: `1px solid ${theme.palette.divider}` }}
+                      >
                         Payment Request
                       </TableCell>
-                      <TableCell rowSpan={2} align="center" sx={{ ...thCell, verticalAlign: 'bottom' }}>
+                      <TableCell
+                        rowSpan={2}
+                        align="center"
+                        sx={{ ...thCell, verticalAlign: 'bottom' }}
+                      >
                         Action
                       </TableCell>
                     </TableRow>
                     <TableRow
                       sx={{
-                        bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#F8FAFC',
-                        '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` },
+                        bgcolor:
+                          theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#F8FAFC',
+                        '& .MuiTableCell-root': {
+                          borderBottom: `2px solid ${theme.palette.divider}`,
+                        },
                       }}
                     >
-                      <TableCell sx={{ ...thCell, borderLeft: `1px solid ${theme.palette.divider}` }}>Actual (₦)</TableCell>
+                      <TableCell
+                        sx={{ ...thCell, borderLeft: `1px solid ${theme.palette.divider}` }}
+                      >
+                        Actual (₦)
+                      </TableCell>
                       <TableCell sx={thCell}>Paid (₦)</TableCell>
                       <TableCell sx={thCell}>Balance (₦)</TableCell>
-                      <TableCell sx={{ ...thCell, borderLeft: `1px solid ${theme.palette.divider}` }}>Amount (₦)</TableCell>
+                      <TableCell
+                        sx={{ ...thCell, borderLeft: `1px solid ${theme.palette.divider}` }}
+                      >
+                        Amount (₦)
+                      </TableCell>
                       <TableCell sx={thCell}>Instalment</TableCell>
                     </TableRow>
                   </TableHead>
@@ -584,23 +717,50 @@ const PostExpenditure = () => {
                         return (
                           <TableRow key={row.id} hover selected={isSelected}>
                             <TableCell padding="checkbox">
-                              <Checkbox size="small" checked={isSelected} disabled={!pending || !canApprove} onChange={() => toggleRow(row)} />
+                              <Checkbox
+                                size="small"
+                                checked={isSelected}
+                                disabled={!pending || !canApprove}
+                                onChange={() => toggleRow(row)}
+                              />
                             </TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 700, color: theme.palette.primary.main }}>
+                            <TableCell
+                              sx={{ ...tdCell, fontWeight: 700, color: theme.palette.primary.main }}
+                            >
                               {row.ref_no}
                             </TableCell>
                             <TableCell sx={{ ...tdCell, fontWeight: 600, maxWidth: 180 }}>
-                              <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{row.description}</Typography>
+                              <Typography sx={{ fontSize: 13, fontWeight: 600 }}>
+                                {row.description}
+                              </Typography>
                               <Chip
                                 label={row.chart_of_account?.name || '—'}
                                 size="small"
-                                sx={{ bgcolor: theme.palette.action.hover, fontWeight: 700, fontSize: 10.5, height: 18, mt: 0.25 }}
+                                sx={{
+                                  bgcolor: theme.palette.action.hover,
+                                  fontWeight: 700,
+                                  fontSize: 10.5,
+                                  height: 18,
+                                  mt: 0.25,
+                                }}
                               />
                             </TableCell>
-                            <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.vendor?.name || '—'}</TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{Number(row.actual_amount).toLocaleString('en-NG')}</TableCell>
-                            <TableCell sx={{ ...tdCell, color: '#15803D', fontWeight: 600 }}>{Number(row.paid_amount).toLocaleString('en-NG')}</TableCell>
-                            <TableCell sx={{ ...tdCell, color: Number(row.balance_amount) ? '#B45309' : 'text.disabled', fontWeight: 600 }}>
+                            <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
+                              {row.vendor?.name || '—'}
+                            </TableCell>
+                            <TableCell sx={{ ...tdCell, fontWeight: 600 }}>
+                              {Number(row.actual_amount).toLocaleString('en-NG')}
+                            </TableCell>
+                            <TableCell sx={{ ...tdCell, color: '#15803D', fontWeight: 600 }}>
+                              {Number(row.paid_amount).toLocaleString('en-NG')}
+                            </TableCell>
+                            <TableCell
+                              sx={{
+                                ...tdCell,
+                                color: Number(row.balance_amount) ? '#B45309' : 'text.disabled',
+                                fontWeight: 600,
+                              }}
+                            >
                               {Number(row.balance_amount).toLocaleString('en-NG')}
                             </TableCell>
                             <TableCell sx={{ ...tdCell, fontWeight: 700 }}>
@@ -608,7 +768,16 @@ const PostExpenditure = () => {
                             </TableCell>
                             <TableCell sx={tdCell}>
                               {pending ? (
-                                <Chip label={`${pending.sequence_no}`} size="small" sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, borderRadius: '8px' }} />
+                                <Chip
+                                  label={`${pending.sequence_no}`}
+                                  size="small"
+                                  sx={{
+                                    bgcolor: '#DBEAFE',
+                                    color: '#1D4ED8',
+                                    fontWeight: 700,
+                                    borderRadius: '8px',
+                                  }}
+                                />
                               ) : (
                                 '–'
                               )}
@@ -673,7 +842,9 @@ const PostExpenditure = () => {
               {/* Expenditure by Category */}
               <ParentCard
                 title={
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                  >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <IconChartBar size={18} color={theme.palette.primary.main} />
                       <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>
@@ -685,7 +856,12 @@ const PostExpenditure = () => {
                       variant="outlined"
                       color="inherit"
                       onClick={() => setCategoryDetailsOpen(true)}
-                      sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, fontSize: 12.5 }}
+                      sx={{
+                        borderRadius: '8px',
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        fontSize: 12.5,
+                      }}
                     >
                       View Details
                     </Button>
@@ -705,9 +881,13 @@ const PostExpenditure = () => {
               {/* Posting Trend */}
               <ParentCard
                 title={
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                  >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Posting Trend</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>
+                        Posting Trend
+                      </Typography>
                       <IconInfoCircle size={13} color={theme.palette.text.disabled} />
                     </Box>
                     <Chip
@@ -737,7 +917,9 @@ const PostExpenditure = () => {
               <ParentCard
                 title={
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Vendor Concentration</Typography>
+                    <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>
+                      Vendor Concentration
+                    </Typography>
                     <IconInfoCircle size={13} color={theme.palette.text.disabled} />
                   </Box>
                 }
@@ -772,7 +954,10 @@ const PostExpenditure = () => {
                     <TableBody>
                       {vendorConcentration.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={6} sx={{ px: 0.75, py: 1, fontSize: 12, color: 'text.secondary' }}>
+                          <TableCell
+                            colSpan={6}
+                            sx={{ px: 0.75, py: 1, fontSize: 12, color: 'text.secondary' }}
+                          >
                             No vendor spend yet.
                           </TableCell>
                         </TableRow>
@@ -798,13 +983,27 @@ const PostExpenditure = () => {
                             <TableCell sx={{ px: 0.75, py: 0.5, fontSize: 12.5 }} align="right">
                               {v.actual.toLocaleString('en-NG')}
                             </TableCell>
-                            <TableCell sx={{ px: 0.75, py: 0.5, fontSize: 12.5, color: '#15803D' }} align="right">
+                            <TableCell
+                              sx={{ px: 0.75, py: 0.5, fontSize: 12.5, color: '#15803D' }}
+                              align="right"
+                            >
                               {v.paid.toLocaleString('en-NG')}
                             </TableCell>
-                            <TableCell sx={{ px: 0.75, py: 0.5, fontSize: 12.5, color: v.balance ? '#B45309' : 'text.disabled' }} align="right">
+                            <TableCell
+                              sx={{
+                                px: 0.75,
+                                py: 0.5,
+                                fontSize: 12.5,
+                                color: v.balance ? '#B45309' : 'text.disabled',
+                              }}
+                              align="right"
+                            >
                               {v.balance.toLocaleString('en-NG')}
                             </TableCell>
-                            <TableCell sx={{ px: 0.75, py: 0.5, fontWeight: 700, fontSize: 12.5 }} align="right">
+                            <TableCell
+                              sx={{ px: 0.75, py: 0.5, fontWeight: 700, fontSize: 12.5 }}
+                              align="right"
+                            >
                               {v.sharePct}%
                             </TableCell>
                           </TableRow>
@@ -824,14 +1023,23 @@ const PostExpenditure = () => {
         <MenuItem onClick={() => openRowModal(selectedRow)} sx={{ display: 'flex', gap: 1 }}>
           <IconEye size={16} /> View Details
         </MenuItem>
-        {selectedRow?._tab === 'pending' && canApprove && [
-          <MenuItem key="approve" onClick={() => requestApprove(selectedRow)} sx={{ display: 'flex', gap: 1 }}>
-            <IconCircleCheck size={16} /> Approve
-          </MenuItem>,
-          <MenuItem key="reject" onClick={() => requestReject(selectedRow)} sx={{ display: 'flex', gap: 1, color: 'error.main' }}>
-            <IconCircleX size={16} /> Reject
-          </MenuItem>,
-        ]}
+        {selectedRow?._tab === 'pending' &&
+          canApprove && [
+            <MenuItem
+              key="approve"
+              onClick={() => requestApprove(selectedRow)}
+              sx={{ display: 'flex', gap: 1 }}
+            >
+              <IconCircleCheck size={16} /> Approve
+            </MenuItem>,
+            <MenuItem
+              key="reject"
+              onClick={() => requestReject(selectedRow)}
+              sx={{ display: 'flex', gap: 1, color: 'error.main' }}
+            >
+              <IconCircleX size={16} /> Reject
+            </MenuItem>,
+          ]}
         {selectedRow?._tab === 'outstanding' && (
           <MenuItem onClick={() => openRowModal(selectedRow)} sx={{ display: 'flex', gap: 1 }}>
             <IconPlus size={16} /> Add Installment
@@ -866,15 +1074,21 @@ const PostExpenditure = () => {
         title={
           (confirmAction?.type === 'approve' && 'Approve Payment') ||
           (confirmAction?.type === 'reject' && 'Reject Payment') ||
-          (confirmAction?.type === 'bulkApprove' && `Approve ${confirmAction.installmentIds.length} Payment(s)`) ||
-          (confirmAction?.type === 'bulkReject' && `Reject ${confirmAction.installmentIds.length} Payment(s)`) ||
+          (confirmAction?.type === 'bulkApprove' &&
+            `Approve ${confirmAction.installmentIds.length} Payment(s)`) ||
+          (confirmAction?.type === 'bulkReject' &&
+            `Reject ${confirmAction.installmentIds.length} Payment(s)`) ||
           'Confirm Action'
         }
         message={
-          (confirmAction?.type === 'approve' && `Approve the pending payment request for ${confirmAction.label}?`) ||
-          (confirmAction?.type === 'reject' && `Reject the pending payment request for ${confirmAction.label}?`) ||
-          (confirmAction?.type === 'bulkApprove' && `This will approve ${confirmAction?.installmentIds.length} selected payment request(s).`) ||
-          (confirmAction?.type === 'bulkReject' && `This will reject ${confirmAction?.installmentIds.length} selected payment request(s).`) ||
+          (confirmAction?.type === 'approve' &&
+            `Approve the pending payment request for ${confirmAction.label}?`) ||
+          (confirmAction?.type === 'reject' &&
+            `Reject the pending payment request for ${confirmAction.label}?`) ||
+          (confirmAction?.type === 'bulkApprove' &&
+            `This will approve ${confirmAction?.installmentIds.length} selected payment request(s).`) ||
+          (confirmAction?.type === 'bulkReject' &&
+            `This will reject ${confirmAction?.installmentIds.length} selected payment request(s).`) ||
           ''
         }
         content={
@@ -900,14 +1114,21 @@ const PostExpenditure = () => {
       />
 
       {/* Expenditure by Category — full breakdown */}
-      <Dialog open={categoryDetailsOpen} onClose={() => setCategoryDetailsOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={categoryDetailsOpen}
+        onClose={() => setCategoryDetailsOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>Expenditure by Category</DialogTitle>
         <DialogContent>
           <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Category</TableCell>
-                <TableCell sx={{ fontWeight: 700 }} align="right">Actual (₦)</TableCell>
+                <TableCell sx={{ fontWeight: 700 }} align="right">
+                  Actual (₦)
+                </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -956,7 +1177,14 @@ const ExpenditureByCategory = ({ data }) => {
   const total = data.reduce((sum, c) => sum + c.value, 0) || 1;
   const display = summarizeTopN(data);
   return (
-    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'center', gap: 1.5 }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: 'center',
+        gap: 1.5,
+      }}
+    >
       <Box sx={{ width: { xs: '100%', sm: 140 }, flexShrink: 0 }}>
         <ReusableDonutChart
           data={display.map((c, idx) => ({
@@ -974,15 +1202,36 @@ const ExpenditureByCategory = ({ data }) => {
           tooltipFormatter={(value, name) => [formatNaira(value), name]}
         />
       </Box>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, flexGrow: 1, minWidth: 0, width: '100%', minHeight: 110, justifyContent: display.length === 0 ? 'center' : 'flex-start' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0.75,
+          flexGrow: 1,
+          minWidth: 0,
+          width: '100%',
+          minHeight: 110,
+          justifyContent: display.length === 0 ? 'center' : 'flex-start',
+        }}
+      >
         {display.length === 0 ? (
-          <Typography sx={{ fontSize: 12, color: 'text.secondary', textAlign: 'center' }}>No expenditure posted yet.</Typography>
+          <Typography sx={{ fontSize: 12, color: 'text.secondary', textAlign: 'center' }}>
+            No expenditure posted yet.
+          </Typography>
         ) : (
           display.map((c, idx) => {
             const pct = ((c.value / total) * 100).toFixed(0);
             return (
               <Box key={c.name} sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: CATEGORY_DOT_COLORS[idx % CATEGORY_DOT_COLORS.length], flexShrink: 0 }} />
+                <Box
+                  sx={{
+                    width: 9,
+                    height: 9,
+                    borderRadius: '50%',
+                    bgcolor: CATEGORY_DOT_COLORS[idx % CATEGORY_DOT_COLORS.length],
+                    flexShrink: 0,
+                  }}
+                />
                 <Typography
                   sx={{
                     fontSize: 12,
@@ -995,7 +1244,9 @@ const ExpenditureByCategory = ({ data }) => {
                 >
                   {c.name}
                 </Typography>
-                <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary', flexShrink: 0 }}>
+                <Typography
+                  sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary', flexShrink: 0 }}
+                >
                   {formatCompact(c.value)} ({pct}%)
                 </Typography>
               </Box>

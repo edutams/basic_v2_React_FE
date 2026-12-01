@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Box, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
-import { fetchSessions, fetchTerms, fetchActiveSessionTerm } from '@/api/tenant/curriculum/tenantCurriculumApi';
+import {
+  fetchSessions,
+  fetchTerms,
+  fetchActiveSessionTerm,
+} from '@/api/tenant/curriculum/tenantCurriculumApi';
 
 /**
  * Session + Term picker, self-contained (fetches its own options and manages
@@ -14,7 +18,12 @@ import { fetchSessions, fetchTerms, fetchActiveSessionTerm } from '@/api/tenant/
  * auto-selecting the currently active session/term (skippable via
  * `autoSelectActive={false}`).
  */
-const SessionTermFilter = ({ onChange, autoSelectActive = true, size = 'small', minWidth = 150 }) => {
+const SessionTermFilter = ({
+  onChange,
+  autoSelectActive = true,
+  size = 'small',
+  minWidth = 100,
+}) => {
   const [sessions, setSessions] = useState([]);
   const [terms, setTerms] = useState([]);
   const [sessionId, setSessionId] = useState('');
@@ -30,7 +39,12 @@ const SessionTermFilter = ({ onChange, autoSelectActive = true, size = 'small', 
 
     if (autoSelectActive) {
       fetchActiveSessionTerm()
-        .then((active) => {
+        .then((res) => {
+          // The endpoint wraps the real payload in a `data` key
+          // ({status, message, data: {session_id, term_id, ...}}) — reading
+          // straight off the response body (no `.data`) silently found
+          // nothing and left both selects empty, every single time.
+          const active = res?.data;
           if (active?.session_id) setSessionId(active.session_id);
           if (active?.term_id) setTermId(active.term_id);
         })

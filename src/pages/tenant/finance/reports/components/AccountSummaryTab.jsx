@@ -283,12 +283,10 @@ const AccountSummaryTab = ({ data, loading, onAction }) => {
           </ParentCard>
         </Grid>
 
-        {/* Key Insights + Actions, stacked beside the statement card and
-            bottom-aligned with it (Grid items stretch to the row's full
-            height by default, so justifyContent: 'flex-end' here pins the
-            stack to the statement card's bottom edge). */}
+        {/* Key Insights + Actions, stacked beside the statement card,
+            top-aligned with it so both cards' headers line up. */}
         <Grid size={{ xs: 12, lg: 4 }}>
-          <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 2 }}>
+          <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}>
             <InsightsCard items={insights} loading={loading} />
             <ActionsCard items={actions} onItemClick={(action) => onAction?.(action.type)} />
           </Box>

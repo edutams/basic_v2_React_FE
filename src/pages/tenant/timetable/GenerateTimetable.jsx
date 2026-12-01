@@ -11,6 +11,7 @@ import { migrateTimetable } from '@/api/tenant/term-migration/termMigrationApi';
 import { fetchTenantSessions, fetchSessionTerms } from '@/api/tenant/session-term/sessionTermApi';
 import { StatCardShell, DividedStat, BarWithPct, LegendDot } from '@/components/shared/timetable/StatCardParts';
 import { getSubjectIcon, getBreakIcon } from '@/utils/subjectIcons';
+import TimetableExcelModal from './components/TimetableExcelModal';
 import {
   Box,
   Stack,
@@ -66,6 +67,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import PersonSearchIcon from '@mui/icons-material/PersonSearch';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import GridOnIcon from '@mui/icons-material/GridOn';
 
 const ARM_DOT_COLORS = ['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626', '#0891B2'];
 
@@ -135,6 +137,7 @@ const GenerateTimetable = () => {
 
   const [autoFilling, setAutoFilling] = useState(false);
   const [generateConfirmOpen, setGenerateConfirmOpen] = useState(false);
+  const [excelModalOpen, setExcelModalOpen] = useState(false);
   const [generatingAll, setGeneratingAll] = useState(false);
   const [rolloverModalOpen, setRolloverModalOpen] = useState(false);
 
@@ -1571,6 +1574,15 @@ const GenerateTimetable = () => {
                 >
                   Clear This Class
                 </Button>
+                <Button
+                  fullWidth
+                  size="small"
+                  variant="outlined"
+                  startIcon={<GridOnIcon fontSize="small" />}
+                  onClick={() => setExcelModalOpen(true)}
+                >
+                  Bulk Excel Import/Export
+                </Button>
               </Stack>
             </Paper>
 
@@ -1720,6 +1732,14 @@ const GenerateTimetable = () => {
           fetchStats();
           fetchGrid();
         }}
+      />
+
+      <TimetableExcelModal
+        open={excelModalOpen}
+        onClose={() => setExcelModalOpen(false)}
+        classes={classesForProgramme}
+        defaultClassId={programmeClassId}
+        onUploaded={refreshAll}
       />
 
       <Dialog

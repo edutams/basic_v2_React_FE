@@ -11,11 +11,13 @@ import Divider from '@mui/material/Divider';
 
 // components
 import AccountTab from '@/pages/landlord/account-setting/AccountTab';
-import { IconArticle, IconBell, IconLock, IconUserCircle } from '@tabler/icons';
+import { IconUserCircle } from '@tabler/icons';
 import BlankCard from '@/components/shared/BlankCard';
-import NotificationTab from '@/pages/landlord/account-setting/NotificationTab';
-import BillsTab from '@/pages/landlord/account-setting/BillsTab';
-import SecurityTab from '@/pages/landlord/account-setting/SecurityTab';
+// Notifications/Bills/Security tabs disabled on request (not ready yet).
+// import { IconArticle, IconBell, IconLock } from '@tabler/icons';
+// import NotificationTab from '@/pages/landlord/account-setting/NotificationTab';
+// import BillsTab from '@/pages/landlord/account-setting/BillsTab';
+// import SecurityTab from '@/pages/landlord/account-setting/SecurityTab';
 
 const BCrumb = [
   {
@@ -81,6 +83,7 @@ const AccountSetting = () => {
                   {...a11yProps(0)}
                 />
 
+                {/* Notifications/Bills/Security tabs disabled on request (not ready yet).
                 <Tab
                   iconPosition="start"
                   icon={<IconBell size="22" />}
@@ -99,6 +102,7 @@ const AccountSetting = () => {
                   label="Security"
                   {...a11yProps(3)}
                 />
+                */}
               </Tabs>
             </Box>
             <Divider />
@@ -106,6 +110,7 @@ const AccountSetting = () => {
               <TabPanel value={value} index={0}>
                 <AccountTab />
               </TabPanel>
+              {/* Notifications/Bills/Security tabs disabled on request (not ready yet).
               <TabPanel value={value} index={1}>
                 <NotificationTab />
               </TabPanel>
@@ -115,6 +120,7 @@ const AccountSetting = () => {
               <TabPanel value={value} index={3}>
                 <SecurityTab />
               </TabPanel>
+              */}
             </CardContent>
           </BlankCard>
         </Grid>

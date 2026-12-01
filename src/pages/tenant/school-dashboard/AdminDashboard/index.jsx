@@ -108,6 +108,7 @@ const AdminDashboard = () => {
   const overview = useSection('/dashboard/admin/global-overview');
   const financial = useSection('/dashboard/bursary/revenue-performance');
   const termCalendar = useSection('/dashboard/admin/term-calendar');
+  const weeklyActivity = useSection('/dashboard/admin/weekly-activity');
 
   // Attendance — backend uses active session term
   const [attendanceData, setAttendanceData] = useState({});
@@ -314,7 +315,10 @@ const AdminDashboard = () => {
             />
           </Box>
           <Box sx={{ flex: 1, minHeight: 0 }}>
-            <AnnouncementsCard />
+            <AnnouncementsCard
+              weeklyActivity={weeklyActivity.data?.activity || null}
+              loading={weeklyActivity.loading}
+            />
           </Box>
         </Box>
       </Box>

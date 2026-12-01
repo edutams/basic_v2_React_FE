@@ -47,9 +47,10 @@ import useNotification from '@/hooks/useNotification';
 import PageContainer from '@/components/container/PageContainer';
 import ParentCard from '@/components/shared/ParentCard';
 import WalletAccountCell from '@/components/shared/WalletAccountCell';
-import { IconDotsVertical } from '@tabler/icons-react';
+import { IconDotsVertical, IconRefresh } from '@tabler/icons-react';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import FeeChart from './FeeChart';
+import DailyRevenueSyncModal from '@/pages/tenant/finance/income/components/DailyRevenueSyncModal';
 import {
   fetchOnlineTransactions,
   fetchOnlineTransactionAnalytics,
@@ -144,6 +145,7 @@ const Overview = () => {
   const [termId, setTermId] = useState('');
   const [search, setSearch] = useState('');
   const [paymentMode, setPaymentMode] = useState('');
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [stalePendingCount, setStalePendingCount] = useState(0);
   const [sortBy, setSortBy] = useState(null);
   const [sortDir, setSortDir] = useState('desc');
@@ -694,7 +696,10 @@ const Overview = () => {
               </Select>
             </FormControl>
           </Grid>
-          <Grid size={{ xs: 12, md: 2.2 }}>
+        </Grid>
+
+        <Grid container spacing={1.5} sx={{ mb: 2 }} alignItems="center">
+          <Grid size={{ xs: 12, md: 5.4 }}>
             <TextField
               placeholder="Search by student, payer, transaction ID or payment name..."
               size="small"
@@ -712,7 +717,7 @@ const Overview = () => {
               }}
             />
           </Grid>
-          <Grid size={{ xs: 6, md: 1.2 }}>
+          <Grid size={{ xs: 6, md: 1.9 }}>
             <Button
               variant="outlined"
               size="small"
@@ -724,7 +729,19 @@ const Overview = () => {
               Reset
             </Button>
           </Grid>
-          <Grid size={{ xs: 6, md: 1.2 }}>
+          <Grid size={{ xs: 6, md: 2.1 }}>
+            <Button
+              variant="outlined"
+              size="small"
+              fullWidth
+              startIcon={<IconRefresh size={16} />}
+              sx={{ height: '40px' }}
+              onClick={() => setSyncModalOpen(true)}
+            >
+              Sync Daily Revenue
+            </Button>
+          </Grid>
+          <Grid size={{ xs: 6, md: 1.3 }}>
             <Button
               variant="contained"
               size="small"
@@ -1203,6 +1220,12 @@ const Overview = () => {
           )}
         </Menu>
       </ParentCard>
+
+      <DailyRevenueSyncModal
+        open={syncModalOpen}
+        onClose={() => setSyncModalOpen(false)}
+        onSynced={() => loadTable()}
+      />
     </PageContainer>
   );
 };

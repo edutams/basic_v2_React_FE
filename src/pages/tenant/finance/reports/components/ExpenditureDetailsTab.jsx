@@ -106,6 +106,7 @@ const ExpenditureDetailsTab = ({ data, loading, onViewAllTransactions }) => {
     <Grid container spacing={2}>
       {/* ===================== Left ===================== */}
       <Grid size={{ xs: 12, lg: 8 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <ParentCard
           title={
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -343,6 +344,7 @@ const ExpenditureDetailsTab = ({ data, loading, onViewAllTransactions }) => {
             </Table>
           </Box>
         </ParentCard>
+        </Box>
       </Grid>
 
       {/* ===================== Right ===================== */}

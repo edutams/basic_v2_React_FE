@@ -30,6 +30,24 @@ export const toggleWeekStatus = async (id) => {
   return response.data;
 };
 
+// List weekly activities posted for a given week (week_terms id), most recent first
+export const fetchWeekActivities = async (weekTermId) => {
+  const response = await api.get(`/weeks/${weekTermId}/activities`);
+  return response.data;
+};
+
+// Post a new weekly activity for a week
+export const postWeekActivity = async (weekTermId, data) => {
+  const response = await api.post(`/weeks/${weekTermId}/activities`, data);
+  return response.data;
+};
+
+// Update an existing weekly activity post
+export const updateWeekActivity = async (id, data) => {
+  const response = await api.patch(`/weeks/activities/${id}`, data);
+  return response.data;
+};
+
 // Save manually edited weeks
 export const saveWeeks = async (sessionTermId, weeks) => {
   const response = await api.post(`/weeks/save/${sessionTermId}`, { weeks });

@@ -247,7 +247,14 @@ const SchoolTab = () => {
                   fullWidth
                   disabled
                 />
-                <Typography variant="caption" color="textSecondary">
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: (theme) => theme.palette.warning.main,
+                    fontWeight: 700,
+                    fontSize: 16,
+                  }}
+                >
                   Used by the system to identify your school's database — this can't be changed
                   here. Contact support if it needs to change.
                 </Typography>

@@ -28,6 +28,10 @@ import {
   DialogActions,
   Snackbar,
 } from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import dayjs from 'dayjs';
 import { usePermissions } from '@/context/TenantContext/permissions';
 import PageContainer from '@/components/container/PageContainer';
 import ParentCard from '@/components/shared/ParentCard';
@@ -37,7 +41,6 @@ import ReusableDonutChart from '@/components/shared/charts/ReusableDonutChart';
 import ReusableAreaChart from '@/components/shared/charts/ReusableAreaChart';
 import SessionTermFilter from '@/components/shared/filters/SessionTermFilter';
 import PostIncomeModal from './components/PostIncomeModal';
-import DailyRevenueSyncModal from './components/DailyRevenueSyncModal';
 import { fetchIncomeExpenditureSummary } from '@/api/tenant/finance/financeReportsApi';
 import {
   fetchIncomeEntries,
@@ -63,7 +66,6 @@ import {
   IconGauge,
   IconAlertTriangle,
   IconCrown,
-  IconRefresh,
 } from '@tabler/icons';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {
@@ -90,6 +92,7 @@ const PostIncome = () => {
   const [activeStatus, setActiveStatus] = useState('pending');
   const [searchQuery, setSearchQuery] = useState('');
   const [sessionTerm, setSessionTerm] = useState({ sessionId: null, termId: null });
+  const [dateRange, setDateRange] = useState({ from: '', to: '' });
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [page, setPage] = useState(1);
@@ -109,7 +112,6 @@ const PostIncome = () => {
 
   const [incomeTrend, setIncomeTrend] = useState([]);
   const [apiStats, setApiStats] = useState(null);
-  const [syncModalOpen, setSyncModalOpen] = useState(false);
 
   const [tableLoading, setTableLoading] = useState(true);
   const [tableRows, setTableRows] = useState([]);
@@ -131,11 +133,13 @@ const PostIncome = () => {
         ...(searchQuery ? { search: searchQuery } : {}),
         ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
         ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
+        ...(dateRange.from ? { date_from: dateRange.from } : {}),
+        ...(dateRange.to ? { date_to: dateRange.to } : {}),
       })
       .then((res) => setEntries(res?.data || []))
       .catch(() => setSnackbar({ open: true, message: 'Could not load income entries.', severity: 'error' }))
       .finally(() => setLoading(false));
-  }, [searchQuery, sessionTerm]);
+  }, [searchQuery, sessionTerm, dateRange]);
 
   useEffect(() => {
     fetchEntries();
@@ -168,6 +172,8 @@ const PostIncome = () => {
         ...(searchQuery ? { search: searchQuery } : {}),
         ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
         ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
+        ...(dateRange.from ? { date_from: dateRange.from } : {}),
+        ...(dateRange.to ? { date_to: dateRange.to } : {}),
       })
       .then((res) => {
         setTableRows(res?.data || []);
@@ -176,7 +182,7 @@ const PostIncome = () => {
       })
       .catch(() => setSnackbar({ open: true, message: 'Could not load income entries.', severity: 'error' }))
       .finally(() => setTableLoading(false));
-  }, [activeStatus, page, searchQuery, sessionTerm]);
+  }, [activeStatus, page, searchQuery, sessionTerm, dateRange]);
 
   useEffect(() => {
     fetchTableRows();
@@ -346,15 +352,6 @@ const PostIncome = () => {
           </Box>
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
-              variant="outlined"
-              color="inherit"
-              onClick={() => setSyncModalOpen(true)}
-              startIcon={<IconRefresh size={18} />}
-              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-            >
-              Sync Daily Revenue
-            </Button>
-            <Button
               variant="contained"
               onClick={openCreateModal}
               startIcon={<IconPlus size={18} />}
@@ -437,8 +434,41 @@ const PostIncome = () => {
                 })}
               </Box>
 
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25, mb: 1.5 }}>
+                <SessionTermFilter
+                  onChange={(value) => {
+                    setSessionTerm(value);
+                    setPage(1);
+                  }}
+                />
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                  <DatePicker
+                    label="From"
+                    value={dateRange.from ? dayjs(dateRange.from) : null}
+                    onChange={(newValue) => {
+                      setDateRange((prev) => ({ ...prev, from: newValue?.isValid() ? newValue.format('YYYY-MM-DD') : '' }));
+                      setPage(1);
+                    }}
+                    maxDate={dateRange.to ? dayjs(dateRange.to) : undefined}
+                    format="DD MMM YYYY"
+                    slotProps={{ textField: { size: 'small', sx: { minWidth: 150 } }, field: { clearable: true } }}
+                  />
+                  <DatePicker
+                    label="To"
+                    value={dateRange.to ? dayjs(dateRange.to) : null}
+                    onChange={(newValue) => {
+                      setDateRange((prev) => ({ ...prev, to: newValue?.isValid() ? newValue.format('YYYY-MM-DD') : '' }));
+                      setPage(1);
+                    }}
+                    minDate={dateRange.from ? dayjs(dateRange.from) : undefined}
+                    format="DD MMM YYYY"
+                    slotProps={{ textField: { size: 'small', sx: { minWidth: 150 } }, field: { clearable: true } }}
+                  />
+                </LocalizationProvider>
+              </Box>
+
               <Grid container spacing={1.5} sx={{ mb: 2 }}>
-                <Grid size={{ xs: 12, md: 7 }}>
+                <Grid size={12}>
                   <TextField
                     fullWidth
                     size="small"
@@ -455,14 +485,6 @@ const PostIncome = () => {
                         </InputAdornment>
                       ),
                       sx: { borderRadius: '8px' },
-                    }}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 5 }}>
-                  <SessionTermFilter
-                    onChange={(value) => {
-                      setSessionTerm(value);
-                      setPage(1);
                     }}
                   />
                 </Grid>
@@ -854,15 +876,6 @@ const PostIncome = () => {
         </Alert>
       </Snackbar>
 
-      <DailyRevenueSyncModal
-        open={syncModalOpen}
-        onClose={() => setSyncModalOpen(false)}
-        onSynced={() => {
-          fetchEntries();
-          fetchStats();
-          fetchTableRows();
-        }}
-      />
     </PageContainer>
   );
 };

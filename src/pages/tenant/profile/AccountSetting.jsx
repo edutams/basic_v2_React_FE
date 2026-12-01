@@ -10,11 +10,13 @@ import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
 
 // components
-import { IconArticle, IconBell, IconLock, IconSchool, IconUserCircle } from '@tabler/icons';
+import { IconSchool, IconUserCircle } from '@tabler/icons';
 import BlankCard from '@/components/shared/BlankCard';
-import NotificationTab from '@/components/tenant/account-setting/NotificationTab';
-import BillsTab from '@/components/tenant/account-setting/BillsTab';
-import SecurityTab from '@/components/tenant/account-setting/SecurityTab';
+// Notifications/Bills/Security tabs disabled on request (not ready yet).
+// import { IconArticle, IconBell, IconLock } from '@tabler/icons';
+// import NotificationTab from '@/components/tenant/account-setting/NotificationTab';
+// import BillsTab from '@/components/tenant/account-setting/BillsTab';
+// import SecurityTab from '@/components/tenant/account-setting/SecurityTab';
 import AccountTab from '@/components/tenant/account-setting/AccountTab';
 import SchoolTab from '@/components/tenant/account-setting/SchoolTab';
 import { usePermissions } from '@/context/TenantContext/permissions';
@@ -85,6 +87,7 @@ const AccountSetting = () => {
                   {...a11yProps(0)}
                 />
 
+                {/* Notifications/Bills/Security tabs disabled on request (not ready yet).
                 <Tab
                   iconPosition="start"
                   icon={<IconBell size="22" />}
@@ -103,12 +106,13 @@ const AccountSetting = () => {
                   label="Security"
                   {...a11yProps(3)}
                 />
+                */}
                 {canManageSchoolProfile && (
                   <Tab
                     iconPosition="start"
                     icon={<IconSchool size="22" />}
                     label="School"
-                    {...a11yProps(4)}
+                    {...a11yProps(1)}
                   />
                 )}
               </Tabs>
@@ -118,6 +122,7 @@ const AccountSetting = () => {
               <TabPanel value={value} index={0}>
                 <AccountTab />
               </TabPanel>
+              {/* Notifications/Bills/Security tabs disabled on request (not ready yet).
               <TabPanel value={value} index={1}>
                 <NotificationTab />
               </TabPanel>
@@ -127,8 +132,9 @@ const AccountSetting = () => {
               <TabPanel value={value} index={3}>
                 <SecurityTab />
               </TabPanel>
+              */}
               {canManageSchoolProfile && (
-                <TabPanel value={value} index={4}>
+                <TabPanel value={value} index={1}>
                   <SchoolTab />
                 </TabPanel>
               )}

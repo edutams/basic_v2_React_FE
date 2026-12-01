@@ -42,6 +42,20 @@ const timetableApi = {
   saveSchedule: (data) => tenantApi.post('/timetable/save-schedule', data),
   previewSchedulePdf: (data) =>
     tenantApi.post('/timetable/schedule-pdf', data, { responseType: 'blob' }),
+
+  downloadExcelTemplate: (programmeClassId) =>
+    tenantApi.get('/timetable/excel-template', {
+      params: { programme_class_id: programmeClassId },
+      responseType: 'blob',
+    }),
+  uploadExcelTemplate: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return tenantApi.post('/timetable/excel-upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 };
 
 export default timetableApi;

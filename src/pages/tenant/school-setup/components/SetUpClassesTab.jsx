@@ -29,7 +29,21 @@ import {
   Edit as EditIcon,
   SwapHoriz as SwapHorizIcon,
 } from '@mui/icons-material';
-import { IconSchool, IconListCheck, IconLayoutGrid, IconTrendingUp } from '@tabler/icons-react';
+import {
+  IconSchool,
+  IconListCheck,
+  IconLayoutGrid,
+  IconTrendingUp,
+  IconGripVertical,
+} from '@tabler/icons-react';
+import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  useSortable,
+  arrayMove,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { alpha } from '@mui/material/styles';
 import StatCard from '@/components/shared/StatCard';
 import {
@@ -55,6 +69,13 @@ const generateDefaultArmNames = (count) => {
   }
   return letters;
 };
+
+// A stable per-arm key for React/dnd-kit that survives reordering — an
+// existing arm's own ClassArm id is stable and unique already; a brand-new
+// arm (added locally, not yet saved) has no id yet, so it gets a synthetic
+// one. Never sent to the backend (classPayload only reads `.name`).
+let localArmUidCounter = 0;
+const generateArmUid = () => `local-${Date.now()}-${localArmUidCounter++}`;
 
 // Short 2-letter badge for a class's programme — programme_code/programme_name
 // aren't consistently short (e.g. "SSTechnology"), so map known programme
@@ -151,6 +172,40 @@ const ArmChip = ({ value, studentCount = 0, onRename, onRemove, disabled }) => {
   );
 };
 
+// Drag handle + ArmChip. Dragging an arm doesn't change which ClassArm row
+// it is (results/promotion logic depends on that staying fixed) — it just
+// reassigns which position's display name this arm occupies, exactly like
+// typing a new name into it does today; the existing "Save changes" /
+// dirty-tracking flow picks it up the same way.
+const SortableArmChip = ({ uid, disabled, ...armChipProps }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: uid,
+    disabled,
+  });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    display: 'flex',
+    alignItems: 'center',
+  };
+
+  return (
+    <Box ref={setNodeRef} style={style}>
+      {!disabled && (
+        <span
+          {...attributes}
+          {...listeners}
+          style={{ cursor: 'grab', display: 'flex', color: 'inherit', opacity: 0.5 }}
+        >
+          <IconGripVertical size={14} />
+        </span>
+      )}
+      <ArmChip disabled={disabled} {...armChipProps} />
+    </Box>
+  );
+};
+
 // A class's name, plus a visible edit icon (not just a click-to-edit
 // affordance a user has to discover) that opens the rename modal.
 const ClassNameField = ({ value, disabled, onEditClick }) => (
@@ -219,6 +274,9 @@ const SetUpClassesTab = forwardRef(
     // expanded), matching the reference design.
     const [collapsedGroups, setCollapsedGroups] = useState(new Set());
     const [applyAllValues, setApplyAllValues] = useState({});
+    // Shared across every class row's own DndContext below — sensors carry
+    // no per-row state, so one instance is fine.
+    const dragSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
     const fetchClasses = async () => {
       try {
@@ -246,6 +304,7 @@ const SetUpClassesTab = forwardRef(
                 // anyone right now" warnings like a programme move.
                 class_arm_names:
                   cls.class_arms?.map((a) => ({
+                    uid: String(a.id),
                     name: a.class_arm_names,
                     studentCount: a.student_registrations_count || 0,
                     activeStudentCount: a.active_student_registrations_count || 0,
@@ -340,7 +399,10 @@ const SetUpClassesTab = forwardRef(
           let names = [...(c.class_arm_names || [])];
           if (newCount > names.length) {
             const newLetters = generateDefaultArmNames(newCount).slice(names.length);
-            names = [...names, ...newLetters.map((name) => ({ name, studentCount: 0 }))];
+            names = [
+              ...names,
+              ...newLetters.map((name) => ({ uid: generateArmUid(), name, studentCount: 0 })),
+            ];
           } else if (newCount < names.length) {
             names = names.slice(0, newCount);
           }
@@ -363,6 +425,26 @@ const SetUpClassesTab = forwardRef(
           const names = [...c.class_arm_names];
           names.splice(index, 1);
           return { ...c, no_of_arms: names.length, class_arm_names: names };
+        }),
+      );
+    };
+
+    // Reordering never changes which ClassArm row an arm is — it only
+    // reorders the local name array, exactly like a rename does, so it
+    // rides the same "Save changes" flow: saveClasses() matches the
+    // resubmitted name order positionally onto the existing (order-sorted)
+    // rows, reassigning display names onto fixed positions rather than
+    // moving/recreating rows.
+    const reorderArms = (uniqueKey, activeUid, overUid) => {
+      if (!overUid || activeUid === overUid) return;
+      setClasses((prev) =>
+        prev.map((cls) => {
+          if (cls.unique_key !== uniqueKey) return cls;
+          const names = cls.class_arm_names || [];
+          const from = names.findIndex((a) => a.uid === activeUid);
+          const to = names.findIndex((a) => a.uid === overUid);
+          if (from === -1 || to === -1) return cls;
+          return { ...cls, class_arm_names: arrayMove(names, from, to) };
         }),
       );
     };
@@ -641,6 +723,7 @@ const SetUpClassesTab = forwardRef(
           // resets to the default letter).
           const letters = generateDefaultArmNames(n);
           const names = letters.map((name, i) => ({
+            uid: currentNames[i]?.uid || generateArmUid(),
             name,
             studentCount: currentNames[i]?.studentCount || 0,
           }));
@@ -1137,18 +1220,41 @@ const SetUpClassesTab = forwardRef(
                               </Grid>
 
                               <Grid size={5}>
-                                <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                                <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
+                                  {cls.class_arm_names?.length > 1 && !isInactive && (
+                                    <Tooltip title="Drag the grip to reorder arms — only the display names shift position, not the underlying record.">
+                                      <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+                                        Drag to reorder
+                                      </Typography>
+                                    </Tooltip>
+                                  )}
                                   {cls.class_arm_names?.length > 0 ? (
-                                    cls.class_arm_names.map((arm, i) => (
-                                      <ArmChip
-                                        key={i}
-                                        value={arm.name}
-                                        studentCount={arm.studentCount}
-                                        disabled={isInactive}
-                                        onRename={(v) => renameArm(cls.unique_key, i, v)}
-                                        onRemove={() => removeArm(cls.unique_key, i)}
-                                      />
-                                    ))
+                                    <DndContext
+                                      sensors={dragSensors}
+                                      collisionDetection={closestCenter}
+                                      onDragEnd={({ active, over }) =>
+                                        reorderArms(cls.unique_key, active.id, over?.id)
+                                      }
+                                    >
+                                      <SortableContext
+                                        items={cls.class_arm_names.map((a) => a.uid)}
+                                        strategy={horizontalListSortingStrategy}
+                                      >
+                                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                                          {cls.class_arm_names.map((arm, i) => (
+                                            <SortableArmChip
+                                              key={arm.uid}
+                                              uid={arm.uid}
+                                              value={arm.name}
+                                              studentCount={arm.studentCount}
+                                              disabled={isInactive}
+                                              onRename={(v) => renameArm(cls.unique_key, i, v)}
+                                              onRemove={() => removeArm(cls.unique_key, i)}
+                                            />
+                                          ))}
+                                        </Box>
+                                      </SortableContext>
+                                    </DndContext>
                                   ) : (
                                     <Typography variant="body2" color="text.secondary">
                                       No arms yet

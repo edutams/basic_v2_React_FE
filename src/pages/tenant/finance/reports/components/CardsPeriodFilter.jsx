@@ -1,46 +1,42 @@
-import React, { useEffect, useState } from 'react';
-import { Box, FormControl, Select, MenuItem, Typography, useTheme } from '@mui/material';
-import { IconCalendar, IconCalendarStats } from '@tabler/icons';
-import { fetchWeeks } from '@/api/tenant/term-weeks/weekApi';
+import React from 'react';
+import { Box, Typography, useTheme } from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { IconCalendarStats } from '@tabler/icons';
+import dayjs from 'dayjs';
+import SessionTermFilter from '@/components/shared/filters/SessionTermFilter';
 
-const selectSx = {
+const dateFieldSx = {
   borderRadius: '8px',
   fontSize: 13.5,
   fontWeight: 600,
-  minWidth: 170,
+  minWidth: 150,
 };
 
 /**
  * The "actual cards" filter — fully independent of the page's own top
  * Period/Compare dropdowns (those stay dedicated to the stats row's
  * growth-vs-compare numbers only; see FinanceReportController's
- * resolveCardsPeriod()/resolveWeekRange()/resolveAsAtWeekDate() docblocks).
+ * resolveCardsPeriod()/resolveDateRange()/resolveAsAtDate() docblocks).
  *
- * `mode="range"` (Income & Expenditure: a flow over a period) lets the user
- * narrow the selected term down to a from/to week range. `mode="asAt"`
- * (Balance Sheet: a point-in-time snapshot) instead lets them pick a single
- * week, snapshotting "as at" that week's end date.
+ * Session and Term are two separate selects (not a combined period
+ * dropdown), reusing `SessionTermFilter` — the same component Post Income
+ * uses — which auto-preselects the currently active session/term.
+ *
+ * `mode="range"` (Income & Expenditure: a flow over a period) additionally
+ * lets the user narrow the selected term down to a From/To calendar-date
+ * range. `mode="asAt"` (Balance Sheet: a point-in-time snapshot) instead
+ * lets them pick a single calendar date, snapshotting "as at" that date.
  */
-const CardsPeriodFilter = ({ mode, periods, value, onChange }) => {
+const CardsPeriodFilter = ({ mode, value, onChange }) => {
   const theme = useTheme();
-  const [weeks, setWeeks] = useState([]);
 
-  const currentPeriod = periods.find((p) => p.id === value.periodId);
-  const sessionTermId = currentPeriod?.id;
-
-  useEffect(() => {
-    if (!sessionTermId) {
-      setWeeks([]);
-      return;
-    }
-    fetchWeeks(sessionTermId)
-      .then((res) => setWeeks(res?.data || []))
-      .catch(() => setWeeks([]));
-  }, [sessionTermId]);
-
-  const handlePeriodChange = (periodId) => {
-    if (mode === 'range') onChange({ periodId, weekFromId: '', weekToId: '' });
-    else onChange({ periodId, asAtWeekId: '' });
+  // A different session/term invalidates any explicit date range picked
+  // against the old one, same as before when switching the combined period.
+  const handleSessionTermChange = ({ sessionId, termId }) => {
+    if (mode === 'range') onChange({ ...value, sessionId, termId, from: '', to: '' });
+    else onChange({ ...value, sessionId, termId, asAt: '' });
   };
 
   return (
@@ -52,76 +48,49 @@ const CardsPeriodFilter = ({ mode, periods, value, onChange }) => {
         </Typography>
       </Box>
 
-      <FormControl size="small">
-        <Select
-          value={value.periodId || ''}
-          onChange={(e) => handlePeriodChange(e.target.value)}
-          displayEmpty
-          startAdornment={<IconCalendar size={14} style={{ marginRight: 6 }} />}
-          sx={selectSx}
-          renderValue={(val) => periods.find((p) => p.id === val)?.period_label || 'Select period'}
-        >
-          {periods.map((p) => (
-            <MenuItem key={p.id} value={p.id}>
-              {p.period_label}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+      <SessionTermFilter onChange={handleSessionTermChange} size="small" minWidth={150} />
 
-      {mode === 'range' ? (
-        <>
-          <FormControl size="small" disabled={weeks.length === 0}>
-            <Select
-              value={value.weekFromId || ''}
-              onChange={(e) => onChange({ ...value, weekFromId: e.target.value })}
-              displayEmpty
-              sx={{ ...selectSx, minWidth: 130 }}
-              renderValue={(val) => (val ? weeks.find((w) => w.wk_id === val)?.week_name : 'From week (whole term)')}
-            >
-              <MenuItem value="">Whole term</MenuItem>
-              {weeks.map((w) => (
-                <MenuItem key={w.wk_id} value={w.wk_id}>
-                  {w.week_name}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>to</Typography>
-          <FormControl size="small" disabled={weeks.length === 0 || !value.weekFromId}>
-            <Select
-              value={value.weekToId || ''}
-              onChange={(e) => onChange({ ...value, weekToId: e.target.value })}
-              displayEmpty
-              sx={{ ...selectSx, minWidth: 130 }}
-              renderValue={(val) => (val ? weeks.find((w) => w.wk_id === val)?.week_name : 'To week')}
-            >
-              {weeks.map((w) => (
-                <MenuItem key={w.wk_id} value={w.wk_id}>
-                  {w.week_name}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </>
-      ) : (
-        <FormControl size="small" disabled={weeks.length === 0}>
-          <Select
-            value={value.asAtWeekId || ''}
-            onChange={(e) => onChange({ ...value, asAtWeekId: e.target.value })}
-            displayEmpty
-            sx={{ ...selectSx, minWidth: 170 }}
-            renderValue={(val) => (val ? `As at ${weeks.find((w) => w.wk_id === val)?.week_name}` : 'As at end of term')}
-          >
-            <MenuItem value="">As at end of term</MenuItem>
-            {weeks.map((w) => (
-              <MenuItem key={w.wk_id} value={w.wk_id}>
-                As at {w.week_name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      )}
+      <LocalizationProvider dateAdapter={AdapterDayjs}>
+        {mode === 'range' ? (
+          <>
+            <DatePicker
+              label="From"
+              value={value.from ? dayjs(value.from) : null}
+              onChange={(newValue) => onChange({ ...value, from: newValue?.isValid() ? newValue.format('YYYY-MM-DD') : '' })}
+              maxDate={value.to ? dayjs(value.to) : undefined}
+              format="DD MMM YYYY"
+              slotProps={{
+                textField: { size: 'small', sx: dateFieldSx },
+                field: { clearable: true },
+              }}
+            />
+            <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>to</Typography>
+            <DatePicker
+              label="To"
+              value={value.to ? dayjs(value.to) : null}
+              onChange={(newValue) => onChange({ ...value, to: newValue?.isValid() ? newValue.format('YYYY-MM-DD') : '' })}
+              minDate={value.from ? dayjs(value.from) : undefined}
+              format="DD MMM YYYY"
+              slotProps={{
+                textField: { size: 'small', sx: dateFieldSx },
+                field: { clearable: true },
+              }}
+            />
+          </>
+        ) : (
+          <DatePicker
+            label="As at"
+            value={value.asAt ? dayjs(value.asAt) : null}
+            onChange={(newValue) => onChange({ ...value, asAt: newValue?.isValid() ? newValue.format('YYYY-MM-DD') : '' })}
+            maxDate={dayjs()}
+            format="DD MMM YYYY"
+            slotProps={{
+              textField: { size: 'small', sx: { ...dateFieldSx, minWidth: 170 } },
+              field: { clearable: true },
+            }}
+          />
+        )}
+      </LocalizationProvider>
     </Box>
   );
 };

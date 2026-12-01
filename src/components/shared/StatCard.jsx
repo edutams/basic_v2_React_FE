@@ -107,6 +107,7 @@ const StatCard = ({
   showChevron = false,
   accent = false,
   subtitleAfterValue = false,
+  hideIcon = false,
   sx,
 }) => {
   const { isCardShadow } = useContext(CustomizerContext);
@@ -184,34 +185,37 @@ const StatCard = ({
           gap: isLeft ? 1.25 : 0,
         }}
       >
-        {/* Icon Badge */}
-        {loading ? (
-          <Skeleton
-            variant="rounded"
-            width={40}
-            height={40}
-            sx={{ borderRadius: '12px', flexShrink: 0 }}
-          />
-        ) : (
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: '12px',
-              bgcolor: isDark ? 'rgba(255,255,255,0.08)' : scheme.bg,
-              color: isDark ? '#ffffff' : scheme.color,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              position: 'relative',
-              zIndex: 1,
-              boxShadow: accent ? `0 4px 10px ${scheme.color}40` : 'none',
-            }}
-          >
-            {Icon && <Icon size={22} />}
-          </Box>
-        )}
+        {/* Icon Badge — omitted entirely (not just the glyph) when hideIcon
+            is set, so the label/value reclaim that space instead of a
+            badge-shaped colored square being left behind. */}
+        {!hideIcon &&
+          (loading ? (
+            <Skeleton
+              variant="rounded"
+              width={40}
+              height={40}
+              sx={{ borderRadius: '12px', flexShrink: 0 }}
+            />
+          ) : (
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '12px',
+                bgcolor: isDark ? 'rgba(255,255,255,0.08)' : scheme.bg,
+                color: isDark ? '#ffffff' : scheme.color,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                position: 'relative',
+                zIndex: 1,
+                boxShadow: accent ? `0 4px 10px ${scheme.color}40` : 'none',
+              }}
+            >
+              {Icon && <Icon size={22} />}
+            </Box>
+          ))}
 
         {/* Content */}
         <Box
@@ -381,6 +385,7 @@ StatCard.propTypes = {
   showChevron: PropTypes.bool,
   accent: PropTypes.bool,
   subtitleAfterValue: PropTypes.bool,
+  hideIcon: PropTypes.bool,
 };
 
 export default StatCard;

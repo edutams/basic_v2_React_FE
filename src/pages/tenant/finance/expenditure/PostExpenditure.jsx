@@ -101,6 +101,11 @@ const PostExpenditure = () => {
 
   const [postingTrend, setPostingTrend] = useState([]);
 
+  const [tableLoading, setTableLoading] = useState(true);
+  const [tableRows, setTableRows] = useState([]);
+  const [tableMeta, setTableMeta] = useState({ last_page: 1, total: 0 });
+  const [tableCounts, setTableCounts] = useState({ pending: 0, outstanding: 0, full: 0, rejected: 0, all: 0 });
+
   useEffect(() => {
     fetchIncomeExpenditureSummary()
       .then((res) => {
@@ -126,24 +131,38 @@ const PostExpenditure = () => {
     fetchEntries();
   }, [fetchEntries]);
 
-  const entriesWithTab = useMemo(() => entries.map((e) => ({ ...e, _tab: getEntryTabStatus(e) })), [entries]);
+  // Real server-side tab filtering + pagination — the table never slices an
+  // already-fetched array client-side. `entries` (fetched above, unfiltered
+  // and unpaginated) stays dedicated to the right-rail aggregates/insights
+  // and cross-page bulk-selection totals, which need the full matching set
+  // regardless of which status tab is open.
+  const fetchTableRows = useCallback(() => {
+    setTableLoading(true);
+    fetchExpenditureEntries({
+        tab: activeStatus,
+        page,
+        per_page: rowsPerPage,
+        ...(searchQuery ? { search: searchQuery } : {}),
+        ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
+        ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
+      })
+      .then((res) => {
+        setTableRows(res?.data || []);
+        setTableMeta(res?.meta || { last_page: 1, total: 0 });
+        setTableCounts(res?.counts || { pending: 0, outstanding: 0, full: 0, rejected: 0, all: 0 });
+      })
+      .catch(() => setSnackbar({ open: true, message: 'Could not load expenditure entries.', severity: 'error' }))
+      .finally(() => setTableLoading(false));
+  }, [activeStatus, page, searchQuery, sessionTerm]);
 
-  const counts = useMemo(() => {
-    const c = { pending: 0, outstanding: 0, full: 0, rejected: 0 };
-    entriesWithTab.forEach((e) => {
-      c[e._tab] = (c[e._tab] || 0) + 1;
-    });
-    return { ...c, all: entriesWithTab.length };
-  }, [entriesWithTab]);
+  useEffect(() => {
+    fetchTableRows();
+  }, [fetchTableRows]);
 
-  const filteredData = useMemo(
-    () => entriesWithTab.filter((e) => activeStatus === 'all' || e._tab === activeStatus),
-    [entriesWithTab, activeStatus],
-  );
-
-  const pageCount = Math.max(1, Math.ceil(filteredData.length / rowsPerPage));
-  const safePage = Math.min(page, pageCount);
-  const paginatedData = filteredData.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage);
+  const counts = tableCounts;
+  const paginatedData = useMemo(() => tableRows.map((e) => ({ ...e, _tab: getEntryTabStatus(e) })), [tableRows]);
+  const pageCount = tableMeta.last_page || 1;
+  const safePage = page;
 
   // ===================== Stats + analytics (derived from the full, unfiltered entry list) =====================
   const stats = useMemo(() => {
@@ -257,6 +276,7 @@ const PostExpenditure = () => {
         setSelectedIds([]);
         setSnackbar({ open: true, message: 'Done.', severity: 'success' });
         fetchEntries();
+        fetchTableRows();
       })
       .catch((err) => {
         setSnackbar({ open: true, message: err.response?.data?.message || 'Something went wrong. Please try again.', severity: 'error' });
@@ -547,7 +567,7 @@ const PostExpenditure = () => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {loading ? (
+                    {tableLoading ? (
                       Array.from({ length: 5 }).map((_, idx) => (
                         <TableRow key={idx}>
                           {Array.from({ length: 9 }).map((__, cellIdx) => (
@@ -628,12 +648,12 @@ const PostExpenditure = () => {
                 }}
               >
                 <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                  {filteredData.length === 0
+                  {tableMeta.total === 0
                     ? `Showing 0 of 0 ${statusLabel} entries`
                     : `Showing ${(safePage - 1) * rowsPerPage + 1}–${Math.min(
                         safePage * rowsPerPage,
-                        filteredData.length,
-                      )} of ${filteredData.length} ${statusLabel} entries`}
+                        tableMeta.total,
+                      )} of ${tableMeta.total} ${statusLabel} entries`}
                 </Typography>
                 <Pagination
                   count={pageCount}
@@ -823,7 +843,10 @@ const PostExpenditure = () => {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         entry={modalEntry}
-        onSaved={fetchEntries}
+        onSaved={() => {
+          fetchEntries();
+          fetchTableRows();
+        }}
         canApprove={canApprove}
         onApprove={(row) => {
           setModalOpen(false);

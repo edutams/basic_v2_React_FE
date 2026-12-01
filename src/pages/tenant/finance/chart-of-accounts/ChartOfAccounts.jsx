@@ -30,7 +30,7 @@ import {
 import PageContainer from '@/components/container/PageContainer';
 import ParentCard from '@/components/shared/ParentCard';
 import StatCard from '@/components/shared/StatCard';
-import { fetchChartOfAccountsTree, createAccount, updateAccount, toggleAccountStatus } from '@/api/tenant/finance/chartOfAccountsApi';
+import { fetchChartOfAccounts, createAccount, updateAccount, toggleAccountStatus } from '@/api/tenant/finance/chartOfAccountsApi';
 import {
   IconSearch,
   IconPlus,
@@ -49,52 +49,38 @@ import ChartOfAccountModal from './components/ChartOfAccountModal';
 import {
   CATEGORIES,
   CATEGORY_META,
+  CATEGORY_API_VALUE,
   CATEGORY_LABEL_FROM_API,
   classificationLabel,
 } from './constants';
 
-// Detail accounts sit directly under their root category now — no
-// classification header level to walk through any more (see the backend's
-// ChartOfAccountSeeder docblock for why).
-const flattenDetailRows = (roots) => {
-  const rows = [];
-  (roots || []).forEach((root) => {
-    const category = CATEGORY_LABEL_FROM_API[root.category];
-    (root.children || []).forEach((detail) => {
-      rows.push({
-        id: detail.id,
-        code: detail.code,
-        name: detail.name,
-        description: detail.description,
-        category,
-        classificationKey: detail.classification,
-        classification: classificationLabel(category, detail.classification),
-        nodeType: detail.node_type,
-        postingAllowed: detail.posting_allowed,
-        isActive: detail.is_active,
-        isSystem: detail.is_system,
-        createdAt: detail.created_at,
-        // Eager-loaded as the `createdBy` relation (see getChartOfAccounts),
-        // which Laravel serializes under the same snake_case key as the
-        // raw created_by column — the relation object wins that collision,
-        // so this is the {id, fname, lname} user, not the bare uuid.
-        createdBy: detail.created_by,
-      });
-    });
-  });
-  return rows;
+// Maps one paginated API row (raw category/classification enum values)
+// into the shape the table already renders — the row itself is already
+// server-filtered and server-paginated by the time it gets here.
+const mapRow = (detail) => {
+  const category = CATEGORY_LABEL_FROM_API[detail.category];
+  return {
+    id: detail.id,
+    code: detail.code,
+    name: detail.name,
+    description: detail.description,
+    category,
+    classificationKey: detail.classification,
+    classification: classificationLabel(category, detail.classification),
+    postingAllowed: detail.posting_allowed,
+    isActive: detail.is_active,
+    isSystem: detail.is_system,
+    createdAt: detail.created_at,
+    // Eager-loaded as the `createdBy` relation, which Laravel serializes
+    // under the same snake_case key as the raw created_by column — the
+    // relation object wins that collision, so this is the {id, fname,
+    // lname} user, not the bare uuid.
+    createdBy: detail.created_by,
+  };
 };
 
-// { [categoryLabel]: rootNodeId } — the real chart_of_accounts row id for
-// each of the 5 seeded root categories, so submitting a new detail account
-// can send the right parent category.
-const buildCategoryRootMap = (roots) => {
-  const map = {};
-  (roots || []).forEach((root) => {
-    map[CATEGORY_LABEL_FROM_API[root.category]] = root.id;
-  });
-  return map;
-};
+const EMPTY_STATS = { total: 0, active: 0, inactive: 0, recently_created: 0, creators: 0 };
+const EMPTY_CATEGORY_COUNTS = { All: 0, Assets: 0, Liabilities: 0, Equity: 0, Income: 0, Expenditure: 0 };
 
 function initials(user) {
   if (!user) return '—';
@@ -114,8 +100,10 @@ const ChartOfAccounts = () => {
   const theme = useTheme();
 
   const [loading, setLoading] = useState(true);
-  const [roots, setRoots] = useState([]);
+  const [rows, setRows] = useState([]);
+  const [meta, setMeta] = useState({ total: 0, category_counts: EMPTY_CATEGORY_COUNTS, stats: EMPTY_STATS });
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
 
   const [page, setPage] = useState(0);
@@ -130,10 +118,24 @@ const ChartOfAccounts = () => {
   const [submitting, setSubmitting] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
-  const fetchTree = useCallback(() => {
+  // Debounce the search box so every keystroke doesn't hit the server.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const fetchAccounts = useCallback(() => {
     setLoading(true);
-    fetchChartOfAccountsTree()
-      .then((res) => setRoots(res?.data || []))
+    fetchChartOfAccounts({
+      ...(categoryFilter !== 'All' ? { category: CATEGORY_API_VALUE[categoryFilter] } : {}),
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      page: page + 1,
+      per_page: rowsPerPage,
+    })
+      .then((res) => {
+        setRows(res?.data || []);
+        setMeta(res?.meta || { total: 0, category_counts: EMPTY_CATEGORY_COUNTS, stats: EMPTY_STATS });
+      })
       .catch(() =>
         setSnackbar({
           open: true,
@@ -142,14 +144,13 @@ const ChartOfAccounts = () => {
         }),
       )
       .finally(() => setLoading(false));
-  }, []);
+  }, [categoryFilter, debouncedSearch, page, rowsPerPage]);
 
   useEffect(() => {
-    fetchTree();
-  }, [fetchTree]);
+    fetchAccounts();
+  }, [fetchAccounts]);
 
-  const accountsData = useMemo(() => flattenDetailRows(roots), [roots]);
-  const categoryRootMap = useMemo(() => buildCategoryRootMap(roots), [roots]);
+  const accountsData = useMemo(() => rows.map(mapRow), [rows]);
 
   const handleMenuOpen = (event, row) => {
     setAnchorEl(event.currentTarget);
@@ -195,7 +196,7 @@ const ChartOfAccounts = () => {
           message: modalMode === 'create' ? 'Account created.' : 'Account updated.',
           severity: 'success',
         });
-        fetchTree();
+        fetchAccounts();
       })
       .catch((err) =>
         setSnackbar({
@@ -216,7 +217,7 @@ const ChartOfAccounts = () => {
           message: selectedRow.isActive ? 'Account deactivated.' : 'Account activated.',
           severity: 'success',
         });
-        fetchTree();
+        fetchAccounts();
       })
       .catch((err) =>
         setSnackbar({
@@ -227,43 +228,22 @@ const ChartOfAccounts = () => {
       );
   };
 
-  // ==================== Stats ====================
-  const stats = useMemo(() => {
-    const total = accountsData.length;
-    const active = accountsData.filter((a) => a.isActive).length;
-    const inactive = total - active;
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const recentlyCreated = accountsData.filter(
-      (a) => a.createdAt && new Date(a.createdAt) >= thirtyDaysAgo,
-    ).length;
-    const creators = new Set(accountsData.filter((a) => a.createdBy?.id).map((a) => a.createdBy.id))
-      .size;
-    return { total, active, inactive, recentlyCreated, creators };
-  }, [accountsData]);
-
-  const categoryCounts = useMemo(() => {
-    const counts = { All: accountsData.length };
-    CATEGORIES.forEach((cat) => {
-      counts[cat] = accountsData.filter((a) => a.category === cat).length;
-    });
-    return counts;
-  }, [accountsData]);
-
-  // ==================== Filtering ====================
-  const filteredData = accountsData.filter((item) => {
-    const matchesCategory = categoryFilter === 'All' || item.category === categoryFilter;
-    const q = searchQuery.toLowerCase();
-    const matchesSearch =
-      !q ||
-      item.name.toLowerCase().includes(q) ||
-      item.code.toLowerCase().includes(q) ||
-      (item.description || '').toLowerCase().includes(q);
-    return matchesCategory && matchesSearch;
-  });
-
-  const paginatedData = filteredData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
-  const columnCount = 10;
+  // Stats and category counts are unfiltered server aggregates (meta.stats /
+  // meta.category_counts) — they stay constant across category/search/page
+  // changes, since they describe the whole chart of accounts, not the
+  // current page. `rows` (mapped to accountsData) is already the server's
+  // filtered + paginated slice — no client-side filtering or slicing here.
+  const rawStats = meta.stats || EMPTY_STATS;
+  const stats = {
+    total: rawStats.total,
+    active: rawStats.active,
+    inactive: rawStats.inactive,
+    recentlyCreated: rawStats.recently_created,
+    creators: rawStats.creators,
+  };
+  const categoryCounts = meta.category_counts || EMPTY_CATEGORY_COUNTS;
+  const totalFiltered = meta.total || 0;
+  const columnCount = 9;
 
   return (
     <PageContainer title="Chart of Accounts" description="Manage Chart of Accounts">
@@ -385,7 +365,10 @@ const ChartOfAccounts = () => {
                     />
                   }
                   label={`All Accounts (${categoryCounts.All})`}
-                  onClick={() => setCategoryFilter('All')}
+                  onClick={() => {
+                    setCategoryFilter('All');
+                    setPage(0);
+                  }}
                   sx={{
                     height: 38,
                     px: 0.5,
@@ -414,7 +397,10 @@ const ChartOfAccounts = () => {
                       key={cat}
                       icon={<Icon size={16} color={meta.color} />}
                       label={`${cat} (${categoryCounts[cat]})`}
-                      onClick={() => setCategoryFilter(cat)}
+                      onClick={() => {
+                        setCategoryFilter(cat);
+                        setPage(0);
+                      }}
                       sx={{
                         height: 38,
                         px: 0.5,
@@ -441,7 +427,7 @@ const ChartOfAccounts = () => {
                 }}
               >
                 <Typography sx={{ fontWeight: 700, fontSize: 17 }}>
-                  Accounts List ({filteredData.length})
+                  Accounts List ({totalFiltered})
                 </Typography>
 
                 <TextField
@@ -485,7 +471,6 @@ const ChartOfAccounts = () => {
                     <TableCell sx={{ fontWeight: 700 }}>Code</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Account Name</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Category</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Account Type</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Posting Allowed</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Description</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Date Created</TableCell>
@@ -507,8 +492,8 @@ const ChartOfAccounts = () => {
                         ))}
                       </TableRow>
                     ))
-                  ) : paginatedData.length > 0 ? (
-                    paginatedData.map((row) => {
+                  ) : accountsData.length > 0 ? (
+                    accountsData.map((row) => {
                       const meta = CATEGORY_META[row.category] || {};
                       return (
                         <TableRow key={row.id} hover>
@@ -532,9 +517,6 @@ const ChartOfAccounts = () => {
                                 borderRadius: '8px',
                               }}
                             />
-                          </TableCell>
-                          <TableCell sx={{ color: 'text.secondary' }}>
-                            {row.nodeType === 'detail' ? 'Detail' : 'Header'}
                           </TableCell>
                           <TableCell>
                             <Chip
@@ -599,7 +581,7 @@ const ChartOfAccounts = () => {
                     <TablePagination
                       colSpan={columnCount}
                       rowsPerPageOptions={[5, 10, 25]}
-                      count={filteredData.length}
+                      count={totalFiltered}
                       rowsPerPage={rowsPerPage}
                       page={page}
                       onPageChange={(_, newPage) => setPage(newPage)}
@@ -641,7 +623,6 @@ const ChartOfAccounts = () => {
         mode={modalMode}
         selectedRow={selectedRow}
         onSubmit={handleAccountSubmit}
-        categoryRootMap={categoryRootMap}
         submitting={submitting}
       />
 

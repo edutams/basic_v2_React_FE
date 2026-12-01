@@ -1,7 +1,10 @@
 import api from '@/api/tenant/tenant_api';
 
-export const fetchChartOfAccountsTree = async () => {
-    const res = await api.get('/chart_of_accounts/fetch_tree');
+// params: { category, search, page (1-indexed), per_page } — all applied
+// server-side; the response's `meta` carries pagination, category_counts
+// (unfiltered) and stats (unfiltered) alongside the current page's `data`.
+export const fetchChartOfAccounts = async (params = {}) => {
+    const res = await api.get('/chart_of_accounts/fetch_tree', { params });
     return res.data;
 };
 

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Typography, Button, Select, MenuItem, FormControl, Tabs, Tab, Menu, useTheme } from '@mui/material';
 import PageContainer from '@/components/container/PageContainer';
+import { useTenantBranding } from '@/hooks/useTenantBranding';
 import {
   fetchFinancePeriods,
   fetchIncomeExpenditureSummary,
@@ -9,6 +10,7 @@ import {
   fetchExpenditureDetails,
   fetchIncomeTransactions,
   fetchExpenditureTransactions,
+  exportIncomeExpenditureReport,
 } from '@/api/tenant/finance/financeReportsApi';
 import {
   IconChartBar,
@@ -32,25 +34,27 @@ import TrendAnalysisTab from './components/TrendAnalysisTab';
 import AllTransactionsModal from './components/AllTransactionsModal';
 import CardsPeriodFilter from './components/CardsPeriodFilter';
 
-// Builds a CSV from whichever table is this tab's "primary" dataset — the
-// same rows already rendered on screen for that tab, not a re-derivation.
-function buildCsv(tab, data) {
+// Builds the same [header, ...rows] shape the backend export endpoint
+// returns, from whichever table is this tab's "primary" dataset — used only
+// for the Print view (which renders from data already on screen); Export
+// itself is now a real backend call, not a frontend derivation.
+function buildPrintRows(tab, data) {
   if (tab === 'income') {
     const rows = data?.income_by_account || [];
     const header = ['Income Account', 'Amount', '% of Total', 'vs. Prior Term (%)'];
-    const body = rows.map((r) => [r.account, r.amount, r.pct_of_total, r.vs_prior_term_pct ?? '']);
+    const body = rows.map((r) => [r.account, Number(r.amount).toLocaleString('en-NG'), `${r.pct_of_total}%`, r.vs_prior_term_pct ?? '—']);
     return [header, ...body];
   }
   if (tab === 'expenditure') {
     const rows = data?.expenditure_by_account || [];
     const header = ['Expenditure Account', 'Amount', '% of Total', 'vs. Prior Term (%)'];
-    const body = rows.map((r) => [r.account, r.amount, r.pct_of_total, r.vs_prior_term_pct ?? '']);
+    const body = rows.map((r) => [r.account, Number(r.amount).toLocaleString('en-NG'), `${r.pct_of_total}%`, r.vs_prior_term_pct ?? '—']);
     return [header, ...body];
   }
   if (tab === 'trend') {
     const rows = data?.trend || [];
     const header = ['Term', 'Income', 'Expenditure'];
-    const body = rows.map((r) => [r.term, r.income, r.expenditure]);
+    const body = rows.map((r) => [r.term, Number(r.income).toLocaleString('en-NG'), Number(r.expenditure).toLocaleString('en-NG')]);
     return [header, ...body];
   }
   // summary
@@ -58,17 +62,13 @@ function buildCsv(tab, data) {
   const expenditureRows = data?.statement?.expenditure_rows || [];
   const header = ['Item', 'Section', 'Amount', '% of Income'];
   const body = [
-    ...incomeRows.map((r) => [r.item, 'Income', r.amount, r.pct_of_income]),
-    ...expenditureRows.map((r) => [r.item, 'Expenditure', r.amount, r.pct_of_income]),
+    ...incomeRows.map((r) => [r.item, 'Income', Number(r.amount).toLocaleString('en-NG'), `${r.pct_of_income}%`]),
+    ...expenditureRows.map((r) => [r.item, 'Expenditure', Number(r.amount).toLocaleString('en-NG'), `${r.pct_of_income}%`]),
   ];
   return [header, ...body];
 }
 
-function downloadCsv(rows, filename) {
-  const csv = rows
-    .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
-    .join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -99,6 +99,7 @@ const SHARED_DATA_KEY = { trend: 'summary' };
 const IncomeExpenditureReport = () => {
   const theme = useTheme();
   const navigate = useNavigate();
+  const { schoolName } = useTenantBranding();
   const [activeTab, setActiveTab] = useState('summary');
   const [periods, setPeriods] = useState([]);
   const [periodId, setPeriodId] = useState('');
@@ -110,13 +111,14 @@ const IncomeExpenditureReport = () => {
 
   // The "cards" filter — fully independent of periodId/comparePeriodId
   // above (those stay dedicated to the stats row only). Drives everything
-  // the active tab's tables/charts actually show.
-  const [cardsFilter, setCardsFilter] = useState({ periodId: '', weekFromId: '', weekToId: '' });
+  // the active tab's tables/charts actually show. Session/term are a
+  // separate pair (not a combined period id) so they can be picked
+  // independently via two selects.
+  const [cardsFilter, setCardsFilter] = useState({ sessionId: null, termId: null, from: '', to: '' });
 
   const ActiveTabComponent = TAB_COMPONENTS[activeTab];
   const activeDataKey = SHARED_DATA_KEY[activeTab] || activeTab;
   const currentPeriod = periods.find((p) => p.id === periodId);
-  const cardsCurrentPeriod = periods.find((p) => p.id === cardsFilter.periodId);
 
   const fetchTab = useCallback((tabKey, currentPeriodId, currentComparePeriodId, periodList, currentCardsFilter) => {
     const fetchFn = TAB_FETCHERS[tabKey];
@@ -124,16 +126,17 @@ const IncomeExpenditureReport = () => {
     const current = periodList.find((p) => p.id === currentPeriodId);
     if (!current) return;
     const compare = periodList.find((p) => p.id === currentComparePeriodId);
-    const cardsPeriod = periodList.find((p) => p.id === currentCardsFilter?.periodId);
 
     setTabLoading((prev) => ({ ...prev, [tabKey]: true }));
     fetchFn({
         session_id: current.session_id,
         term_id: current.term_id,
         ...(compare ? { compare_session_id: compare.session_id, compare_term_id: compare.term_id } : {}),
-        ...(cardsPeriod ? { cards_session_id: cardsPeriod.session_id, cards_term_id: cardsPeriod.term_id } : {}),
-        ...(currentCardsFilter?.weekFromId && currentCardsFilter?.weekToId
-          ? { week_from_id: currentCardsFilter.weekFromId, week_to_id: currentCardsFilter.weekToId }
+        ...(currentCardsFilter?.sessionId && currentCardsFilter?.termId
+          ? { cards_session_id: currentCardsFilter.sessionId, cards_term_id: currentCardsFilter.termId }
+          : {}),
+        ...(currentCardsFilter?.from && currentCardsFilter?.to
+          ? { from: currentCardsFilter.from, to: currentCardsFilter.to }
           : {}),
       })
       .then((res) => setTabData((prev) => ({ ...prev, [tabKey]: res?.data || null })))
@@ -153,7 +156,7 @@ const IncomeExpenditureReport = () => {
           const previous = currentIndex > 0 ? list[currentIndex - 1] : null;
           setPeriodId(current.id);
           setComparePeriodId(previous?.id || '');
-          const initialCardsFilter = { periodId: current.id, weekFromId: '', weekToId: '' };
+          const initialCardsFilter = { sessionId: null, termId: null, from: '', to: '' };
           setCardsFilter(initialCardsFilter);
           fetchTab('summary', current.id, previous?.id || '', list, initialCardsFilter);
         }
@@ -186,20 +189,93 @@ const IncomeExpenditureReport = () => {
     setTabData({});
     fetchTab(activeDataKey, periodId, comparePeriodId, periods, cardsFilter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardsFilter.periodId, cardsFilter.weekFromId, cardsFilter.weekToId]);
+  }, [cardsFilter.sessionId, cardsFilter.termId, cardsFilter.from, cardsFilter.to]);
 
   const handleGenerateReport = () => {
     setTabData({});
     fetchTab(activeDataKey, periodId, comparePeriodId, periods, cardsFilter);
   };
 
-  const handlePrint = () => window.print();
-
-  const handleExport = () => {
-    const rows = buildCsv(activeTab, tabData[activeDataKey]);
+  const handlePrint = () => {
     const tabLabel = REPORT_TABS.find((t) => t.value === activeTab)?.label || activeTab;
-    downloadCsv(rows, `${tabLabel.replace(/\s+/g, '-').toLowerCase()}-${currentPeriod?.period_label || 'report'}.csv`);
-    setExportAnchorEl(null);
+    const [header, ...rows] = buildPrintRows(activeTab, tabData[activeDataKey]);
+    const tableRows = rows
+      .map((row) => `<tr>${row.map((cell) => `<td>${cell ?? '—'}</td>`).join('')}</tr>`)
+      .join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>${tabLabel} - ${schoolName}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; font-size: 13px; color: #111; padding: 24px; }
+    h2, h3, p { text-align: center; margin-bottom: 4px; }
+    h2 { font-size: 16px; text-transform: uppercase; }
+    h3 { font-size: 14px; }
+    p  { font-size: 12px; color: #444; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th { background: #1a1a2e; color: #fff; padding: 8px 10px; text-align: left; font-size: 12px; }
+    td { padding: 7px 10px; border-bottom: 1px solid #e5e7eb; font-size: 12px; }
+    tr:nth-child(even) td { background: #f9fafb; }
+    .footer { margin-top: 24px; font-size: 11px; color: #888; text-align: center; }
+    @media print {
+      body { padding: 8px; }
+      .no-print { display: none !important; }
+      @page { margin: 1cm; }
+    }
+  </style>
+</head>
+<body>
+  <h2>${schoolName}</h2>
+  <h3>Income &amp; Expenditure Account — ${tabLabel}</h3>
+  <p>${currentPeriod?.period_label || ''}</p>
+
+  <div class="no-print" style="text-align:right; margin-bottom:12px;">
+    <button onclick="window.print()"
+      style="padding:8px 18px; background:#1a1a2e; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:13px;">
+      🖨️ Print
+    </button>
+  </div>
+
+  <table>
+    <thead><tr>${header.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${tableRows}</tbody>
+  </table>
+
+  <div class="footer">Generated on ${new Date().toLocaleString()}</div>
+  <script>window.onload = () => window.print();<\/script>
+</body>
+</html>`;
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+  };
+
+  const handleExport = async (format) => {
+    const current = periods.find((p) => p.id === periodId);
+    const compare = periods.find((p) => p.id === comparePeriodId);
+    try {
+      const res = await exportIncomeExpenditureReport({
+        session_id: current?.session_id,
+        term_id: current?.term_id,
+        ...(compare ? { compare_session_id: compare.session_id, compare_term_id: compare.term_id } : {}),
+        ...(cardsFilter.sessionId && cardsFilter.termId
+          ? { cards_session_id: cardsFilter.sessionId, cards_term_id: cardsFilter.termId }
+          : {}),
+        ...(cardsFilter.from && cardsFilter.to ? { from: cardsFilter.from, to: cardsFilter.to } : {}),
+        tab: activeTab,
+        format,
+      });
+      const extension = format === 'pdf' ? 'pdf' : 'csv';
+      const tabLabel = REPORT_TABS.find((t) => t.value === activeTab)?.label || activeTab;
+      downloadBlob(res.data, `${tabLabel.replace(/\s+/g, '-').toLowerCase()}-${current?.period_label || 'report'}.${extension}`);
+    } finally {
+      setExportAnchorEl(null);
+    }
   };
 
   // "Review outstanding payments" sends the bursar to where they'd actually
@@ -345,18 +421,6 @@ const IncomeExpenditureReport = () => {
 
         <ReportStatsRow tab={activeTab} data={tabData[activeDataKey]} loading={tabLoading[activeDataKey]} />
 
-        <Box
-          sx={{
-            mb: 2,
-            p: 1.25,
-            borderRadius: '8px',
-            bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
-            border: `1px solid ${theme.palette.divider}`,
-          }}
-        >
-          <CardsPeriodFilter mode="range" periods={periods} value={cardsFilter} onChange={setCardsFilter} />
-        </Box>
-
         {/* ===================== Tabs + toolbar ===================== */}
         <Box
           sx={{
@@ -416,7 +480,8 @@ const IncomeExpenditureReport = () => {
               Export
             </Button>
             <Menu anchorEl={exportAnchorEl} open={Boolean(exportAnchorEl)} onClose={() => setExportAnchorEl(null)}>
-              <MenuItem onClick={handleExport}>Export as CSV</MenuItem>
+              <MenuItem onClick={() => handleExport('csv')}>Export as CSV</MenuItem>
+              <MenuItem onClick={() => handleExport('pdf')}>Export as PDF</MenuItem>
             </Menu>
             <Button
               variant="outlined"
@@ -441,6 +506,18 @@ const IncomeExpenditureReport = () => {
           </Box>
         </Box>
 
+        <Box
+          sx={{
+            mb: 2.5,
+            p: 1.25,
+            borderRadius: '8px',
+            bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
+            border: `1px solid ${theme.palette.divider}`,
+          }}
+        >
+          <CardsPeriodFilter mode="range" value={cardsFilter} onChange={setCardsFilter} />
+        </Box>
+
         <ActiveTabComponent
           data={tabData[activeDataKey]}
           loading={tabLoading[activeDataKey]}
@@ -457,10 +534,10 @@ const IncomeExpenditureReport = () => {
         periodParams={{
           session_id: currentPeriod?.session_id,
           term_id: currentPeriod?.term_id,
-          cards_session_id: cardsCurrentPeriod?.session_id,
-          cards_term_id: cardsCurrentPeriod?.term_id,
-          ...(cardsFilter.weekFromId && cardsFilter.weekToId
-            ? { week_from_id: cardsFilter.weekFromId, week_to_id: cardsFilter.weekToId }
+          cards_session_id: cardsFilter.sessionId,
+          cards_term_id: cardsFilter.termId,
+          ...(cardsFilter.from && cardsFilter.to
+            ? { from: cardsFilter.from, to: cardsFilter.to }
             : {}),
         }}
         columns={

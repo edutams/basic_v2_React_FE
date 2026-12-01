@@ -28,7 +28,7 @@ const NavItem = ({ item, level, pathDirect, hideMenu, onClick }) => {
     level > 1 ? <Icon stroke={1.5} size="1rem" /> : <Icon stroke={2.5} size="1.3rem" />;
 
   const ListItemStyled = styled(ListItemButton)(() => ({
-    whiteSpace: 'nowrap',
+    alignItems: 'flex-start',
     marginBottom: '2px',
     padding: '6px 9px',
     borderRadius: `${isBorderRadius}px`,
@@ -67,7 +67,7 @@ const NavItem = ({ item, level, pathDirect, hideMenu, onClick }) => {
         <ListItemIcon
           sx={{
             minWidth: '36px',
-            p: '3px 0',
+            p: '5px 0 3px',
             color:
               level > 1 && pathDirect === item?.href
                 ? `${theme.palette.primary.main}!important`
@@ -76,7 +76,10 @@ const NavItem = ({ item, level, pathDirect, hideMenu, onClick }) => {
         >
           {itemIcon}
         </ListItemIcon>
-        <ListItemText>
+        <ListItemText
+          sx={{ whiteSpace: 'normal', wordBreak: 'break-word', my: 0 }}
+          primaryTypographyProps={{ sx: { lineHeight: 1.3 } }}
+        >
           {hideMenu ? '' : <>{t(`${item?.title}`)}</>}
           <br />
           {item?.subtitle ? (

@@ -29,6 +29,7 @@ import {
   DialogContent,
   DialogActions,
   Snackbar,
+  Checkbox,
 } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import PageContainer from '@/components/container/PageContainer';
@@ -103,6 +104,8 @@ const VendorProfile = () => {
 
   const [page, setPage] = useState(1);
   const rowsPerPage = 8;
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [meta, setMeta] = useState({ total: 0, last_page: 1, counts: { total: 0, active: 0, inactive: 0 } });
 
   const [anchorEl, setAnchorEl] = useState(null);
   const [menuRow, setMenuRow] = useState(null);
@@ -118,17 +121,32 @@ const VendorProfile = () => {
   const [intelLoading, setIntelLoading] = useState(false);
   const [insightsModalOpen, setInsightsModalOpen] = useState(false);
 
+  // Debounce the search box so every keystroke doesn't hit the server.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // status/search/page are all applied server-side — this is a real
+  // fetch-per-change, not a full list fetched once and filtered/paginated
+  // in the browser.
   const fetchVendors = useCallback(() => {
     setLoading(true);
-    fetchVendorsApi()
+    fetchVendorsApi({
+      ...(statusFilter !== 'All' ? { status: statusFilter.toLowerCase() } : {}),
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+      page,
+      per_page: rowsPerPage,
+    })
       .then((res) => {
         const data = res?.data || [];
         setVendors(data);
+        setMeta(res?.meta || { total: 0, last_page: 1, counts: { total: 0, active: 0, inactive: 0 } });
         setSelectedVendor((prev) => prev ?? data[0] ?? null);
       })
       .catch(() => setSnackbar({ open: true, message: 'Could not load vendors.', severity: 'error' }))
       .finally(() => setLoading(false));
-  }, []);
+  }, [statusFilter, debouncedSearch, page]);
 
   useEffect(() => {
     fetchVendors();
@@ -153,11 +171,9 @@ const VendorProfile = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedVendor?.id]);
 
-  const counts = useMemo(() => {
-    const total = vendors.length;
-    const active = vendors.filter((v) => v.is_active).length;
-    return { total, active, inactive: total - active };
-  }, [vendors]);
+  // Unfiltered server aggregate — stays constant across status/search/page
+  // changes, same convention as Chart of Accounts' category_counts.
+  const counts = meta.counts || { total: 0, active: 0, inactive: 0 };
 
   const handleTabChange = (val) => {
     setActiveTab(val);
@@ -167,23 +183,12 @@ const VendorProfile = () => {
     else setStatusFilter('All');
   };
 
-  const filteredData = useMemo(() => {
-    const q = searchQuery.toLowerCase();
-    return vendors.filter((v) => {
-      const status = v.is_active ? 'Active' : 'Inactive';
-      const matchesStatus = statusFilter === 'All' || status === statusFilter;
-      const matchesSearch =
-        !q ||
-        v.name.toLowerCase().includes(q) ||
-        (v.description || '').toLowerCase().includes(q) ||
-        (v.account_number || '').toLowerCase().includes(q);
-      return matchesStatus && matchesSearch;
-    });
-  }, [vendors, statusFilter, searchQuery]);
-
-  const pageCount = Math.max(1, Math.ceil(filteredData.length / rowsPerPage));
-  const safePage = Math.min(page, pageCount);
-  const paginatedData = filteredData.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage);
+  // `vendors` is already the server's filtered + paginated page — no
+  // client-side filtering or slicing.
+  const filteredData = vendors;
+  const pageCount = Math.max(1, meta.last_page || 1);
+  const safePage = page;
+  const paginatedData = vendors;
 
   const handleResetFilters = () => {
     setStatusFilter(activeTab === 'active' ? 'Active' : activeTab === 'inactive' ? 'Inactive' : 'All');
@@ -405,6 +410,7 @@ const VendorProfile = () => {
                         '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` },
                       }}
                     >
+                      <TableCell sx={thCell} padding="checkbox" />
                       <TableCell sx={thCell}>#</TableCell>
                       <TableCell sx={thCell}>Vendor Name</TableCell>
                       <TableCell sx={thCell}>Description</TableCell>
@@ -419,7 +425,7 @@ const VendorProfile = () => {
                     {loading ? (
                       Array.from({ length: 6 }).map((_, idx) => (
                         <TableRow key={idx}>
-                          {Array.from({ length: 6 }).map((__, cellIdx) => (
+                          {Array.from({ length: 7 }).map((__, cellIdx) => (
                             <TableCell key={cellIdx} sx={tdCell}>
                               <Skeleton variant="text" height={20} />
                             </TableCell>
@@ -437,6 +443,12 @@ const VendorProfile = () => {
                             onClick={() => setSelectedVendor(row)}
                             sx={{ cursor: 'pointer' }}
                           >
+                            <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
+                              <Checkbox
+                                checked={selectedVendor?.id === row.id}
+                                onChange={() => setSelectedVendor(row)}
+                              />
+                            </TableCell>
                             <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
                               {(safePage - 1) * rowsPerPage + idx + 1}
                             </TableCell>
@@ -490,7 +502,7 @@ const VendorProfile = () => {
                       })
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={6} align="center">
+                        <TableCell colSpan={7} align="center">
                           <Alert severity="info" sx={{ my: 2, justifyContent: 'center' }}>
                             {searchQuery
                               ? 'No vendors match the current search.'
@@ -515,12 +527,12 @@ const VendorProfile = () => {
                 }}
               >
                 <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                  {filteredData.length === 0
+                  {(meta.total || 0) === 0
                     ? 'Showing 0 of 0 vendors'
                     : `Showing ${(safePage - 1) * rowsPerPage + 1}–${Math.min(
                         safePage * rowsPerPage,
-                        filteredData.length,
-                      )} of ${filteredData.length} vendors`}
+                        meta.total,
+                      )} of ${meta.total} vendors`}
                 </Typography>
                 <Pagination
                   count={pageCount}

@@ -2,13 +2,7 @@ export function formatNaira(amount) {
   return `₦${Number(amount).toLocaleString('en-NG')}`;
 }
 
-// Kept as a separate export (rather than inlining formatNaira at every call
-// site) so chart/tooltip code that asked for a "compact" formatter still
-// works unchanged — it just no longer abbreviates to K/M, per explicit
-// request to always show the real figure.
-export function formatCompact(amount) {
-  return formatNaira(amount);
-}
+export { formatCompact } from '@/utils/formatCompactCurrency';
 
 export function todayISO() {
   return new Date().toISOString().slice(0, 10);
@@ -44,4 +38,11 @@ export function getEntryTabStatus(entry) {
 
 export function getPendingInstallment(entry) {
   return (entry.installments || []).find((i) => i.status === 'pending_approval') || null;
+}
+
+/** Most recent rejected installment on an entry — surfaced on the Rejected
+ * tab so a bursar's stated reason (optional) isn't captured and then lost. */
+export function getRejectedInstallment(entry) {
+  const rejected = (entry.installments || []).filter((i) => i.status === 'rejected');
+  return rejected[rejected.length - 1] || null;
 }

@@ -78,13 +78,13 @@ const SectionHeader = ({ icon: Icon, title, theme }) => (
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      bgcolor: '#DCFCE7',
+      bgcolor: '#DBEAFE',
       px: 2,
       py: 1.1,
     }}
   >
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <Icon size={16} color={theme.palette.success.dark} />
+      <Icon size={16} color={theme.palette.primary.main} />
       <Typography sx={{ fontWeight: 700, fontSize: 13.5 }}>{title}</Typography>
     </Box>
   </Box>
@@ -319,7 +319,7 @@ const PostIncomeModal = ({ open, onClose, entry, onSaved, canApprove, onApprove,
     >
       <Box
         sx={{
-          background: `linear-gradient(135deg, ${theme.palette.success.main} 0%, ${theme.palette.success.dark} 100%)`,
+          background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
           color: '#fff',
           px: 3,
           py: 2.25,
@@ -933,7 +933,6 @@ const PostIncomeModal = ({ open, onClose, entry, onSaved, canApprove, onApprove,
             <Button
               type="submit"
               variant="contained"
-              color="success"
               disabled={submitting || (isAddInstallment ? exceedsMax : createExceedsMax)}
               startIcon={<IconSend size={16} />}
               sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px', px: 2.5 }}

@@ -14,6 +14,7 @@ import {
   styled,
   ListItemText,
   useTheme,
+  Box,
 } from '@mui/material';
 
 // custom imports
@@ -25,6 +26,17 @@ import NavItem from '../NavItem';
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { CustomizerContext } from 'src/context/CustomizerContext';
+
+// Does this menu node's subtree contain the given path at ANY depth (not
+// just direct children)? A nested group (e.g. "Account Manager") must stay
+// open when the active route is a grandchild/great-grandchild reached
+// through one of its own children (e.g. "Reports" -> "Balance Sheet").
+const containsActivePath = (children, pathname) => {
+  if (!children) return false;
+  return children.some(
+    (item) => item?.href === pathname || containsActivePath(item?.children, pathname),
+  );
+};
 
 // FC Component For Dropdown Menu
 const NavCollapse = ({
@@ -66,12 +78,7 @@ const NavCollapse = ({
   // parent handles route-driven open state itself in controlled mode.
   React.useEffect(() => {
     if (isControlled) return;
-    setUncontrolledOpen(false);
-    menu?.children?.forEach((item) => {
-      if (item?.href === pathname) {
-        setUncontrolledOpen(true);
-      }
-    });
+    setUncontrolledOpen(containsActivePath(menu?.children, pathname));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, menu.children, isControlled]);
 
@@ -92,7 +99,7 @@ const NavCollapse = ({
     padding: '6px 9px',
     paddingLeft: hideMenu ? '10px' : level > 2 ? `${level * 15}px` : '10px',
     backgroundColor: open && level < 2 ? theme.palette.primary.main : '',
-    whiteSpace: 'nowrap',
+    alignItems: 'flex-start',
     '&:hover': {
       backgroundColor:
         pathname.includes(menu.href) || open
@@ -149,14 +156,22 @@ const NavCollapse = ({
         <ListItemIcon
           sx={{
             minWidth: '36px',
-            p: '3px 0',
+            p: '5px 0 3px',
             color: 'inherit',
           }}
         >
           {menuIcon}
         </ListItemIcon>
-        <ListItemText color="inherit">{hideMenu ? '' : <>{t(`${menu.title}`)}</>}</ListItemText>
-        {!open ? <IconChevronDown size="1rem" /> : <IconChevronUp size="1rem" />}
+        <ListItemText
+          color="inherit"
+          sx={{ whiteSpace: 'normal', wordBreak: 'break-word', my: 0 }}
+          primaryTypographyProps={{ sx: { lineHeight: 1.3 } }}
+        >
+          {hideMenu ? '' : <>{t(`${menu.title}`)}</>}
+        </ListItemText>
+        <Box sx={{ pt: '3px', display: 'flex', flexShrink: 0 }}>
+          {!open ? <IconChevronDown size="1rem" /> : <IconChevronUp size="1rem" />}
+        </Box>
       </ListItemStyled>
       <Collapse ref={collapseRef} in={open} timeout="auto" unmountOnExit>
         {submenus}

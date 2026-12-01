@@ -130,10 +130,11 @@ const AccountSummaryTab = ({ data, loading, onAction }) => {
     <Box>
       <Grid container spacing={2} sx={{ mb: 2 }}>
         {/* Statement table — Income and Expenditure side by side (each its
-            own scroll area) instead of one long stacked table, so a long
-            account list can't dwarf the Key Insights/Next Steps cards on
-            the right and leave them looking cut off. */}
-        <Grid size={{ xs: 12, lg: 6 }}>
+            own scroll area) instead of one long stacked table. This is the
+            page's focal card, so it takes the lion's share of the row
+            (8/12) with Key Insights + Actions stacked beside it (4/12),
+            bottom-aligned with it rather than buried under other cards. */}
+        <Grid size={{ xs: 12, lg: 8 }}>
           <ParentCard
             title={
               <Box>
@@ -282,74 +283,73 @@ const AccountSummaryTab = ({ data, loading, onAction }) => {
           </ParentCard>
         </Grid>
 
-        {/* Right column: trend + category row, then insights + actions stacked under them */}
-        <Grid size={{ xs: 12, lg: 6 }}>
-          <Grid container spacing={2} sx={{ mb: 2 }}>
-            {/* Income vs Expenditure trend */}
-            <Grid size={{ xs: 12, sm: 7 }}>
-              <ParentCard
-                title={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <IconChartLine size={17} color={theme.palette.primary.main} />
-                    <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Income vs Expenditure Trend</Typography>
-                  </Box>
-                }
-                sx={{
-                  '& .MuiCardHeader-root': { pb: 0.5, pt: 1.5, px: 2 },
-                  '& .MuiCardContent-root': { p: 1.5, pt: 0.5, '&:last-child': { pb: 1 } },
-                }}
-              >
-                {loading ? (
-                  <Box sx={{ height: 230, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1.25, px: 1 }}>
-                    {[85, 65, 75, 50, 70].map((w, idx) => (
-                      <Skeleton key={idx} variant="text" width={`${w}%`} height={18} />
-                    ))}
-                  </Box>
-                ) : (
-                  <ReusableTrendChart
-                    data={trend}
-                    nameKey="term"
-                    series={[
-                      { dataKey: 'income', name: 'Income', color: '#16A34A' },
-                      { dataKey: 'expenditure', name: 'Expenditure', color: '#2563EB' },
-                    ]}
-                    type="line"
-                    height={230}
-                    showDots
-                    valueFormatter={formatCompact}
-                    cardSx={{ border: 'none' }}
-                  />
-                )}
-              </ParentCard>
-            </Grid>
+        {/* Key Insights + Actions, stacked beside the statement card and
+            bottom-aligned with it (Grid items stretch to the row's full
+            height by default, so justifyContent: 'flex-end' here pins the
+            stack to the statement card's bottom edge). */}
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 2 }}>
+            <InsightsCard items={insights} loading={loading} />
+            <ActionsCard items={actions} onItemClick={(action) => onAction?.(action.type)} />
+          </Box>
+        </Grid>
+      </Grid>
 
-            {/* Expenditure by category */}
-            <Grid size={{ xs: 12, sm: 5 }}>
-              <ParentCard
-                title={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <IconChartDonut size={17} color={theme.palette.primary.main} />
-                    <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Expenditure by Category</Typography>
-                  </Box>
-                }
-                sx={{
-                  '& .MuiCardHeader-root': { pb: 0.5, pt: 1.5, px: 2 },
-                  '& .MuiCardContent-root': { p: 1.5, '&:last-child': { pb: 1.5 } },
-                }}
-              >
-                <ExpenditureByCategoryMini data={expenditureByCategory} loading={loading} />
-              </ParentCard>
-            </Grid>
-          </Grid>
+      <Grid container spacing={2}>
+        {/* Income vs Expenditure trend */}
+        <Grid size={{ xs: 12, sm: 7 }}>
+          <ParentCard
+            title={
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <IconChartLine size={17} color={theme.palette.primary.main} />
+                <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Income vs Expenditure Trend</Typography>
+              </Box>
+            }
+            sx={{
+              '& .MuiCardHeader-root': { pb: 0.5, pt: 1.5, px: 2 },
+              '& .MuiCardContent-root': { p: 1.5, pt: 0.5, '&:last-child': { pb: 1 } },
+            }}
+          >
+            {loading ? (
+              <Box sx={{ height: 230, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1.25, px: 1 }}>
+                {[85, 65, 75, 50, 70].map((w, idx) => (
+                  <Skeleton key={idx} variant="text" width={`${w}%`} height={18} />
+                ))}
+              </Box>
+            ) : (
+              <ReusableTrendChart
+                data={trend}
+                nameKey="term"
+                series={[
+                  { dataKey: 'income', name: 'Income', color: '#16A34A' },
+                  { dataKey: 'expenditure', name: 'Expenditure', color: '#2563EB' },
+                ]}
+                type="line"
+                height={230}
+                showDots
+                valueFormatter={formatCompact}
+                cardSx={{ border: 'none' }}
+              />
+            )}
+          </ParentCard>
+        </Grid>
 
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <InsightsCard items={insights} loading={loading} />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <ActionsCard items={actions} onItemClick={(action) => onAction?.(action.type)} />
-            </Grid>
-          </Grid>
+        {/* Expenditure by category */}
+        <Grid size={{ xs: 12, sm: 5 }}>
+          <ParentCard
+            title={
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <IconChartDonut size={17} color={theme.palette.primary.main} />
+                <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Expenditure by Category</Typography>
+              </Box>
+            }
+            sx={{
+              '& .MuiCardHeader-root': { pb: 0.5, pt: 1.5, px: 2 },
+              '& .MuiCardContent-root': { p: 1.5, '&:last-child': { pb: 1.5 } },
+            }}
+          >
+            <ExpenditureByCategoryMini data={expenditureByCategory} loading={loading} />
+          </ParentCard>
         </Grid>
       </Grid>
     </Box>

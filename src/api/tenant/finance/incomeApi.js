@@ -10,6 +10,21 @@ export const fetchIncomeEntry = async (id) => {
     return res.data;
 };
 
+export const fetchIncomeStats = async (params) => {
+    const res = await api.get('/income/stats', { params });
+    return res.data;
+};
+
+export const fetchDailyRevenueSyncStatus = async (from, to) => {
+    const res = await api.get('/income/daily_revenue_sync_status', { params: { from, to } });
+    return res.data;
+};
+
+export const syncDailyRevenue = async (from, to) => {
+    const res = await api.post('/income/sync_daily_revenue', { from, to });
+    return res.data;
+};
+
 export const createIncomeEntry = async (payload) => {
     const res = await api.post('/income/create_entry', payload);
     return res.data;

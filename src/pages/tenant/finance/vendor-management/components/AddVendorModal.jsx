@@ -70,7 +70,10 @@ const AddVendorModal = ({ open, onClose, onSubmit, mode = 'create', vendor = nul
     if (open && banks.length === 0) {
       setBanksLoading(true);
       fetchBanks()
-        .then((res) => setBanks(res?.data?.result || []))
+        .then((res) => {
+          const list = res?.data?.result || [];
+          setBanks([...list].sort((a, b) => (a.bank_name || '').localeCompare(b.bank_name || '')));
+        })
         .catch(() => setBanks([]))
         .finally(() => setBanksLoading(false));
     }
@@ -119,6 +122,12 @@ const AddVendorModal = ({ open, onClose, onSubmit, mode = 'create', vendor = nul
   };
 
   const canValidate = Boolean(formik.values.bankCode) && Boolean(formik.values.accountNumber) && !resolving;
+
+  const bankDetailsEntered = Boolean(formik.values.bankCode) || Boolean(formik.values.accountNumber);
+  const canSave =
+    Boolean(formik.values.name.trim()) &&
+    (!bankDetailsEntered || formik.values.accountVerified) &&
+    !submitting;
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" PaperProps={{ sx: { borderRadius: '16px' } }}>
@@ -289,7 +298,7 @@ const AddVendorModal = ({ open, onClose, onSubmit, mode = 'create', vendor = nul
           <Button
             variant="contained"
             type="submit"
-            disabled={submitting}
+            disabled={!canSave}
             startIcon={<IconCheck size={18} />}
             sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px', px: 2.5 }}
           >

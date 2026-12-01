@@ -100,6 +100,10 @@ const ReportStatsRow = ({ tab, data, loading }) => {
 
   if (tab === 'expenditure') {
     const stats = data?.stats;
+    // Six cards at lg:2 each is already a tight fit — the 40px icon badge
+    // on every one crowded the longer labels/values ("Outstanding Amount",
+    // "Outstanding Records"), so this row drops the icon and reclaims that
+    // width for the number and label instead.
     return (
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -112,6 +116,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle={changeSubtitle(stats?.total_expenditure_change_pct, 'vs. compare period')}
             icon={IconReportMoney}
             colorIndex={4}
+            hideIcon
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -124,6 +129,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle="Active expenditure entries"
             icon={IconClipboardList}
             colorIndex={2}
+            hideIcon
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -136,6 +142,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle={`${stats?.total_amount_paid_pct ?? 0}% of total expenditure`}
             icon={IconCash}
             colorIndex={1}
+            hideIcon
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -148,6 +155,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle={`${stats?.paid_records_pct ?? 0}% of records`}
             icon={IconCircleCheck}
             colorIndex={1}
+            hideIcon
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -160,6 +168,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle={`${stats?.outstanding_records_pct ?? 0}% of records`}
             icon={IconClockHour4}
             colorIndex={3}
+            hideIcon
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -174,6 +183,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             colorIndex={0}
             iconBg="#F3E8FF"
             iconColor="#9333EA"
+            hideIcon
           />
         </Grid>
       </Grid>

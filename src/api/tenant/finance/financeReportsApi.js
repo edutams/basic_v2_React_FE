@@ -54,3 +54,9 @@ export const fetchCategoryTransactions = async (params) => {
     const res = await api.get('/finance_reports/category_transactions', { params });
     return res.data;
 };
+
+export const exportIncomeExpenditureReport = (params) =>
+    api.get('/finance_reports/income_expenditure/export', { params, responseType: 'blob' });
+
+export const exportBalanceSheetReport = (params) =>
+    api.get('/finance_reports/balance_sheet/export', { params, responseType: 'blob' });

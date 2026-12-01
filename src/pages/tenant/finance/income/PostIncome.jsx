@@ -37,9 +37,11 @@ import ReusableDonutChart from '@/components/shared/charts/ReusableDonutChart';
 import ReusableAreaChart from '@/components/shared/charts/ReusableAreaChart';
 import SessionTermFilter from '@/components/shared/filters/SessionTermFilter';
 import PostIncomeModal from './components/PostIncomeModal';
+import DailyRevenueSyncModal from './components/DailyRevenueSyncModal';
 import { fetchIncomeExpenditureSummary } from '@/api/tenant/finance/financeReportsApi';
 import {
   fetchIncomeEntries,
+  fetchIncomeStats,
   approveIncomeInstallment,
   rejectIncomeInstallment,
   bulkApproveIncomeInstallments,
@@ -61,12 +63,14 @@ import {
   IconGauge,
   IconAlertTriangle,
   IconCrown,
+  IconRefresh,
 } from '@tabler/icons';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {
   STATUS_TABS,
   getEntryTabStatus,
   getPendingInstallment,
+  getRejectedInstallment,
   CATEGORY_DOT_COLORS,
   formatNaira,
   formatCompact,
@@ -104,6 +108,13 @@ const PostIncome = () => {
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   const [incomeTrend, setIncomeTrend] = useState([]);
+  const [apiStats, setApiStats] = useState(null);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
+
+  const [tableLoading, setTableLoading] = useState(true);
+  const [tableRows, setTableRows] = useState([]);
+  const [tableMeta, setTableMeta] = useState({ last_page: 1, total: 0 });
+  const [tableCounts, setTableCounts] = useState({ pending: 0, outstanding: 0, full: 0, rejected: 0, all: 0 });
 
   useEffect(() => {
     fetchIncomeExpenditureSummary()
@@ -130,34 +141,64 @@ const PostIncome = () => {
     fetchEntries();
   }, [fetchEntries]);
 
-  const entriesWithTab = useMemo(() => entries.map((e) => ({ ...e, _tab: getEntryTabStatus(e) })), [entries]);
+  const fetchStats = useCallback(() => {
+    fetchIncomeStats({
+        ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
+        ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
+      })
+      .then((res) => setApiStats(res?.data || null))
+      .catch(() => setApiStats(null));
+  }, [sessionTerm]);
 
-  const counts = useMemo(() => {
-    const c = { pending: 0, outstanding: 0, full: 0, rejected: 0 };
-    entriesWithTab.forEach((e) => {
-      c[e._tab] = (c[e._tab] || 0) + 1;
-    });
-    return { ...c, all: entriesWithTab.length };
-  }, [entriesWithTab]);
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
 
-  const filteredData = useMemo(
-    () => entriesWithTab.filter((e) => activeStatus === 'all' || e._tab === activeStatus),
-    [entriesWithTab, activeStatus],
-  );
+  // Real server-side tab filtering + pagination — the table never slices an
+  // already-fetched array client-side. `entries` (fetched above, unfiltered
+  // and unpaginated) stays dedicated to the right-rail aggregates/insights
+  // and cross-page bulk-selection totals, which need the full matching set
+  // regardless of which status tab is open.
+  const fetchTableRows = useCallback(() => {
+    setTableLoading(true);
+    fetchIncomeEntries({
+        tab: activeStatus,
+        page,
+        per_page: rowsPerPage,
+        ...(searchQuery ? { search: searchQuery } : {}),
+        ...(sessionTerm.sessionId ? { session_id: sessionTerm.sessionId } : {}),
+        ...(sessionTerm.termId ? { term_id: sessionTerm.termId } : {}),
+      })
+      .then((res) => {
+        setTableRows(res?.data || []);
+        setTableMeta(res?.meta || { last_page: 1, total: 0 });
+        setTableCounts(res?.counts || { pending: 0, outstanding: 0, full: 0, rejected: 0, all: 0 });
+      })
+      .catch(() => setSnackbar({ open: true, message: 'Could not load income entries.', severity: 'error' }))
+      .finally(() => setTableLoading(false));
+  }, [activeStatus, page, searchQuery, sessionTerm]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredData.length / rowsPerPage));
-  const safePage = Math.min(page, pageCount);
-  const paginatedData = filteredData.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage);
+  useEffect(() => {
+    fetchTableRows();
+  }, [fetchTableRows]);
+
+  const counts = tableCounts;
+  const paginatedData = useMemo(() => tableRows.map((e) => ({ ...e, _tab: getEntryTabStatus(e) })), [tableRows]);
+  const pageCount = tableMeta.last_page || 1;
+  const safePage = page;
 
   const stats = useMemo(() => {
-    const totalIncome = entries.reduce((s, e) => s + Number(e.actual_amount), 0);
-    const totalReceived = entries.reduce((s, e) => s + Number(e.paid_amount), 0);
-    const outstandingBalance = entries
-      .filter((e) => e.status === 'active')
-      .reduce((s, e) => s + Number(e.balance_amount), 0);
+    // Falls back to the old purely-client-computed figures only until the
+    // backend /income/stats response lands — once it has, these include
+    // billed (bursary-invoiced) fees, not just entries posted on this page.
+    const totalIncome = apiStats ? Number(apiStats.total_expected) : entries.reduce((s, e) => s + Number(e.actual_amount), 0);
+    const totalReceived = apiStats ? Number(apiStats.total_received) : entries.reduce((s, e) => s + Number(e.paid_amount), 0);
+    const outstandingBalance = apiStats
+      ? Number(apiStats.outstanding_balance)
+      : entries.filter((e) => e.status === 'active').reduce((s, e) => s + Number(e.balance_amount), 0);
     const payerIds = new Set(entries.filter((e) => e.vendor_id).map((e) => e.vendor_id));
     return { totalIncome, totalReceived, outstandingBalance, totalPayers: payerIds.size };
-  }, [entries]);
+  }, [entries, apiStats]);
 
   const sourceBreakdown = useMemo(() => {
     const map = new Map();
@@ -276,6 +317,8 @@ const PostIncome = () => {
         setSelectedIds([]);
         setSnackbar({ open: true, message: 'Done.', severity: 'success' });
         fetchEntries();
+        fetchStats();
+        fetchTableRows();
       })
       .catch((err) => {
         setSnackbar({ open: true, message: err.response?.data?.message || 'Something went wrong. Please try again.', severity: 'error' });
@@ -291,7 +334,7 @@ const PostIncome = () => {
         {/* ===================== Header ===================== */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { xs: 'flex-start', md: 'center' }, justifyContent: 'space-between', gap: 2, mb: 3 }}>
           <Box sx={{ display: 'flex', gap: 1.5 }}>
-            <Box sx={{ width: 44, height: 44, borderRadius: '12px', bgcolor: theme.palette.success.main, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Box sx={{ width: 44, height: 44, borderRadius: '12px', bgcolor: theme.palette.primary.main, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <IconReportMoney size={24} />
             </Box>
             <Box>
@@ -301,27 +344,64 @@ const PostIncome = () => {
               </Typography>
             </Box>
           </Box>
-          <Button
-            variant="contained"
-            color="success"
-            onClick={openCreateModal}
-            startIcon={<IconPlus size={18} />}
-            sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-          >
-            Post Income
-          </Button>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button
+              variant="outlined"
+              color="inherit"
+              onClick={() => setSyncModalOpen(true)}
+              startIcon={<IconRefresh size={18} />}
+              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+            >
+              Sync Daily Revenue
+            </Button>
+            <Button
+              variant="contained"
+              onClick={openCreateModal}
+              startIcon={<IconPlus size={18} />}
+              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+            >
+              Post Income
+            </Button>
+          </Box>
         </Box>
 
         {/* ===================== Stats (full row) ===================== */}
         <Grid container spacing={2} sx={{ mb: 1.5 }}>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard align="left" subtitleAfterValue loading={loading} label="Total Income (Actual Value)" count={formatNaira(stats.totalIncome)} icon={IconReportMoney} colorIndex={1} />
+            <StatCard
+              align="left"
+              subtitleAfterValue
+              loading={loading}
+              label="Total Expected Income"
+              count={formatNaira(stats.totalIncome)}
+              icon={IconReportMoney}
+              colorIndex={1}
+              tooltip="Billed school fees (invoiced) plus every other (non-fee) income entry posted here — what the school should receive in total."
+            />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard align="left" subtitleAfterValue loading={loading} label="Total Received" count={formatNaira(stats.totalReceived)} icon={IconCircleCheck} colorIndex={1} />
+            <StatCard
+              align="left"
+              subtitleAfterValue
+              loading={loading}
+              label="Total Received"
+              count={formatNaira(stats.totalReceived)}
+              icon={IconCircleCheck}
+              colorIndex={1}
+              tooltip="Fees collection plus other revenue sources actually collected and approved so far."
+            />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard align="left" subtitleAfterValue loading={loading} label="Outstanding Balance" count={formatNaira(stats.outstandingBalance)} icon={IconClockHour4} colorIndex={3} />
+            <StatCard
+              align="left"
+              subtitleAfterValue
+              loading={loading}
+              label="Outstanding Balance"
+              count={formatNaira(stats.outstandingBalance)}
+              icon={IconClockHour4}
+              colorIndex={3}
+              tooltip="Fees outstanding plus other (non-fee) payments still outstanding."
+            />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
             <StatCard align="left" subtitleAfterValue loading={loading} label="Payers / Sources (in Use)" count={stats.totalPayers} icon={IconUsers} colorIndex={2} />
@@ -346,11 +426,11 @@ const PostIncome = () => {
                       sx={{
                         fontWeight: 700,
                         borderRadius: '8px',
-                        bgcolor: active ? theme.palette.success.main : 'transparent',
+                        bgcolor: active ? theme.palette.primary.main : 'transparent',
                         color: active ? '#fff' : 'text.secondary',
                         border: '1px solid',
-                        borderColor: active ? theme.palette.success.main : theme.palette.divider,
-                        '&:hover': { bgcolor: active ? theme.palette.success.dark : theme.palette.action.hover },
+                        borderColor: active ? theme.palette.primary.main : theme.palette.divider,
+                        '&:hover': { bgcolor: active ? theme.palette.primary.dark : theme.palette.action.hover },
                       }}
                     />
                   );
@@ -380,7 +460,6 @@ const PostIncome = () => {
                 </Grid>
                 <Grid size={{ xs: 12, md: 5 }}>
                   <SessionTermFilter
-                    autoSelectActive={false}
                     onChange={(value) => {
                       setSessionTerm(value);
                       setPage(1);
@@ -397,8 +476,8 @@ const PostIncome = () => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 1.5,
-                    bgcolor: theme.palette.mode === 'dark' ? 'rgba(22,163,74,0.12)' : '#F0FDF4',
-                    border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(22,163,74,0.3)' : '#BBF7D0'}`,
+                    bgcolor: theme.palette.mode === 'dark' ? 'rgba(37,99,235,0.12)' : '#EFF6FF',
+                    border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(37,99,235,0.3)' : '#BFDBFE'}`,
                     borderRadius: '8px',
                     px: 2,
                     py: 1,
@@ -406,7 +485,7 @@ const PostIncome = () => {
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <IconCircleCheck size={16} color={theme.palette.success.main} />
+                    <IconCircleCheck size={16} color={theme.palette.primary.main} />
                     <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{selectedIds.length} selected</Typography>
                     <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
                     <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Total: {formatNaira(selectedInstallmentTotal)}</Typography>
@@ -457,7 +536,7 @@ const PostIncome = () => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {loading ? (
+                    {tableLoading ? (
                       Array.from({ length: 5 }).map((_, idx) => (
                         <TableRow key={idx}>
                           {Array.from({ length: 9 }).map((__, cellIdx) => (
@@ -471,15 +550,21 @@ const PostIncome = () => {
                       paginatedData.map((row) => {
                         const pending = getPendingInstallment(row);
                         const isSelected = pending ? selectedIds.includes(pending.id) : false;
+                        const rejected = row._tab === 'rejected' ? getRejectedInstallment(row) : null;
                         return (
                           <TableRow key={row.id} hover selected={isSelected}>
                             <TableCell padding="checkbox">
                               <Checkbox size="small" checked={isSelected} disabled={!pending || !canApprove} onChange={() => toggleRow(row)} />
                             </TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 700, color: theme.palette.success.dark }}>{row.ref_no}</TableCell>
+                            <TableCell sx={{ ...tdCell, fontWeight: 700, color: theme.palette.primary.main }}>{row.ref_no}</TableCell>
                             <TableCell sx={{ ...tdCell, fontWeight: 600, maxWidth: 180 }}>
                               <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{row.description}</Typography>
                               <Chip label={row.chart_of_account?.name || '—'} size="small" sx={{ bgcolor: theme.palette.action.hover, fontWeight: 700, fontSize: 10.5, height: 18, mt: 0.25 }} />
+                              {row._tab === 'rejected' && (
+                                <Typography sx={{ fontSize: 11, color: 'error.main', mt: 0.4, fontStyle: rejected?.rejection_reason ? 'normal' : 'italic' }}>
+                                  Rejected: {rejected?.rejection_reason || 'No reason given'}
+                                </Typography>
+                              )}
                             </TableCell>
                             <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.vendor?.name || '—'}</TableCell>
                             <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{Number(row.actual_amount).toLocaleString('en-NG')}</TableCell>
@@ -489,7 +574,7 @@ const PostIncome = () => {
                             </TableCell>
                             <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{pending ? Number(pending.amount).toLocaleString('en-NG') : '–'}</TableCell>
                             <TableCell sx={tdCell}>
-                              {pending ? <Chip label={`${pending.sequence_no}`} size="small" sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, borderRadius: '8px' }} /> : '–'}
+                              {pending ? <Chip label={`${pending.sequence_no}`} size="small" sx={{ bgcolor: '#DBEAFE', color: '#1D4ED8', fontWeight: 700, borderRadius: '8px' }} /> : '–'}
                             </TableCell>
                             <TableCell sx={tdCell} align="center">
                               <IconButton size="small" onClick={(e) => handleMenuOpen(e, row)}>
@@ -514,11 +599,11 @@ const PostIncome = () => {
 
               <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 1, pt: 1.5 }}>
                 <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                  {filteredData.length === 0
+                  {tableMeta.total === 0
                     ? `Showing 0 of 0 ${statusLabel} entries`
-                    : `Showing ${(safePage - 1) * rowsPerPage + 1}–${Math.min(safePage * rowsPerPage, filteredData.length)} of ${filteredData.length} ${statusLabel} entries`}
+                    : `Showing ${(safePage - 1) * rowsPerPage + 1}–${Math.min(safePage * rowsPerPage, tableMeta.total)} of ${tableMeta.total} ${statusLabel} entries`}
                 </Typography>
-                <Pagination count={pageCount} page={safePage} onChange={(_, val) => setPage(val)} shape="rounded" color="success" size="small" />
+                <Pagination count={pageCount} page={safePage} onChange={(_, val) => setPage(val)} shape="rounded" color="primary" size="small" />
               </Box>
             </ParentCard>
           </Grid>
@@ -530,7 +615,7 @@ const PostIncome = () => {
                 title={
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <IconChartBar size={18} color={theme.palette.success.main} />
+                      <IconChartBar size={18} color={theme.palette.primary.main} />
                       <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Income by Source</Typography>
                     </Box>
                     <Button size="small" variant="outlined" color="inherit" onClick={() => setSourceDetailsOpen(true)} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, fontSize: 12.5 }}>
@@ -561,7 +646,7 @@ const PostIncome = () => {
                   nameKey="term"
                   dataKey="actual"
                   name="Income"
-                  color={theme.palette.success.main}
+                  color={theme.palette.primary.main}
                   height={160}
                   valueFormatter={formatCompact}
                 />
@@ -666,9 +751,11 @@ const PostIncome = () => {
       </Box>
 
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
-        <MenuItem onClick={() => openRowModal(selectedRow)} sx={{ display: 'flex', gap: 1 }}>
-          <IconEye size={16} /> View Details
-        </MenuItem>
+        {selectedRow?._tab !== 'outstanding' && (
+          <MenuItem onClick={() => openRowModal(selectedRow)} sx={{ display: 'flex', gap: 1 }}>
+            <IconEye size={16} /> View Details
+          </MenuItem>
+        )}
         {selectedRow?._tab === 'pending' && canApprove && [
           <MenuItem key="approve" onClick={() => requestApprove(selectedRow)} sx={{ display: 'flex', gap: 1 }}>
             <IconCircleCheck size={16} /> Approve
@@ -688,7 +775,11 @@ const PostIncome = () => {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         entry={modalEntry}
-        onSaved={fetchEntries}
+        onSaved={() => {
+          fetchEntries();
+          fetchStats();
+          fetchTableRows();
+        }}
         canApprove={canApprove}
         onApprove={(row) => {
           setModalOpen(false);
@@ -762,6 +853,16 @@ const PostIncome = () => {
           {snackbar.message}
         </Alert>
       </Snackbar>
+
+      <DailyRevenueSyncModal
+        open={syncModalOpen}
+        onClose={() => setSyncModalOpen(false)}
+        onSynced={() => {
+          fetchEntries();
+          fetchStats();
+          fetchTableRows();
+        }}
+      />
     </PageContainer>
   );
 };

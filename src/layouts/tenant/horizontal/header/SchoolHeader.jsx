@@ -41,19 +41,26 @@ const SchoolHeader = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const { activeMode, setActiveMode, isLayout, isMobileSidebar, setIsMobileSidebar } =
+  const { activeMode, setActiveMode, isLayout, isMobileSidebar, setIsMobileSidebar, schoolPalettes } =
     useContext(CustomizerContext);
+  // See the vertical header's own comment — null unless a custom header
+  // color is actually set.
+  const headerTextColor = schoolPalettes?.header?.contrastText;
+  const headerSecondaryTextColor = headerTextColor ? `${headerTextColor}cc` : undefined;
   const { isImpersonating, stopImpersonation, tenantInfo } = useContext(TenantAuthContext);
   const TopbarHeight = config.topbarHeight;
 
-  const schoolLogo = tenantInfo?.logo_url || tenantInfo?.logo || null;
+  const schoolLogo = tenantInfo?.school_logo || null;
   const schoolName = tenantInfo?.school_name || tenantInfo?.name || tenantInfo?.tenant_name || null;
   const academicSession = tenantInfo?.academic_session ?? 'No Active Session';
   const academicTerm = tenantInfo?.academic_term ?? 'No active term';
   const academicWeek = tenantInfo?.academic_week ?? 'No active week';
 
   const AppBarStyled = styled(AppBar)(({ theme }) => ({
-    background: theme.palette.background.paper,
+    // Falls back to the normal paper background when no school color
+    // scheme is set — see CustomizerContext's --header-bg/--header-text
+    // (already mode-aware, see generatePrimaryPalette).
+    background: `var(--header-bg, ${theme.palette.background.paper})`,
     justifyContent: 'center',
     backdropFilter: 'blur(4px)',
     [theme.breakpoints.up('lg')]: {
@@ -64,7 +71,7 @@ const SchoolHeader = () => {
   const ToolbarStyled = styled(Toolbar)(({ theme }) => ({
     margin: '0 auto',
     width: '100%',
-    color: `${theme.palette.text.primary} !important`,
+    color: `var(--header-text, ${theme.palette.text.primary}) !important`,
     paddingLeft: '16px !important',
     paddingRight: '16px !important',
   }));
@@ -131,7 +138,7 @@ const SchoolHeader = () => {
                       <Typography
                         variant="h6"
                         fontWeight={600}
-                        sx={{ color: 'text.primary', display: { xs: 'none', sm: 'block' } }}
+                        sx={{ color: headerTextColor ?? 'text.primary', display: { xs: 'none', sm: 'block' } }}
                       >
                         {schoolName}
                       </Typography>
@@ -142,7 +149,7 @@ const SchoolHeader = () => {
                   <Typography
                     variant="body2"
                     sx={{
-                      color: 'text.secondary',
+                      color: headerSecondaryTextColor ?? 'text.secondary',
                       fontSize: '0.75rem',
                       whiteSpace: 'nowrap',
                     }}

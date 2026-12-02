@@ -28,9 +28,9 @@ import AcademicPerformanceModal from './AcademicPerformanceModal';
 const cardSx = {
   borderRadius: '8px',
   border: '1px solid',
-  borderColor: 'grey.100',
+  borderColor: 'divider',
   boxShadow: '0 1px 8px rgba(0,0,0,0.06)',
-  bgcolor: '#fff',
+  bgcolor: 'background.paper',
 };
 
 const SUBJECT_COLORS = [
@@ -73,10 +73,10 @@ const TermSelect = ({ value, onChange, sessionTerms, size = 'small' }) => (
       height: size === 'small' ? 26 : 24,
       fontSize: size === 'small' ? '0.7rem' : '0.68rem',
       fontWeight: 600,
-      color: '#374151',
-      bgcolor: '#F9FAFB',
+      color: 'text.primary',
+      bgcolor: 'action.hover',
       borderRadius: '6px',
-      '& .MuiOutlinedInput-notchedOutline': { borderColor: '#E5E7EB' },
+      '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
     }}
   >
     {sessionTerms.length === 0 && (
@@ -140,7 +140,7 @@ const DaysInTermCard = ({
     >
       <Box>
         <Stack direction="row" justifyContent="space-between" alignItems="center" mb={0.75}>
-          <Typography fontWeight="700" sx={{ fontSize: '0.85rem', color: '#111827' }}>
+          <Typography fontWeight="700" sx={{ fontSize: '0.85rem', color: 'text.primary' }}>
             Days in the Term
           </Typography>
           <TermSelect
@@ -154,7 +154,7 @@ const DaysInTermCard = ({
         {loading ? (
           <CardSkeleton rows={3} />
         ) : schoolDays === 0 ? (
-          <Typography sx={{ fontSize: '0.72rem', color: '#9CA3AF', py: 4, textAlign: 'center' }}>
+          <Typography sx={{ fontSize: '0.72rem', color: 'text.secondary', py: 4, textAlign: 'center' }}>
             No school days configured for this term yet.
           </Typography>
         ) : (
@@ -182,7 +182,7 @@ const DaysInTermCard = ({
                 <Typography
                   sx={{
                     fontSize: '0.58rem',
-                    color: '#6B7280',
+                    color: 'text.secondary',
                     textAlign: 'center',
                     lineHeight: 1.2,
                     fontWeight: 600,
@@ -192,7 +192,7 @@ const DaysInTermCard = ({
                 </Typography>
               </Stack>
 
-              <Divider orientation="vertical" flexItem sx={{ borderColor: '#E5E7EB', my: 0.5 }} />
+              <Divider orientation="vertical" flexItem sx={{ borderColor: 'divider', my: 0.5 }} />
 
               <Stack alignItems="center" spacing={0.4} sx={{ flex: 1 }}>
                 <Typography fontWeight="800" sx={{ fontSize: 18, color: '#2563EB', lineHeight: 1 }}>
@@ -201,7 +201,7 @@ const DaysInTermCard = ({
                 <Typography
                   sx={{
                     fontSize: '0.58rem',
-                    color: '#6B7280',
+                    color: 'text.secondary',
                     textAlign: 'center',
                     lineHeight: 1.2,
                     fontWeight: 600,
@@ -211,7 +211,7 @@ const DaysInTermCard = ({
                 </Typography>
               </Stack>
 
-              <Divider orientation="vertical" flexItem sx={{ borderColor: '#E5E7EB', my: 0.5 }} />
+              <Divider orientation="vertical" flexItem sx={{ borderColor: 'divider', my: 0.5 }} />
 
               <Stack alignItems="center" spacing={0.4} sx={{ flex: 1 }}>
                 <Typography fontWeight="800" sx={{ fontSize: 18, color: '#8B5CF6', lineHeight: 1 }}>
@@ -220,7 +220,7 @@ const DaysInTermCard = ({
                 <Typography
                   sx={{
                     fontSize: '0.58rem',
-                    color: '#6B7280',
+                    color: 'text.secondary',
                     textAlign: 'center',
                     lineHeight: 1.2,
                     fontWeight: 600,
@@ -230,7 +230,7 @@ const DaysInTermCard = ({
                 </Typography>
               </Stack>
 
-              <Divider orientation="vertical" flexItem sx={{ borderColor: '#E5E7EB', my: 0.5 }} />
+              <Divider orientation="vertical" flexItem sx={{ borderColor: 'divider', my: 0.5 }} />
 
               <Stack alignItems="center" spacing={0.4} sx={{ flex: 1 }}>
                 <Typography fontWeight="800" sx={{ fontSize: 18, color: '#e11d48', lineHeight: 1 }}>
@@ -239,7 +239,7 @@ const DaysInTermCard = ({
                 <Typography
                   sx={{
                     fontSize: '0.58rem',
-                    color: '#6B7280',
+                    color: 'text.secondary',
                     textAlign: 'center',
                     lineHeight: 1.2,
                     fontWeight: 600,
@@ -253,8 +253,8 @@ const DaysInTermCard = ({
             <Box
               sx={{
                 mt: 1.25,
-                bgcolor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                bgcolor: 'action.hover',
+                border: '1px solid', borderColor: 'divider',
                 borderRadius: '6px',
                 px: 1.25,
                 py: 0.75,
@@ -265,7 +265,7 @@ const DaysInTermCard = ({
               }}
             >
               <CalendarTodayOutlined sx={{ fontSize: 14, color: '#16a34a' }} />
-              <Typography sx={{ fontSize: '0.7rem', color: '#1e1b4b', fontWeight: 600 }}>
+              <Typography sx={{ fontSize: '0.7rem', color: 'text.primary', fontWeight: 600 }}>
                 Term Ends: {termEndDate || 'N/A'}
               </Typography>
             </Box>
@@ -311,11 +311,11 @@ const Analytics = ({
               <Box>
                 <Typography
                   fontWeight="700"
-                  sx={{ fontSize: '0.88rem', color: '#111827', lineHeight: 1.2 }}
+                  sx={{ fontSize: '0.88rem', color: 'text.primary', lineHeight: 1.2 }}
                 >
                   Academic Performance
                 </Typography>
-                <Typography sx={{ fontSize: '0.7rem', color: '#6B7280', mt: 0.1 }}>
+                <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary', mt: 0.1 }}>
                   Your performance across all subjects
                 </Typography>
               </Box>
@@ -330,7 +330,7 @@ const Analytics = ({
               <CardSkeleton rows={4} />
             ) : subjects.length === 0 ? (
               <Typography
-                sx={{ fontSize: '0.72rem', color: '#9CA3AF', py: 4, textAlign: 'center' }}
+                sx={{ fontSize: '0.72rem', color: 'text.secondary', py: 4, textAlign: 'center' }}
               >
                 No results recorded for this term yet.
               </Typography>
@@ -354,7 +354,7 @@ const Analytics = ({
                           position: 'absolute',
                           left: -30,
                           fontSize: '0.62rem',
-                          color: '#9CA3AF',
+                          color: 'text.secondary',
                           fontWeight: 500,
                         }}
                       >
@@ -408,7 +408,7 @@ const Analytics = ({
                               fontWeight="700"
                               sx={{
                                 fontSize: '0.62rem',
-                                color: '#374151',
+                                color: 'text.secondary',
                                 mb: 0.2,
                               }}
                             >
@@ -442,7 +442,7 @@ const Analytics = ({
                                 noWrap
                                 sx={{
                                   fontSize: '0.6rem',
-                                  color: '#4B5563',
+                                  color: 'text.secondary',
                                   fontWeight: 600,
                                   textAlign: 'center',
                                   maxWidth: '100%',
@@ -462,7 +462,7 @@ const Analytics = ({
           </Box>
 
           <Box>
-            <Divider sx={{ mt: 1.5, mb: 0.75, borderColor: '#F3F4F6' }} />
+            <Divider sx={{ mt: 1.5, mb: 0.75, borderColor: 'divider' }} />
             <Typography
               onClick={() => setDetailedResultsOpen(true)}
               sx={{

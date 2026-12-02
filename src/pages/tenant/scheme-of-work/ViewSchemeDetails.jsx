@@ -12,6 +12,7 @@ import {
   TableCell,
   TableRow,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { useParams, useNavigate } from 'react-router-dom';
 import { IconArrowLeft, IconPrinter } from '@tabler/icons-react';
 import PageContainer from '@/components/container/PageContainer';
@@ -20,6 +21,8 @@ import Breadcrumb from '@/layouts/landlord/shared/breadcrumb/Breadcrumb';
 const ViewSchemeDetails = ({ api }) => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
 
@@ -137,7 +140,7 @@ const ViewSchemeDetails = ({ api }) => {
           <Table>
             <TableBody>
               {detailRows.map((row, i) => (
-                <TableRow key={i} sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                <TableRow key={i} sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                   <TableCell
                     component="th"
                     sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}

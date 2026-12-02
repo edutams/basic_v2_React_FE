@@ -325,7 +325,7 @@ const MaterialCard = ({ item, weekName }) => {
         sx={{
           fontSize: 13,
           fontWeight: 700,
-          color: '#0f172a',
+          color: 'text.primary',
           display: '-webkit-box',
           WebkitLineClamp: 2,
           WebkitBoxOrient: 'vertical',
@@ -1066,7 +1066,7 @@ const VideoTutorials = () => {
                         >
                           <Typography sx={{ fontSize: 12.5, fontWeight: 800 }}>{weekIndex + 1}</Typography>
                         </Box>
-                        <Typography sx={{ fontSize: 15.5, fontWeight: 800, color: '#0f172a' }}>
+                        <Typography sx={{ fontSize: 15.5, fontWeight: 800, color: 'text.primary' }}>
                           {week.weekName}
                         </Typography>
                         <Chip
@@ -1081,7 +1081,7 @@ const VideoTutorials = () => {
                             color: week.published.length ? '#166534' : '#94a3b8',
                           }}
                         />
-                        <Box sx={{ flexGrow: 1, height: 1, bgcolor: '#f1f5f9' }} />
+                        <Box sx={{ flexGrow: 1, height: 1, bgcolor: 'divider' }} />
                         {week.topics.length > 0 && (
                           <Box onClick={(e) => e.stopPropagation()} onFocus={(e) => e.stopPropagation()}>
                             <FormControl size="small" sx={{ minWidth: 200 }}>
@@ -1110,9 +1110,9 @@ const VideoTutorials = () => {
                       {week.topics.length === 0 ? (
                         <Box
                           sx={{
-                            border: '1px dashed #e2e8f0',
+                            border: (theme) => `1px dashed ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#e2e8f0'}`,
                             borderRadius: '14px',
-                            bgcolor: '#FAFBFC',
+                            bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#FAFBFC'),
                             px: 3,
                             py: 2.5,
                             display: 'flex',
@@ -1122,7 +1122,7 @@ const VideoTutorials = () => {
                           }}
                         >
                           <IconVideoOff size={20} color="#94a3b8" style={{ flexShrink: 0 }} />
-                          <Typography variant="body2" sx={{ color: '#64748b', flex: 1 }}>
+                          <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
                             No topics have been added for <strong>{week.weekName}</strong> yet. Add one from
                             the Scheme of Work.
                           </Typography>
@@ -1146,9 +1146,9 @@ const VideoTutorials = () => {
                       ) : week.published.length === 0 ? (
                         <Box
                           sx={{
-                            border: '1px dashed #e2e8f0',
+                            border: (theme) => `1px dashed ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#e2e8f0'}`,
                             borderRadius: '14px',
-                            bgcolor: '#FAFBFC',
+                            bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : '#FAFBFC'),
                             px: 3,
                             py: 2.5,
                             display: 'flex',
@@ -1158,7 +1158,7 @@ const VideoTutorials = () => {
                           }}
                         >
                           <IconVideoOff size={20} color="#94a3b8" style={{ flexShrink: 0 }} />
-                          <Typography variant="body2" sx={{ color: '#64748b', flex: 1 }}>
+                          <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
                             No video or lesson material has been published for this topic yet. Add one from
                             the Scheme of Work.
                           </Typography>

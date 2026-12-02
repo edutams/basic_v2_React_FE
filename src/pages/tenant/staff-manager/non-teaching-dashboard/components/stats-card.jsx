@@ -35,8 +35,9 @@ const StatsCard = ({
                 onClick={onClick}
                 sx={{
                     height: "100%",
-                    bgcolor: "#ffffff",
-                    border: "1px solid #94a3b8",
+                    bgcolor: "background.paper",
+                    border: "1px solid",
+                    borderColor: "divider",
                     borderRadius: "14px",
                     boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
                     cursor: onClick ? "pointer" : "default",
@@ -48,7 +49,7 @@ const StatsCard = ({
                         ? {
                             boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
                             transform: "translateY(-2px)",
-                            borderColor: "#94a3b8",
+                            borderColor: "text.disabled",
                         }
                         : {},
                 }}
@@ -82,7 +83,7 @@ const StatsCard = ({
                                 sx={{
                                     fontSize: "0.62rem",
                                     fontWeight: 700,
-                                    color: "#6B7280",
+                                    color: "text.secondary",
                                     textTransform: "uppercase",
                                     letterSpacing: 0.4,
                                     lineHeight: 1.25,
@@ -95,7 +96,7 @@ const StatsCard = ({
                                 sx={{
                                     fontSize: { xs: "1.1rem", md: "1.25rem" },
                                     fontWeight: 800,
-                                    color: "#111827",
+                                    color: "text.primary",
                                     lineHeight: 1.2,
                                 }}
                             >
@@ -106,7 +107,7 @@ const StatsCard = ({
                 </Box>
 
                 {/* Divider line */}
-                <Box sx={{ mx: "18px", borderTop: "1px solid #F3F4F6" }} />
+                <Box sx={{ mx: "18px", borderTop: "1px solid", borderColor: "divider" }} />
 
                 {/* Bottom row: subtitle | trend | extra info */}
                 <Box
@@ -121,7 +122,7 @@ const StatsCard = ({
                     <Typography
                         sx={{
                             fontSize: "0.68rem",
-                            color: "#9CA3AF",
+                            color: "text.secondary",
                             fontWeight: 500,
                         }}
                     >
@@ -151,7 +152,7 @@ const StatsCard = ({
                             <Typography
                                 sx={{
                                     fontSize: "0.65rem",
-                                    color: "#9CA3AF",
+                                    color: "text.secondary",
                                     ml: 0.25,
                                 }}
                             >

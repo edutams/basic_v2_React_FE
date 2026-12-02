@@ -476,7 +476,7 @@ const AddLearnerModal = ({
 
           {showLinkParents && (
             <>
-              <Box sx={{ bgcolor: '#F0F9FF', p: 2, borderRadius: 2, mt: 3, mb: 2 }}>
+              <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 2, mt: 3, mb: 2 }}>
                 <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 1.5 }}>
                   Link Ward to Parents{' '}
                   <Typography component="span" variant="caption" color="text.secondary">

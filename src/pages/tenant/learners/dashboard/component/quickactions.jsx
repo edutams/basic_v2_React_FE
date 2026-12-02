@@ -17,8 +17,9 @@ const QuickActions = () => {
   return (
     <Box
       sx={{
-        bgcolor: '#ffffff',
-        border: '1px solid #e2e8f0',
+        bgcolor: 'background.paper',
+        border: '1px solid',
+        borderColor: 'divider',
         borderRadius: '14px',
         px: 1.5,
         py: 1,

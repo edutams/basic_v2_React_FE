@@ -30,11 +30,18 @@ const SchoolHeader = () => {
     isMobileSidebar,
     setIsMobileSidebar,
     isLayout,
+    schoolPalettes,
   } = useContext(CustomizerContext);
+  // null on an agent-portal header (no such concept there) and for a
+  // tenant with no custom header color — only overrides the fixed
+  // theme.palette.text.* defaults when a custom header color is genuinely
+  // in play, same pattern as the sidebar's NavItem/NavCollapse/NavGroup.
+  const headerTextColor = schoolPalettes?.header?.contrastText;
+  const headerSecondaryTextColor = headerTextColor ? `${headerTextColor}cc` : undefined;
 
   const { tenantInfo } = useContext(TenantAuthContext);
 
-  const schoolLogo = tenantInfo?.logo_url || tenantInfo?.logo || null;
+  const schoolLogo = tenantInfo?.school_logo || null;
   const schoolName = tenantInfo?.school_name || tenantInfo?.name || tenantInfo?.tenant_name || null;
   const academicSession = tenantInfo?.academic_session ?? null;
   const academicTerm = tenantInfo?.academic_term ?? null;
@@ -45,7 +52,11 @@ const SchoolHeader = () => {
 
   const AppBarStyled = styled(AppBar)(({ theme }) => ({
     boxShadow: 'none',
-    backgroundColor: theme.palette.background.paper,
+    // Falls back to the normal paper background when no school color
+    // scheme is set. The color itself (--header-bg) is already resolved
+    // mode-aware in CustomizerContext (see generatePrimaryPalette), so this
+    // never needs its own light/dark branching here.
+    backgroundColor: `var(--header-bg, ${theme.palette.background.paper})`,
     justifyContent: 'center',
     backdropFilter: 'blur(4px)',
     zIndex: 1200,
@@ -64,7 +75,7 @@ const SchoolHeader = () => {
 
   const ToolbarStyled = styled(Toolbar)(({ theme }) => ({
     width: '100%',
-    color: `${theme.palette.text.primary} !important`,
+    color: `var(--header-text, ${theme.palette.text.primary}) !important`,
     paddingLeft: '288px !important',
     paddingRight: '16px !important',
     // On smaller screens, reduce padding
@@ -146,7 +157,7 @@ const SchoolHeader = () => {
                       variant="h6"
                       fontWeight={600}
                       sx={{
-                        color: 'text.primary',
+                        color: headerTextColor ?? 'text.primary',
                         display: { xs: 'none', sm: 'block' },
                         whiteSpace: 'normal',
                         wordBreak: 'break-word',
@@ -166,14 +177,14 @@ const SchoolHeader = () => {
         {tenantInfo && (
           <Box sx={{ mr: 2, display: { xs: 'none', md: 'block' } }}>
             <Stack spacing={0} sx={{ lineHeight: 1.2 }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: headerSecondaryTextColor ?? 'text.secondary', fontSize: '0.7rem' }}>
                 Active Term
               </Typography>
 
               <Typography
                 variant="body2"
                 sx={{
-                  color: 'text.primary',
+                  color: headerTextColor ?? 'text.primary',
                   fontSize: '0.75rem',
                   fontWeight: 500,
                   whiteSpace: 'nowrap',

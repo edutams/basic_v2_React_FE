@@ -2274,6 +2274,7 @@ const BroadsheetTab = () => {
                         align="center"
                         sx={{
                           bgcolor: '#ffcb15',
+                          color: '#1e293b',
                           fontWeight: 700,
                           borderRight: `1px solid ${borderColor}`,
                         }}
@@ -2372,7 +2373,7 @@ const BroadsheetTab = () => {
                       {activeTab === 0 && (
                         <TableCell
                           align="center"
-                          sx={{ bgcolor: '#ffcb15', fontWeight: 700, minWidth: { xs: 44, sm: 60 } }}
+                          sx={{ bgcolor: '#ffcb15', color: '#1e293b', fontWeight: 700, minWidth: { xs: 44, sm: 60 } }}
                         >
                           <Typography
                             variant="caption"
@@ -2389,7 +2390,7 @@ const BroadsheetTab = () => {
                       )}
                       <TableCell
                         align="center"
-                        sx={{ bgcolor: '#ffcb15', fontWeight: 700, minWidth: { xs: 44, sm: 60 } }}
+                        sx={{ bgcolor: '#ffcb15', color: '#1e293b', fontWeight: 700, minWidth: { xs: 44, sm: 60 } }}
                       >
                         <Typography
                           variant="caption"
@@ -2405,7 +2406,7 @@ const BroadsheetTab = () => {
                       </TableCell>
                       <TableCell
                         align="center"
-                        sx={{ bgcolor: '#ffcb15', fontWeight: 700, minWidth: { xs: 40, sm: 50 } }}
+                        sx={{ bgcolor: '#ffcb15', color: '#1e293b', fontWeight: 700, minWidth: { xs: 40, sm: 50 } }}
                       >
                         <Typography
                           variant="caption"
@@ -2421,7 +2422,7 @@ const BroadsheetTab = () => {
                       </TableCell>
                       <TableCell
                         align="center"
-                        sx={{ bgcolor: '#ffcb15', fontWeight: 700, minWidth: { xs: 40, sm: 50 } }}
+                        sx={{ bgcolor: '#ffcb15', color: '#1e293b', fontWeight: 700, minWidth: { xs: 40, sm: 50 } }}
                       >
                         <Typography
                           variant="caption"
@@ -2437,7 +2438,7 @@ const BroadsheetTab = () => {
                       </TableCell>
                       <TableCell
                         align="center"
-                        sx={{ bgcolor: '#ffcb15', fontWeight: 700, minWidth: { xs: 40, sm: 50 } }}
+                        sx={{ bgcolor: '#ffcb15', color: '#1e293b', fontWeight: 700, minWidth: { xs: 40, sm: 50 } }}
                       >
                         <Typography
                           variant="caption"
@@ -2457,6 +2458,7 @@ const BroadsheetTab = () => {
                             align="center"
                             sx={{
                               bgcolor: '#ffcb15',
+                              color: '#1e293b',
                               fontWeight: 700,
                               minWidth: { xs: 40, sm: 50 },
                             }}
@@ -2476,6 +2478,7 @@ const BroadsheetTab = () => {
                             align="center"
                             sx={{
                               bgcolor: '#ffcb15',
+                              color: '#1e293b',
                               fontWeight: 700,
                               minWidth: { xs: 40, sm: 50 },
                             }}
@@ -2510,6 +2513,7 @@ const BroadsheetTab = () => {
                             align="center"
                             sx={{
                               bgcolor: '#ffcb15',
+                              color: '#1e293b',
                               fontWeight: 700,
                               minWidth: { xs: 80, sm: 96 },
                             }}
@@ -2530,6 +2534,7 @@ const BroadsheetTab = () => {
                             align="center"
                             sx={{
                               bgcolor: '#ffcb15',
+                              color: '#1e293b',
                               fontWeight: 700,
                               minWidth: { xs: 80, sm: 96 },
                             }}
@@ -2550,6 +2555,7 @@ const BroadsheetTab = () => {
                             align="center"
                             sx={{
                               bgcolor: '#ffcb15',
+                              color: '#1e293b',
                               fontWeight: 700,
                               minWidth: { xs: 96, sm: 100 },
                             }}
@@ -2809,6 +2815,7 @@ const BroadsheetTab = () => {
                                   align="center"
                                   sx={{
                                     bgcolor: '#ffcb15',
+                                    color: '#1e293b',
                                     fontWeight: 700,
                                     minWidth: { xs: 44, sm: 60 },
                                   }}
@@ -2820,6 +2827,7 @@ const BroadsheetTab = () => {
                                 align="center"
                                 sx={{
                                   bgcolor: '#ffcb15',
+                                  color: '#1e293b',
                                   fontWeight: 700,
                                   minWidth: { xs: 44, sm: 60 },
                                 }}
@@ -2832,6 +2840,7 @@ const BroadsheetTab = () => {
                                 align="center"
                                 sx={{
                                   bgcolor: '#ffcb15',
+                                  color: '#1e293b',
                                   fontWeight: 700,
                                   minWidth: { xs: 40, sm: 50 },
                                 }}
@@ -2851,6 +2860,7 @@ const BroadsheetTab = () => {
                                 onClick={(e) => openSubjectsPopover(e, row)}
                                 sx={{
                                   bgcolor: '#ffcb15',
+                                  color: '#1e293b',
                                   fontWeight: 700,
                                   minWidth: { xs: 40, sm: 50 },
                                   cursor: 'pointer',

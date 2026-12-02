@@ -42,8 +42,9 @@ const StatCard = ({ icon, iconBg, iconColor, label, tooltip, children, onClick }
       sx={{
         p: '10px 12px',
         borderRadius: '10px',
-        border: '1px solid #94a3b8',
-        bgcolor: '#fff',
+        border: '1px solid',
+        borderColor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'divider'),
+        bgcolor: 'background.paper',
         height: '100%',
         width: '100%',
         display: 'flex',
@@ -51,7 +52,7 @@ const StatCard = ({ icon, iconBg, iconColor, label, tooltip, children, onClick }
         gap: 0.5,
         cursor: onClick ? 'pointer' : 'default',
         transition: 'box-shadow 150ms ease, border-color 150ms ease',
-        '&:hover': onClick ? { borderColor: '#94a3b8', boxShadow: '0 4px 12px rgba(15,23,42,0.08)' } : {},
+        '&:hover': onClick ? { borderColor: 'primary.main', boxShadow: '0 4px 12px rgba(15,23,42,0.08)' } : {},
       }}
     >
       <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -84,7 +85,17 @@ const StatCard = ({ icon, iconBg, iconColor, label, tooltip, children, onClick }
 );
 
 const CardSkeleton = () => (
-  <Paper elevation={0} sx={{ p: '10px 12px', borderRadius: '10px', border: '1px solid #94a3b8', height: '100%' }}>
+  <Paper
+    elevation={0}
+    sx={{
+      p: '10px 12px',
+      borderRadius: '10px',
+      border: '1px solid',
+      borderColor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,0.14)' : 'divider'),
+      bgcolor: 'background.paper',
+      height: '100%',
+    }}
+  >
     <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 1 }}>
       <Skeleton variant="rounded" width={28} height={28} sx={{ borderRadius: '8px' }} />
       <Skeleton variant="text" width="60%" height={14} />

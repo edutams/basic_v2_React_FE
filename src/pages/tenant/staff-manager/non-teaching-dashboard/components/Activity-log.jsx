@@ -164,7 +164,7 @@ const ActivityLog = ({ onViewAll }) => {
             sx={{
               fontSize: { xs: "15px", sm: "16px" },
               fontWeight: 700,
-              color: "#182230",
+              color: "text.primary",
             }}
           >
             Activity Log
@@ -207,8 +207,9 @@ const ActivityLog = ({ onViewAll }) => {
                     py: { xs: 1.15, sm: 1.3 },
                     borderBottom:
                       index !== activitiesList.length - 1
-                        ? "1px solid #f2f4f7"
+                        ? "1px solid"
                         : "none",
+                    borderColor: "divider",
                   }}
                 >
                   <Box
@@ -235,7 +236,7 @@ const ActivityLog = ({ onViewAll }) => {
                       sx={{
                         fontSize: { xs: "9px", sm: "10px", md: "11px" },
                         fontWeight: 600,
-                        color: "#344054",
+                        color: "text.primary",
                         lineHeight: 1.4,
                         display: "-webkit-box",
                         WebkitLineClamp: 2,
@@ -250,7 +251,7 @@ const ActivityLog = ({ onViewAll }) => {
                       sx={{
                         mt: 0.4,
                         fontSize: { xs: "8px", sm: "9px" },
-                        color: "#98a2b3",
+                        color: "text.secondary",
                         lineHeight: 1.3,
                       }}
                     >
@@ -265,7 +266,7 @@ const ActivityLog = ({ onViewAll }) => {
                       minWidth: { xs: 55, sm: 70 },
                       textAlign: "right",
                       fontSize: { xs: "7px", sm: "8px", md: "9px" },
-                      color: "#667085",
+                      color: "text.secondary",
                       whiteSpace: "nowrap",
                     }}
                   >

@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  Box,
-  Typography,
-  Stack,
-  Button,
-  Checkbox,
-  alpha,
-  useTheme,
-} from '@mui/material';
+import { Box, Typography, Stack, Button, Checkbox, alpha, useTheme } from '@mui/material';
 import {
   Email as EmailIcon,
   AutoAwesome as AiIcon,
@@ -61,11 +53,22 @@ const MiniStatCard = ({ icon, color, count, label, pct }) => (
       <Typography
         variant="caption"
         color="text.secondary"
-        sx={{ display: 'block', lineHeight: 1.15, fontSize: '0.6rem', whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word' }}
+        sx={{
+          display: 'block',
+          lineHeight: 1.15,
+          fontSize: '0.6rem',
+          whiteSpace: 'normal',
+          wordBreak: 'normal',
+          overflowWrap: 'break-word',
+        }}
       >
         {label}
       </Typography>
-      <Typography variant="caption" fontWeight={700} sx={{ color, display: 'block', fontSize: '0.64rem' }}>
+      <Typography
+        variant="caption"
+        fontWeight={700}
+        sx={{ color, display: 'block', fontSize: '0.64rem' }}
+      >
         {pct}%
       </Typography>
     </Box>
@@ -74,7 +77,9 @@ const MiniStatCard = ({ icon, color, count, label, pct }) => (
 
 /** Horizontal pill-shaped stacked bar — segments proportional to each category's %. */
 const SegmentedBar = ({ segments }) => (
-  <Box sx={{ display: 'flex', height: 10, borderRadius: 5, overflow: 'hidden', bgcolor: '#E5E7EB' }}>
+  <Box
+    sx={{ display: 'flex', height: 10, borderRadius: 5, overflow: 'hidden', bgcolor: '#E5E7EB' }}
+  >
     {segments
       .filter((s) => s.pct > 0)
       .map((s, i) => (
@@ -130,15 +135,29 @@ const MarkAttendanceSidebar = ({
 }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const { present = 0, presentPct = 0, absent = 0, absentPct = 0, late = 0, latePct = 0, marked = 0, total = 0, markedPct = 0 } =
-    todaySummary || {};
+  const {
+    present = 0,
+    presentPct = 0,
+    absent = 0,
+    absentPct = 0,
+    late = 0,
+    latePct = 0,
+    marked = 0,
+    total = 0,
+    markedPct = 0,
+  } = todaySummary || {};
 
   return (
     <Stack spacing={1.5}>
       {/* ── Today's Summary ── */}
       <ParentCard elevation={0}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
-          <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ textTransform: 'uppercase' }}>
+          <Typography
+            variant="caption"
+            fontWeight={700}
+            color="text.secondary"
+            sx={{ textTransform: 'uppercase' }}
+          >
             Today's Summary
           </Typography>
           <Button
@@ -158,9 +177,27 @@ const MarkAttendanceSidebar = ({
         )}
 
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mb: 1.5 }}>
-          <MiniStatCard icon={<PresentGlyph />} color="#16A34A" count={present} label="Present" pct={presentPct} />
-          <MiniStatCard icon={<AbsentGlyph />} color="#DC2626" count={absent} label="Absent" pct={absentPct} />
-          <MiniStatCard icon={<LateGlyph />} color="#F59E0B" count={late} label="Late" pct={latePct} />
+          <MiniStatCard
+            icon={<PresentGlyph />}
+            color="#16A34A"
+            count={present}
+            label="Present"
+            pct={presentPct}
+          />
+          <MiniStatCard
+            icon={<AbsentGlyph />}
+            color="#DC2626"
+            count={absent}
+            label="Absent"
+            pct={absentPct}
+          />
+          <MiniStatCard
+            icon={<LateGlyph />}
+            color="#F59E0B"
+            count={late}
+            label="Late"
+            pct={latePct}
+          />
         </Box>
 
         <SegmentedBar
@@ -185,22 +222,14 @@ const MarkAttendanceSidebar = ({
       <ParentCard elevation={0}>
         <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 1 }}>
           <AiIcon sx={{ fontSize: 16, color: 'secondary.main' }} />
-          <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ textTransform: 'uppercase' }}>
+          <Typography
+            variant="caption"
+            fontWeight={700}
+            color="text.secondary"
+            sx={{ textTransform: 'uppercase' }}
+          >
             AI Smart Insights
           </Typography>
-          <Box
-            sx={{
-              px: 0.6,
-              py: 0.1,
-              borderRadius: '4px',
-              bgcolor: alpha(theme.palette.secondary.main, 0.12),
-              color: 'secondary.main',
-              fontSize: '9px',
-              fontWeight: 700,
-            }}
-          >
-            BETA
-          </Box>
         </Stack>
 
         <Stack
@@ -229,7 +258,11 @@ const MarkAttendanceSidebar = ({
                 {insight.text}
               </Typography>
               {insight.detail && (
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: 'block', mb: 0.5 }}
+                >
                   {insight.detail}
                 </Typography>
               )}
@@ -262,7 +295,12 @@ const MarkAttendanceSidebar = ({
 
       {/* ── Quick Actions ── */}
       <ParentCard elevation={0}>
-        <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ textTransform: 'uppercase', mb: 1, display: 'block' }}>
+        <Typography
+          variant="caption"
+          fontWeight={700}
+          color="text.secondary"
+          sx={{ textTransform: 'uppercase', mb: 1, display: 'block' }}
+        >
           Quick Actions
         </Typography>
         <QuickActionButton
@@ -317,7 +355,13 @@ const MarkAttendanceSidebar = ({
         </Stack>
       </ParentCard>
 
-      <Button variant="contained" size="small" fullWidth onClick={onSubmit} disabled={submitting || !canSubmit}>
+      <Button
+        variant="contained"
+        size="small"
+        fullWidth
+        onClick={onSubmit}
+        disabled={submitting || !canSubmit}
+      >
         {submitting ? 'Submitting...' : 'Submit Attendance'}
       </Button>
     </Stack>

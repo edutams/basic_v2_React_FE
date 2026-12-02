@@ -55,7 +55,7 @@ const SectionHeader = ({ icon: Icon, title, note, theme }) => (
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      bgcolor: '#DBEAFE',
+      bgcolor: theme.palette.mode === 'dark' ? 'rgba(59,130,246,0.16)' : '#DBEAFE',
       px: 2,
       py: 1.1,
     }}
@@ -86,7 +86,15 @@ const PaymentChip = ({ icon: Icon, label, value, color, bg }) => (
 );
 
 const PaymentProgressChip = ({ pct, theme }) => (
-  <Box sx={{ borderRadius: '10px', bgcolor: '#F1F5F9', p: 1.25, flex: 1, minWidth: 0 }}>
+  <Box
+    sx={{
+      borderRadius: '10px',
+      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#F1F5F9',
+      p: 1.25,
+      flex: 1,
+      minWidth: 0,
+    }}
+  >
     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <IconTrendingUp size={14} color={theme.palette.text.secondary} />
@@ -310,7 +318,7 @@ const PostExpenditureModal = ({ open, onClose, entry, onSaved, canApprove, onApp
         onSubmit={isAddInstallment ? installmentFormik.handleSubmit : createFormik.handleSubmit}
         style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
       >
-        <DialogContent sx={{ bgcolor: '#F8FAFC', p: { xs: 2, md: 2.5 }, overflowY: 'auto', flex: 1, minHeight: 0 }}>
+        <DialogContent sx={{ bgcolor: 'background.default', p: { xs: 2, md: 2.5 }, overflowY: 'auto', flex: 1, minHeight: 0 }}>
           {serverError && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {serverError}
@@ -319,7 +327,7 @@ const PostExpenditureModal = ({ open, onClose, entry, onSaved, canApprove, onApp
           <Grid container spacing={2.5}>
             {/* ===================== Left: Expenditure Details ===================== */}
             <Grid size={{ xs: 12, md: 5 }}>
-              <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: '10px', overflow: 'hidden', bgcolor: '#fff' }}>
+              <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: '10px', overflow: 'hidden', bgcolor: 'background.paper' }}>
                 <SectionHeader icon={IconFileText} title="Expenditure Details" theme={theme} />
                 <Box sx={{ p: 2 }}>
                   {isAddInstallment ? (
@@ -457,13 +465,13 @@ const PostExpenditureModal = ({ open, onClose, entry, onSaved, canApprove, onApp
 
             {/* ===================== Right: Payment / Instalment Management ===================== */}
             <Grid size={{ xs: 12, md: 7 }}>
-              <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: '10px', overflow: 'hidden', bgcolor: '#fff' }}>
+              <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: '10px', overflow: 'hidden', bgcolor: 'background.paper' }}>
                 <SectionHeader icon={IconCreditCard} title="Payment / Instalment Management" theme={theme} />
                 <Box sx={{ p: 2 }}>
                   {isAddInstallment && (
                     <>
                       <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
-                        <PaymentChip icon={IconLayersIntersect} label="Actual Amount (Commitment)" value={formatNaira(actualAmount)} color={theme.palette.text.primary} bg="#F1F5F9" />
+                        <PaymentChip icon={IconLayersIntersect} label="Actual Amount (Commitment)" value={formatNaira(actualAmount)} color={theme.palette.text.primary} bg={theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#F1F5F9'} />
                         <PaymentChip icon={IconWallet} label="Total Paid" value={formatNaira(totalPaid)} color="#15803D" bg="#DCFCE7" />
                         <PaymentChip icon={IconHourglass} label="Outstanding Balance" value={formatNaira(entry.balance_amount)} color="#B45309" bg="#FEF3C7" />
                         <PaymentProgressChip pct={progressPct} theme={theme} />

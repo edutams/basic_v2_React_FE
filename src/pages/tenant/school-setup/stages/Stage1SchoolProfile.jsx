@@ -22,7 +22,7 @@ const AdminCard = ({ admin, index }) => {
     <Box
       sx={{
         flex: '1 1 200px',
-        bgcolor: '#fff',
+        bgcolor: 'background.paper',
         borderRadius: '12px !important',
         border: '1px solid',
         borderColor: 'divider',
@@ -297,7 +297,7 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
                   border: '1.5px dashed',
                   borderColor: 'divider',
                   borderRadius: '12px !important',
-                  bgcolor: '#fff',
+                  bgcolor: 'background.paper',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -332,7 +332,7 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
                   borderColor: logo ? 'divider' : 'primary.main',
                   borderRadius: '8px !important',
                   py: 0.75,
-                  bgcolor: '#fff',
+                  bgcolor: 'background.paper',
                   transition: 'all 0.2s',
 
                   '&:hover': {
@@ -357,7 +357,7 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
                   size={15}
                   className="browse-icon"
                   style={{
-                    color: logo ? '#555' : primary,
+                    color: logo ? theme.palette.text.secondary : primary,
                     transition: 'color 0.2s',
                   }}
                 />

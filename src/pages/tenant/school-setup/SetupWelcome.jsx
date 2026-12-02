@@ -525,7 +525,7 @@ const SetupWelcome = () => {
             gap: 1,
             px: 1.5,
             py: 0.6,
-            bgcolor: '#fff',
+            bgcolor: 'background.paper',
             borderRadius: '10px !important',
             boxShadow: '0px 3px 14px rgba(0,0,0,0.1)',
             cursor: 'pointer',

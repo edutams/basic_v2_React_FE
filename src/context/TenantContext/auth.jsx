@@ -33,7 +33,7 @@ export const TenantAuthProvider = ({ children }) => {
   const [tenantInfo, setTenantInfo] = useState(null);
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
 
-  const { setPrimaryColor } = useContext(CustomizerContext);
+  const { setPrimaryColor, setSchoolColors } = useContext(CustomizerContext);
 
   // ── shared internal helper ──────────────────────────────────────────
   const _applyImpersonationToken = useCallback((res) => {
@@ -155,7 +155,7 @@ export const TenantAuthProvider = ({ children }) => {
   const refreshTenantInfo = useCallback(async () => {
     try {
       const res = await tenantApi.get('/school_setup/get_academic_info');
-      const { academic_session, academic_term, academic_week, logo_url } = res.data;
+      const { academic_session, academic_term, academic_week, logo_url, colors } = res.data;
       setTenantInfo((prev) => ({
         ...prev,
         academic_session,
@@ -163,10 +163,13 @@ export const TenantAuthProvider = ({ children }) => {
         academic_week,
         logo_url,
       }));
+      if (colors) {
+        setSchoolColors(colors);
+      }
     } catch (err) {
       console.error('Failed to refresh academic info', err);
     }
-  }, []);
+  }, [setSchoolColors]);
 
   // Resolved grace/lock tier for the tenant's active session-term — see
   // SubscriptionStatusService on the backend. Safe to call even when the

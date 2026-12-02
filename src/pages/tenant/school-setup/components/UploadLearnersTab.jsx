@@ -337,20 +337,20 @@ const UploadLearnersTab = ({ onLearnerAdded, onReadyChange }) => {
                 content: '""',
                 position: 'absolute',
                 inset: 0,
-                backgroundColor: '#fff',
+                backgroundColor: 'background.paper',
                 zIndex: -1,
               },
             }}
           >
             <TableRow>
-              <TableCell sx={{ fontWeight: 600, width: '25%', bgcolor: '#fff' }}>Classes</TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '10%', bgcolor: '#fff' }}>
+              <TableCell sx={{ fontWeight: 600, width: '25%', bgcolor: 'background.paper' }}>Classes</TableCell>
+              <TableCell sx={{ fontWeight: 600, width: '10%', bgcolor: 'background.paper' }}>
                 No. Uploaded
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '20%', bgcolor: '#fff' }}>
+              <TableCell sx={{ fontWeight: 600, width: '20%', bgcolor: 'background.paper' }}>
                 Upload Using Forms
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '45%', bgcolor: '#fff' }}>
+              <TableCell sx={{ fontWeight: 600, width: '45%', bgcolor: 'background.paper' }}>
                 Upload Using Excel File
               </TableCell>
             </TableRow>

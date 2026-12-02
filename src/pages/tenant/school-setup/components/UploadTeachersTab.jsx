@@ -416,21 +416,21 @@ const UploadTeachersTab = ({ onTeacherAdded, onReadyChange }) => {
         <Table stickyHeader sx={{ tableLayout: 'fixed', width: '100%' }}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ bgcolor: '#fff', width: '5%' }}>S/N</TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '12%', bgcolor: '#fff' }}>
+              <TableCell sx={{ bgcolor: 'background.paper', width: '5%' }}>S/N</TableCell>
+              <TableCell sx={{ fontWeight: 600, width: '12%', bgcolor: 'background.paper' }}>
                 Staff ID
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '12%', bgcolor: '#fff' }}>Surname</TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '15%', bgcolor: '#fff' }}>
+              <TableCell sx={{ fontWeight: 600, width: '12%', bgcolor: 'background.paper' }}>Surname</TableCell>
+              <TableCell sx={{ fontWeight: 600, width: '15%', bgcolor: 'background.paper' }}>
                 First Name
               </TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '15%', bgcolor: '#fff' }}>Phone</TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '10%', bgcolor: '#fff' }}>Gender</TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '18%', bgcolor: '#fff' }}>Email</TableCell>
-              <TableCell sx={{ fontWeight: 600, width: '10%', bgcolor: '#fff' }}>
+              <TableCell sx={{ fontWeight: 600, width: '15%', bgcolor: 'background.paper' }}>Phone</TableCell>
+              <TableCell sx={{ fontWeight: 600, width: '10%', bgcolor: 'background.paper' }}>Gender</TableCell>
+              <TableCell sx={{ fontWeight: 600, width: '18%', bgcolor: 'background.paper' }}>Email</TableCell>
+              <TableCell sx={{ fontWeight: 600, width: '10%', bgcolor: 'background.paper' }}>
                 Staff Type/Class Arm
               </TableCell>
-              <TableCell align="center" sx={{ width: '5%', bgcolor: '#fff' }}>
+              <TableCell align="center" sx={{ width: '5%', bgcolor: 'background.paper' }}>
                 Actions
               </TableCell>
             </TableRow>

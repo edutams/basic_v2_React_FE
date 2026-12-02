@@ -112,7 +112,7 @@ const ClassExplorerSidebar = ({
 
   if (mode === 'teacher') {
     return (
-      <Box sx={{ borderRadius: '12px', border: '1px solid #E5E7EB', bgcolor: '#fff', p: 1 }}>
+      <Box sx={{ borderRadius: '12px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', p: 1 }}>
         <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ px: 0.5 }}>
           MY CLASSES
         </Typography>
@@ -133,7 +133,7 @@ const ClassExplorerSidebar = ({
                   cursor: 'pointer',
                   bgcolor: isSelected ? 'primary.lighter' : 'transparent',
                   color: isSelected ? 'primary.main' : 'text.primary',
-                  '&:hover': { bgcolor: isSelected ? 'primary.lighter' : '#F3F4F6' },
+                  '&:hover': { bgcolor: isSelected ? 'primary.lighter' : 'action.hover' },
                 }}
               >
                 <Typography variant="body2" fontWeight={isSelected ? 700 : 500} noWrap>
@@ -156,8 +156,9 @@ const ClassExplorerSidebar = ({
     <Box
       sx={{
         borderRadius: '12px',
-        border: '1px solid #E5E7EB',
-        bgcolor: '#fff',
+        border: '1px solid',
+        borderColor: 'divider',
+        bgcolor: 'background.paper',
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
@@ -222,7 +223,7 @@ const ClassExplorerSidebar = ({
                   alignItems="center"
                   justifyContent="space-between"
                   onClick={() => toggleGroup(group.programme_id)}
-                  sx={{ px: 0.75, py: 0.5, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: '#F9FAFB' } }}
+                  sx={{ px: 0.75, py: 0.5, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                 >
                   <Typography variant="body2" fontWeight={700} fontSize="0.8rem">
                     {group.programme_name} ({group.classes.length})
@@ -247,7 +248,7 @@ const ClassExplorerSidebar = ({
                             cursor: 'pointer',
                             bgcolor: isSelected ? 'primary.lighter' : 'transparent',
                             color: isSelected ? 'primary.main' : 'text.primary',
-                            '&:hover': { bgcolor: isSelected ? 'primary.lighter' : '#F3F4F6' },
+                            '&:hover': { bgcolor: isSelected ? 'primary.lighter' : 'action.hover' },
                           }}
                         >
                           <Typography variant="body2" fontWeight={isSelected ? 700 : 500} color="inherit" fontSize="0.78rem" noWrap>
@@ -267,7 +268,7 @@ const ClassExplorerSidebar = ({
         )}
       </Box>
 
-      <Box sx={{ p: 1, borderTop: '1px solid #F3F4F6' }}>
+      <Box sx={{ p: 1, borderTop: '1px solid', borderColor: 'divider' }}>
         <Button fullWidth size="small" variant="outlined" startIcon={<BarChartIcon sx={{ fontSize: 16 }} />} onClick={() => navigate('/dashboard')} sx={{ fontSize: '0.75rem' }}>
           View School Overview
         </Button>

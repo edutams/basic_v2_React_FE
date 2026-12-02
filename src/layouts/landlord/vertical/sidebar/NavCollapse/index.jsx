@@ -49,7 +49,20 @@ const NavCollapse = ({
   controlledOpen,
   onToggleOpen,
 }) => {
-  const { isBorderRadius } = useContext(CustomizerContext);
+  const { isBorderRadius, schoolPalettes } = useContext(CustomizerContext);
+  // See NavItem's own comment — null on the agent/landlord portal and for
+  // a tenant with no custom sidebar color, so this only overrides the
+  // default text color when a custom one is genuinely in play.
+  const sidebarTextColor = schoolPalettes?.sidebar?.contrastText;
+  // See NavItem's own comment on why this is a translucent overlay rather
+  // than the agent's (unrelated) accent color — only for the plain hover
+  // case below; the open/active-path highlight intentionally keeps using
+  // the agent's accent color, same as NavItem's selected-leaf state.
+  const sidebarHoverOverlay = schoolPalettes?.sidebar
+    ? schoolPalettes.sidebar.contrastText === '#ffffff'
+      ? 'rgba(255,255,255,0.16)'
+      : 'rgba(0,0,0,0.08)'
+    : null;
 
   const Icon = menu?.icon;
   const theme = useTheme();
@@ -104,15 +117,18 @@ const NavCollapse = ({
       backgroundColor:
         pathname.includes(menu.href) || open
           ? theme.palette.primary.main
-          : theme.palette.primary.light,
-      color: pathname.includes(menu.href) || open ? theme.palette.primary.contrastText : theme.palette.primary.main,
+          : (sidebarHoverOverlay ?? theme.palette.primary.light),
+      color:
+        pathname.includes(menu.href) || open
+          ? theme.palette.primary.contrastText
+          : (sidebarTextColor ?? theme.palette.primary.main),
     },
     color:
       open && level < 2
         ? theme.palette.primary.contrastText
         : level > 1 && open
           ? theme.palette.primary.main
-          : theme.palette.text.primary,
+          : (sidebarTextColor ?? theme.palette.text.primary),
     borderRadius: `${isBorderRadius}px`,
   }));
 

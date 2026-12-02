@@ -39,7 +39,7 @@ const Stage4AddLearners = ({ onNext, onBack, onSkip }) => {
           sx={{
             flex: 1,
             minHeight: 0,
-            bgcolor: '#fff',
+            bgcolor: 'background.paper',
             borderRadius: '12px !important',
             border: '1px solid',
             borderColor: 'divider',

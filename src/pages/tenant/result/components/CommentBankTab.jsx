@@ -185,11 +185,12 @@ const CONFIRM_COPY = {
   },
 };
 
-const panelTitleSx = { fontWeight: 800, fontSize: 15, color: '#0f172a' };
+const panelTitleSx = { fontWeight: 800, fontSize: 15, color: 'text.primary' };
 const cardSx = {
   borderRadius: '14px',
-  border: '1px solid #e2e8f0',
-  bgcolor: '#ffffff',
+  border: '1px solid',
+  borderColor: 'divider',
+  bgcolor: 'background.paper',
   p: 2,
 };
 
@@ -759,7 +760,7 @@ const CommentBankTab = () => {
               <IconInfoCircle size={18} color="#94a3b8" style={{ cursor: 'help' }} />
             </Tooltip>
           </Stack>
-          <Typography sx={{ fontSize: 13, color: '#64748b', mt: 0.25 }}>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.25 }}>
             Create and manage generic comments based on academic performance and psychomotor
             (behaviour/affective) ratings.
           </Typography>
@@ -854,7 +855,7 @@ const CommentBankTab = () => {
         {mainTab === 'matrix' && (
           <Stack direction="row" alignItems="center" spacing={1}>
             <Stack direction="row" alignItems="center" spacing={0.4}>
-              <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#334155' }}>
+              <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.primary' }}>
                 Score Range Type
               </Typography>
               <Tooltip
@@ -866,7 +867,7 @@ const CommentBankTab = () => {
             </Stack>
             <Stack
               direction="row"
-              sx={{ border: '1px solid #cbd5e1', borderRadius: '8px', overflow: 'hidden' }}
+              sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', overflow: 'hidden' }}
             >
               {[
                 { key: 'percentage', label: 'Percentage (0 – 100)' },
@@ -881,8 +882,8 @@ const CommentBankTab = () => {
                     fontSize: 12,
                     fontWeight: 700,
                     cursor: 'pointer',
-                    bgcolor: scoreRangeType === opt.key ? '#2563eb' : '#f1f5f9',
-                    color: scoreRangeType === opt.key ? '#fff' : '#475569',
+                    bgcolor: scoreRangeType === opt.key ? '#2563eb' : 'action.selected',
+                    color: scoreRangeType === opt.key ? '#fff' : 'text.secondary',
                     transition: 'all 120ms ease',
                   }}
                 >
@@ -930,7 +931,7 @@ const CommentBankTab = () => {
               >
                 <Box>
                   <Typography sx={panelTitleSx}>Comment Bank</Typography>
-                  <Typography sx={{ fontSize: 11.5, color: '#64748b' }}>
+                  <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
                     Enter a generic comment for each combination of academic score range and
                     psychomotor/behaviour rating.
                   </Typography>
@@ -994,13 +995,13 @@ const CommentBankTab = () => {
                     <TableHead>
                       <TableRow>
                         <TableCell
-                          sx={{ fontWeight: 800, fontSize: 11.5, color: '#64748b', width: 150 }}
+                          sx={{ fontWeight: 800, fontSize: 11.5, color: 'text.secondary', width: 150 }}
                         >
                           Academic Performance
                           <br />
                           <Typography
                             component="span"
-                            sx={{ fontSize: 10, fontWeight: 600, color: '#94a3b8' }}
+                            sx={{ fontSize: 10, fontWeight: 600, color: 'text.disabled' }}
                           >
                             (Score Range %)
                           </Typography>
@@ -1012,7 +1013,7 @@ const CommentBankTab = () => {
                             sx={{
                               fontWeight: 800,
                               fontSize: 11,
-                              color: '#334155',
+                              color: 'text.primary',
                               bgcolor: `${b.bg}99`,
                             }}
                           >
@@ -1035,7 +1036,7 @@ const CommentBankTab = () => {
                             sx={{
                               fontSize: 9.5,
                               fontWeight: 700,
-                              color: '#94a3b8',
+                              color: 'text.disabled',
                               textAlign: 'center',
                             }}
                           >
@@ -1053,10 +1054,10 @@ const CommentBankTab = () => {
                               borderRadius: '8px 0 0 8px',
                             }}
                           >
-                            <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>
+                            <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: 'text.primary' }}>
                               {scoreRangeType === 'grade' ? row.grade : row.grade_score}
                             </Typography>
-                            <Typography sx={{ fontSize: 10.5, color: '#64748b' }}>
+                            <Typography sx={{ fontSize: 10.5, color: 'text.secondary' }}>
                               ({row.remark})
                             </Typography>
                           </TableCell>
@@ -1122,8 +1123,8 @@ const CommentBankTab = () => {
                   <Stack spacing={0.75} flexGrow={1}>
                     {[
                       { label: 'Filled', value: completion.filled, color: '#16a34a' },
-                      { label: 'Remaining', value: completion.remaining, color: '#94a3b8' },
-                      { label: 'Total', value: completion.total, color: '#334155' },
+                      { label: 'Remaining', value: completion.remaining, color: 'text.disabled' },
+                      { label: 'Total', value: completion.total, color: 'text.primary' },
                     ].map((s) => (
                       <Stack
                         key={s.label}
@@ -1135,11 +1136,11 @@ const CommentBankTab = () => {
                           <Box
                             sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: s.color }}
                           />
-                          <Typography sx={{ fontSize: 11.5, color: '#64748b' }}>
+                          <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
                             {s.label}
                           </Typography>
                         </Stack>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.primary' }}>
                           {s.value}
                         </Typography>
                       </Stack>
@@ -1153,7 +1154,7 @@ const CommentBankTab = () => {
                 sx={{
                   ...cardSx,
                   bgcolor: isDark ? cardSx.bgcolor : '#faf5ff',
-                  borderColor: '#e9d5ff',
+                  borderColor: isDark ? 'divider' : '#e9d5ff',
                   borderTop: '3px solid #9333ea',
                 }}
               >
@@ -1178,11 +1179,11 @@ const CommentBankTab = () => {
                     <IconInfoCircle size={13} color="#94a3b8" style={{ cursor: 'help' }} />
                   </Tooltip>
                 </Stack>
-                <Typography sx={{ fontSize: 11, color: '#64748b', mb: 1.25 }}>
+                <Typography sx={{ fontSize: 11, color: 'text.secondary', mb: 1.25 }}>
                   Auto-generate or improve comments using score range and psychomotor rating.
                 </Typography>
 
-                <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: '#334155', mb: 0.4 }}>
+                <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: 'text.primary', mb: 0.4 }}>
                   Tone
                 </Typography>
                 <Select
@@ -1259,7 +1260,7 @@ const CommentBankTab = () => {
                       <Typography
                         sx={{
                           fontSize: 12.5,
-                          color: '#334155',
+                          color: 'text.primary',
                           fontStyle: 'italic',
                           lineHeight: 1.5,
                         }}
@@ -1272,17 +1273,17 @@ const CommentBankTab = () => {
                       <Chip
                         label={`Score Range: ${previewCell.row.grade_score}`}
                         size="small"
-                        sx={{ fontSize: 10, height: 20, bgcolor: '#f1f5f9' }}
+                        sx={{ fontSize: 10, height: 20, bgcolor: 'action.selected' }}
                       />
                       <Chip
                         label={`Psychomotor: ${previewCell.band.label}`}
                         size="small"
-                        sx={{ fontSize: 10, height: 20, bgcolor: '#f1f5f9' }}
+                        sx={{ fontSize: 10, height: 20, bgcolor: 'action.selected' }}
                       />
                     </Stack>
                   </>
                 ) : (
-                  <Typography sx={{ fontSize: 11.5, color: '#94a3b8' }}>
+                  <Typography sx={{ fontSize: 11.5, color: 'text.disabled' }}>
                     Click any cell in the matrix to preview it here.
                   </Typography>
                 )}
@@ -1382,10 +1383,10 @@ const CommentBankTab = () => {
                         )}
                       </Box>
                       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                        <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#0f172a' }}>
+                        <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.primary' }}>
                           {action.title}
                         </Typography>
-                        <Typography sx={{ fontSize: 10, color: '#94a3b8' }}>
+                        <Typography sx={{ fontSize: 10, color: 'text.disabled' }}>
                           {action.subtitle}
                         </Typography>
                       </Box>
@@ -1404,7 +1405,7 @@ const CommentBankTab = () => {
           <Typography sx={panelTitleSx} mb={0.25}>
             General Comments
           </Typography>
-          <Typography sx={{ fontSize: 11.5, color: '#64748b', mb: 1.5 }}>
+          <Typography sx={{ fontSize: 11.5, color: 'text.secondary', mb: 1.5 }}>
             Freeform comment snippets you keep for yourself — not tied to a score range, picked
             manually rather than resolved automatically by Generate Remarks.
           </Typography>
@@ -1427,7 +1428,7 @@ const CommentBankTab = () => {
                   direction="row"
                   alignItems="flex-start"
                   spacing={1}
-                  sx={{ p: 1.25, border: '1px solid #e2e8f0', borderRadius: '8px' }}
+                  sx={{ p: 1.25, border: '1px solid', borderColor: 'divider', borderRadius: '8px' }}
                 >
                   <Box sx={{ flexGrow: 1 }}>
                     {c.category && (
@@ -1443,7 +1444,7 @@ const CommentBankTab = () => {
                         }}
                       />
                     )}
-                    <Typography sx={{ fontSize: 12.5, color: '#334155' }}>{c.comment}</Typography>
+                    <Typography sx={{ fontSize: 12.5, color: 'text.primary' }}>{c.comment}</Typography>
                   </Box>
                   <IconButton
                     size="small"
@@ -1463,7 +1464,7 @@ const CommentBankTab = () => {
       <Dialog open={confirmState.open} onClose={closeConfirm} maxWidth="xs" fullWidth>
         <DialogTitle>{CONFIRM_COPY[confirmState.key]?.title}</DialogTitle>
         <DialogContent>
-          <Typography sx={{ fontSize: 13, color: '#475569' }}>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
             {CONFIRM_COPY[confirmState.key]?.body}
           </Typography>
         </DialogContent>
@@ -1495,7 +1496,7 @@ const CommentBankTab = () => {
       <Dialog open={exampleOpen} onClose={() => setExampleOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Example comment</DialogTitle>
         <DialogContent>
-          <Typography sx={{ fontSize: 12.5, color: '#64748b', mb: 1 }}>
+          <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mb: 1 }}>
             One cell = one score range x one psychomotor band. For example, a student scoring in the
             "Good" range (70.01 – 80) with a "Good" psychomotor/behaviour average (2.0 – 3.9) would
             get:

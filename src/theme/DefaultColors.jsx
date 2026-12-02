@@ -5,6 +5,7 @@ const baselightTheme = {
       main: "#1e4db7",
       light: "#e5fafb",
       dark: "#05b2bd",
+      surfaceText: "#1e4db7",
     },
     secondary: {
       main: "#fb9678",
@@ -84,6 +85,7 @@ const baseDarkTheme = {
       light: "#1d2742",
       dark: "#4570EA",
       contrastText: "#ffffff",
+      surfaceText: "#4570EA",
     },
     secondary: {
       main: "#fb9678",

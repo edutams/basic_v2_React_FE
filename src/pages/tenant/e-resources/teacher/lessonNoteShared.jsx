@@ -15,6 +15,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import {
   IconFileUpload,
   IconMessageCircle2,
@@ -603,6 +604,8 @@ const relativeTime = (value) => {
 };
 
 export const ForumThread = ({ modelId, height = 380 }) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const notify = useNotification();
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);
@@ -728,8 +731,9 @@ export const ForumThread = ({ modelId, height = 380 }) => {
           maxHeight: height,
           minHeight: 180,
           overflowY: 'auto',
-          bgcolor: '#F8FAFC',
-          border: '1px solid #EEF2F6',
+          bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
+          border: '1px solid',
+          borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#EEF2F6',
           borderRadius: '10px',
           p: 1.25,
         }}
@@ -798,10 +802,10 @@ export const ForumThread = ({ modelId, height = 380 }) => {
                     justifyContent={mine ? 'flex-end' : 'flex-start'}
                     sx={{ mb: 0.25 }}
                   >
-                    <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: '#475569' }}>
+                    <Typography sx={{ fontSize: 10.5, fontWeight: 700 }} color="text.secondary">
                       {mine ? 'You' : senderName}
                     </Typography>
-                    <Typography sx={{ fontSize: 10, color: '#94A3B8' }}>
+                    <Typography sx={{ fontSize: 10 }} color="text.disabled">
                       {relativeTime(message.created_at)}
                     </Typography>
                   </Stack>
@@ -819,9 +823,10 @@ export const ForumThread = ({ modelId, height = 380 }) => {
                         px: 1.25,
                         py: 0.75,
                         borderRadius: mine ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
-                        bgcolor: mine ? '#2563EB' : '#ffffff',
-                        color: mine ? '#ffffff' : '#1e293b',
-                        border: mine ? 'none' : '1px solid #E5E7EB',
+                        bgcolor: mine ? '#2563EB' : isDark ? 'rgba(255,255,255,0.06)' : '#ffffff',
+                        color: mine ? '#ffffff' : 'text.primary',
+                        border: mine ? 'none' : '1px solid',
+                        borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB',
                         boxShadow: mine ? 'none' : '0 1px 2px rgba(0,0,0,0.03)',
                         wordBreak: 'break-word',
                       }}
@@ -848,7 +853,7 @@ export const ForumThread = ({ modelId, height = 380 }) => {
                             <IconTrash size={11} />
                           )
                         }
-                        sx={{ minWidth: 0, py: 0, px: 0.5, fontSize: 10, color: '#94A3B8', textTransform: 'none' }}
+                        sx={{ minWidth: 0, py: 0, px: 0.5, fontSize: 10, color: 'text.disabled', textTransform: 'none' }}
                       >
                         Delete
                       </Button>
@@ -884,7 +889,7 @@ export const ForumThread = ({ modelId, height = 380 }) => {
             borderLeft: '3px solid #2563EB',
           }}
         >
-          <Typography sx={{ fontSize: 11, color: '#475569', flex: 1 }} noWrap>
+          <Typography sx={{ fontSize: 11, flex: 1 }} color="text.secondary" noWrap>
             Replying to: <strong>{replyTarget.text || 'File'}</strong>
           </Typography>
           <IconButton size="small" onClick={() => setReplyTarget(null)}>
@@ -907,7 +912,7 @@ export const ForumThread = ({ modelId, height = 380 }) => {
               handleSend();
             }
           }}
-          sx={{ '& .MuiOutlinedInput-root': { borderRadius: '999px', bgcolor: '#fff', fontSize: 12.5 } }}
+          sx={{ '& .MuiOutlinedInput-root': { borderRadius: '999px', bgcolor: 'background.paper', fontSize: 12.5 } }}
         />
         <IconButton
           onClick={handleSend}

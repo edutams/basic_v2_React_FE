@@ -16,9 +16,11 @@ import { IconSchool, IconUpload, IconCheck } from '@tabler/icons-react';
 import BlankCard from '@/components/shared/BlankCard';
 import CustomTextField from '@/components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '@/components/forms/theme-elements/CustomFormLabel';
-import { getTenantInfo, updateSchoolLogo, updateSchoolInfo } from '@/api/tenant/tenant_api';
+import { getTenantInfo, updateSchoolLogo, updateSchoolInfo, updateColorScheme } from '@/api/tenant/tenant_api';
 import { useNotification } from '@/hooks/useNotification';
 import { TenantAuthContext } from '@/context/TenantContext/auth';
+import SchoolColorSchemeForm from '@/components/shared/SchoolColorSchemeForm';
+import { IconPalette } from '@tabler/icons-react';
 
 const initialsFrom = (name) =>
   (name || '')
@@ -38,13 +40,15 @@ const initialsFrom = (name) =>
  */
 const SchoolTab = () => {
   const notify = useNotification();
-  const { fetchTenantOnboardingInfo } = useContext(TenantAuthContext);
+  const { fetchTenantOnboardingInfo, tenantInfo } = useContext(TenantAuthContext);
 
   const [tenant, setTenant] = useState(null);
   const [loading, setLoading] = useState(true);
   const [logoFile, setLogoFile] = useState(null);
   const [isLogoSaving, setIsLogoSaving] = useState(false);
   const [isInfoSaving, setIsInfoSaving] = useState(false);
+  const [colorScheme, setColorScheme] = useState({ header: null, sidebar: null, body: null });
+  const [isColorSaving, setIsColorSaving] = useState(false);
 
   const [formData, setFormData] = useState({
     tenant_name: '',
@@ -61,6 +65,33 @@ const SchoolTab = () => {
       tenant_email: data?.tenant_email || '',
       phone: data?.administrator_info?.school_spa?.admin_phone || '',
     });
+    setColorScheme({
+      header: data?.color?.headcolor || null,
+      sidebar: data?.color?.sidecolor || null,
+      body: data?.color?.bodycolor || null,
+    });
+  };
+
+  const handleColorChange = (region, hex) => {
+    setColorScheme((prev) => ({ ...prev, [region]: hex }));
+  };
+
+  const handleColorSubmit = async () => {
+    setIsColorSaving(true);
+    try {
+      const result = await updateColorScheme({
+        headcolor: colorScheme.header,
+        sidecolor: colorScheme.sidebar,
+        bodycolor: colorScheme.body,
+      });
+      notify.success(result.message || 'Color scheme updated successfully!', 'Success');
+      setTenant((prev) => ({ ...prev, color: result.data?.color }));
+      await fetchTenantOnboardingInfo?.();
+    } catch (err) {
+      notify.error(err.response?.data?.message || 'Failed to update color scheme', 'Error');
+    } finally {
+      setIsColorSaving(false);
+    }
   };
 
   useEffect(() => {
@@ -234,6 +265,71 @@ const SchoolTab = () => {
                     )}
                   </Stack>
                 </Box>
+              </Stack>
+            </Paper>
+
+            {/* Color Scheme */}
+            <Paper
+              elevation={0}
+              sx={{
+                p: 2.5,
+                mb: 3,
+                borderRadius: '14px',
+                bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'grey.800' : 'grey.50'),
+                border: '1px solid',
+                borderColor: (theme) => (theme.palette.mode === 'dark' ? 'grey.700' : 'grey.200'),
+              }}
+            >
+              <Stack direction="row" spacing={2} alignItems="center" mb={2.5}>
+                <Box
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '10px',
+                    bgcolor: 'primary.light',
+                    color: 'primary.main',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <IconPalette size={20} />
+                </Box>
+                <Box>
+                  <Typography variant="subtitle1" fontWeight={700}>
+                    Color Scheme
+                  </Typography>
+                  <Typography variant="caption" color="textSecondary">
+                    Choose how your school's header, sidebar, and body look. Leave a region on
+                    "Default" to use your agent's color instead.
+                  </Typography>
+                </Box>
+              </Stack>
+
+              <SchoolColorSchemeForm
+                value={colorScheme}
+                onChange={handleColorChange}
+                effectiveDefaults={{
+                  header: tenantInfo?.colors?.header,
+                  sidebar: tenantInfo?.colors?.sidebar,
+                  body: tenantInfo?.colors?.body,
+                }}
+              />
+
+              <Stack direction="row" justifyContent="flex-end" mt={2.5}>
+                <Button
+                  variant="contained"
+                  size="small"
+                  color="primary"
+                  onClick={handleColorSubmit}
+                  disabled={isColorSaving}
+                  startIcon={
+                    isColorSaving ? <CircularProgress size={14} color="inherit" /> : <IconCheck size={16} />
+                  }
+                  sx={{ borderRadius: '8px', textTransform: 'none', px: 2 }}
+                >
+                  {isColorSaving ? 'Saving...' : 'Save Color Scheme'}
+                </Button>
               </Stack>
             </Paper>
 

@@ -1,5 +1,6 @@
  // project imports
 import "./DefaultColors";
+import { alpha } from "@mui/material/styles";
 
 const components = (theme, isCardShadow = true) => {
   const borderColor = theme.palette.divider;
@@ -51,7 +52,7 @@ const components = (theme, isCardShadow = true) => {
           padding: "0px !important",
         },
         ".hover-text-primary:hover .text-hover": {
-          color: theme.palette.primary.main,
+          color: theme.palette.primary.surfaceText,
         },
         ".hoverCard:hover": {
           scale: "1.01",
@@ -203,6 +204,13 @@ const components = (theme, isCardShadow = true) => {
           },
         },
         colorPrimary: {
+          // Default (non-hover) icon color — MUI's own default here is
+          // `primary.main`, which is deliberately dimmed in dark mode so it
+          // reads correctly as a large BACKGROUND fill elsewhere (header,
+          // sidebar, contained buttons). That dim value is too low-contrast
+          // as small icon foreground on a card surface — surfaceText is the
+          // variant meant for exactly this.
+          color: theme.palette.primary.surfaceText,
           '&:hover': {
             backgroundColor: theme.palette.mode === "dark" ? 'white !important' : theme.palette.primary.main,
             color: 'white',
@@ -253,11 +261,19 @@ const components = (theme, isCardShadow = true) => {
           '&:hover': {
             backgroundColor: theme.palette.primary.light,
 
-            color: theme.palette.primary.main,
+            color: theme.palette.primary.surfaceText,
           },
         },
+        // Same root cause as `outlinedPrimary` below: the default
+        // (non-hover) text color for a `variant="text"` primary button
+        // falls back to `primary.main`, which is intentionally dimmed in
+        // dark mode for use as a background fill, not as foreground text —
+        // on a dark card it's nearly invisible until hover flips it to a
+        // solid fill with white text. `surfaceText` is the variant actually
+        // meant to sit on top of a surface, in both modes.
         textPrimary: {
           backgroundColor: theme.palette.primary.light,
+          color: theme.palette.primary.surfaceText,
           "&:hover": {
             backgroundColor: theme.palette.primary.main,
             color: "white",
@@ -298,7 +314,12 @@ const components = (theme, isCardShadow = true) => {
             color: "white",
           },
         },
+        // Same `surfaceText` fix as `textPrimary` above — MUI's own default
+        // for an outlined primary button's border/text is `primary.main`,
+        // dim-by-design in dark mode, invisible on a dark card until hover.
         outlinedPrimary: {
+          color: theme.palette.primary.surfaceText,
+          borderColor: alpha(theme.palette.primary.surfaceText, 0.5),
           "&:hover": {
             backgroundColor: theme.palette.primary.main,
             color: "white",
@@ -402,10 +423,10 @@ const components = (theme, isCardShadow = true) => {
           fontWeight: 600,
           minHeight: 48,
           '&.Mui-selected': {
-            color: theme.palette.primary.main,
+            color: theme.palette.primary.surfaceText,
           },
           '&:hover': {
-            color: theme.palette.primary.main,
+            color: theme.palette.primary.surfaceText,
           },
         },
       },

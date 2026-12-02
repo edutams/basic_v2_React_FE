@@ -18,6 +18,7 @@ import {
   Stack,
   Alert,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import {
   ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
@@ -48,6 +49,8 @@ const ApplicantPaymentHistory = () => {
   const { form_number: formNumber } = decodeLinkParams(searchParams.get('t'));
   const navigate = useNavigate();
   const notify = useNotification();
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
 
   const [loading, setLoading] = useState(true);
   const [transactions, setTransactions] = useState([]);
@@ -128,7 +131,7 @@ const ApplicantPaymentHistory = () => {
         ) : (
           <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
             <Table size="small">
-              <TableHead sx={{ bgcolor: '#F9FAFB' }}>
+              <TableHead sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F9FAFB' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 700 }}>#</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Reference</TableCell>

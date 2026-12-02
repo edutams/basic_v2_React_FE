@@ -301,10 +301,10 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
               : date.isHoliday
                 ? '#d97706'
                 : date.muted
-                  ? '#b7bec8'
+                  ? 'text.disabled'
                   : date.isWeekend
-                    ? '#94a3b8'
-                    : '#344054',
+                    ? 'text.secondary'
+                    : 'text.primary',
 
             fontSize: {
               xs: '10px',
@@ -324,7 +324,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
                   ? 'primary.dark'
                   : date.isHoliday
                     ? '#fde68a'
-                    : '#eef8f5',
+                    : 'action.hover',
             },
           }}
         >
@@ -367,7 +367,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
               sm: '16px',
             },
             fontWeight: 700,
-            color: '#182230',
+            color: 'text.primary',
           }}
         >
           School Calendar
@@ -410,9 +410,9 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
           sx={{
             width: 28,
             height: 28,
-            color: '#344054',
+            color: 'text.secondary',
             '&:hover': {
-              backgroundColor: '#f5f7f8',
+              backgroundColor: 'action.hover',
             },
           }}
         >
@@ -426,7 +426,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
               sm: '14px',
             },
             fontWeight: 700,
-            color: '#344054',
+            color: 'text.primary',
           }}
         >
           {monthName} {year}
@@ -446,9 +446,9 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
             sx={{
               width: 28,
               height: 28,
-              color: '#344054',
+              color: 'text.secondary',
               '&:hover': {
-                backgroundColor: '#f5f7f8',
+                backgroundColor: 'action.hover',
               },
             }}
           >
@@ -520,7 +520,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
                   sm: '10px',
                 },
                 fontWeight: 600,
-                color: '#667085',
+                color: 'text.secondary',
               }}
             >
               {day}
@@ -551,7 +551,8 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
             xs: 1.5,
             md: 2,
           },
-          borderTop: '1px solid #f0f2f4',
+          borderTop: '1px solid',
+          borderColor: 'divider',
         }}
       >
         <Typography
@@ -561,7 +562,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
               sm: '12px',
             },
             fontWeight: 700,
-            color: '#344054',
+            color: 'text.primary',
             mb: 1.5,
           }}
         >
@@ -595,7 +596,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
               sx={{
                 mt: 0.5,
                 fontSize: { xs: '9px', sm: '10px' },
-                color: '#667085',
+                color: 'text.secondary',
                 lineHeight: 1.25,
               }}
             >
@@ -622,7 +623,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
               sx={{
                 mt: 0.5,
                 fontSize: { xs: '9px', sm: '10px' },
-                color: '#667085',
+                color: 'text.secondary',
                 lineHeight: 1.25,
               }}
             >
@@ -649,7 +650,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
               sx={{
                 mt: 0.5,
                 fontSize: { xs: '9px', sm: '10px' },
-                color: '#667085',
+                color: 'text.secondary',
                 lineHeight: 1.25,
               }}
             >
@@ -676,7 +677,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
               sx={{
                 mt: 0.5,
                 fontSize: { xs: '9px', sm: '10px' },
-                color: '#667085',
+                color: 'text.secondary',
                 lineHeight: 1.25,
               }}
             >
@@ -742,7 +743,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
                   },
                   fontWeight: 800,
                   lineHeight: 1,
-                  color: '#182230',
+                  color: 'text.primary',
                 }}
               >
                 {loading ? '...' : `${termStats.pctCompleted}%`}
@@ -752,7 +753,7 @@ const SchoolCalendar = ({ onViewFullCalendar }) => {
                 sx={{
                   fontSize: '8px',
                   fontWeight: 600,
-                  color: '#667085',
+                  color: 'text.secondary',
                   mt: 0.2,
                 }}
               >

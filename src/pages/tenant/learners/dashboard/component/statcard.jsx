@@ -26,14 +26,15 @@ const formatNaira = (amount) =>
 const leanCardBase = {
   borderRadius: '14px',
   boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
-  border: '1px solid #E8ECF0',
+  border: '1px solid',
+  borderColor: 'divider',
   p: '10px',
   display: 'flex',
   flexDirection: 'row',
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: '16px',
-  bgcolor: '#ffffff',
+  bgcolor: 'background.paper',
 };
 
 const leanCardHover = {
@@ -81,7 +82,7 @@ const StatCardSkeleton = ({ lean = false }) =>
       </Box>
     </Card>
   ) : (
-    <Card elevation={0} sx={{ ...walletCardBase, bgcolor: '#fff' }}>
+    <Card elevation={0} sx={{ ...walletCardBase, bgcolor: 'background.paper' }}>
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
         <Skeleton variant="rectangular" width={56} height={56} sx={{ borderRadius: '12px' }} />
       </Stack>
@@ -104,7 +105,7 @@ const TrendRow = ({ growth, label }) => {
       >
         {up ? '↑' : '↓'} {Math.abs(Number(growth || 0))}%
       </Typography>
-      <Typography sx={{ fontSize: '0.8rem', color: '#64748B', fontWeight: 400 }}>
+      <Typography sx={{ fontSize: '0.8rem', color: 'text.secondary', fontWeight: 400 }}>
         vs {label}
       </Typography>
     </Stack>
@@ -157,13 +158,13 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
           </Box>
 
           <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
-            <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: '#1E293B' }}>
+            <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
               Average Score
             </Typography>
-            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: '#0F172A', lineHeight: 1.2 }}>
+            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}>
               {Number(overview.average_score || 0)}%
             </Typography>
-            <Typography sx={{ fontSize: '0.78rem', color: '#64748B' }}>
+            <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>
               This Term
             </Typography>
             <TrendRow growth={overview.average_score_growth} label="last term" />
@@ -183,13 +184,13 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
           </Box>
 
           <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
-            <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: '#1E293B' }}>
+            <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
               Attendance
             </Typography>
-            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: '#0F172A', lineHeight: 1.2 }}>
+            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}>
               {Number(overview.attendance_rate || 0)}%
             </Typography>
-            <Typography sx={{ fontSize: '0.78rem', color: '#64748B' }}>
+            <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>
               This Term
             </Typography>
             <TrendRow growth={overview.attendance_growth} label="last term" />
@@ -209,13 +210,13 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
           </Box>
 
           <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
-            <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: '#1E293B' }}>
+            <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
               Pending Payment
             </Typography>
-            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: '#0F172A', lineHeight: 1.2 }}>
+            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}>
               {formatNaira(overview.outstanding_fees)}
             </Typography>
-            <Typography sx={{ fontSize: '0.78rem', color: '#64748B' }}>
+            <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>
               {Number(overview.invoice_count || 0)}{' '}
               {Number(overview.invoice_count || 0) === 1 ? 'invoice' : 'invoices'}
             </Typography>
@@ -228,12 +229,13 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
         elevation={0}
         sx={{
           ...walletCardBase,
-          bgcolor: '#ffffff',
-          border: '1px solid #cbd5e1',
+          bgcolor: 'background.paper',
+          border: '1px solid',
+          borderColor: 'divider',
         }}
       >
         <Stack direction="row" justifyContent="space-between" alignItems="center">
-          <Typography fontWeight="700" sx={{ fontSize: '0.82rem', color: '#111827' }}>
+          <Typography fontWeight="700" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
             My Wallet Account
           </Typography>
 
@@ -254,7 +256,7 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                 {wallet.verified ? 'Verified' : 'Pending'}
               </Typography>
             </Box>
-            <IconButton size="small" sx={{ p: 0, color: '#9CA3AF' }}>
+            <IconButton size="small" sx={{ p: 0, color: 'text.secondary' }}>
               <MoreVert sx={{ fontSize: 16 }} />
             </IconButton>
           </Stack>
@@ -284,10 +286,10 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                 </Box>
 
                 <Box>
-                  <Typography fontWeight="700" sx={{ fontSize: '0.74rem', color: '#111827', lineHeight: 1.1 }}>
+                  <Typography fontWeight="700" sx={{ fontSize: '0.74rem', color: 'text.primary', lineHeight: 1.1 }}>
                     Wallet Account
                   </Typography>
-                  <Typography sx={{ fontSize: '0.62rem', color: '#9CA3AF', mt: 0.1 }}>
+                  <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', mt: 0.1 }}>
                     Account Number
                   </Typography>
                 </Box>
@@ -299,7 +301,7 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                     fontWeight="800"
                     sx={{
                       fontSize: '1.1rem',
-                      color: '#111827',
+                      color: 'text.primary',
                       letterSpacing: '0.5px',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -310,7 +312,7 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                     {wallet.bank_name && ` (${wallet.bank_name})`}
                   </Typography>
                   {wallet.account_name && (
-                    <Typography sx={{ fontSize: '0.6rem', color: '#9CA3AF', mt: 0.1 }}>
+                    <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary', mt: 0.1 }}>
                       {wallet.account_name}
                     </Typography>
                   )}

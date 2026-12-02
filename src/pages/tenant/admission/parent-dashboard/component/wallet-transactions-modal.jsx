@@ -20,6 +20,7 @@ import {
   Alert,
   TablePagination,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import dayjs from 'dayjs';
 import { getParentWalletTransactions } from '@/api/tenant/admission/admissionApi';
@@ -33,6 +34,8 @@ const naira = (n) => `₦${(Number(n) || 0).toLocaleString()}`;
  * a modal fed by the parent-scoped endpoint instead of the bursar one.
  */
 const WalletTransactionsModal = ({ open, onClose }) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [wallet, setWallet] = useState(null);
@@ -112,7 +115,7 @@ const WalletTransactionsModal = ({ open, onClose }) => {
 
             <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
               <Table size="small">
-                <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+                <TableHead sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC' }}>
                   <TableRow>
                     <TableCell sx={{ fontWeight: 700, fontSize: '0.72rem' }}>Date</TableCell>
                     <TableCell sx={{ fontWeight: 700, fontSize: '0.72rem' }}>Description</TableCell>

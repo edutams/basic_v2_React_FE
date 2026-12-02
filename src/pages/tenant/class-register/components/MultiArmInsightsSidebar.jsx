@@ -25,7 +25,7 @@ const ListSkeleton = ({ rows = 3 }) => (
 const SidebarCard = ({ icon, iconColor, title, badge, children }) => (
   <Paper
     elevation={0}
-    sx={{ p: 1.25, borderRadius: '12px', border: '1px solid #E5E7EB', bgcolor: '#fff' }}
+    sx={{ p: 1.25, borderRadius: '12px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}
   >
     <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 1 }}>
       <Box sx={{ color: iconColor, display: 'flex' }}>{icon}</Box>
@@ -47,9 +47,10 @@ const ActionButton = ({ icon, label, onClick }) => (
       flex: 1,
       py: 0.75,
       borderRadius: 1.5,
-      border: '1px solid #D1D5DB',
+      border: '1px solid',
+      borderColor: 'divider',
       cursor: 'pointer',
-      '&:hover': { bgcolor: '#F9FAFB', borderColor: '#9CA3AF' },
+      '&:hover': { bgcolor: 'action.hover', borderColor: 'text.disabled' },
     }}
   >
     <Box sx={{ color: 'primary.main', display: 'flex' }}>{icon}</Box>
@@ -71,7 +72,7 @@ const QuickActionItem = ({ icon, label, sub, onClick }) => (
     alignItems="center"
     spacing={1}
     onClick={onClick}
-    sx={{ py: 0.6, px: 0.5, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: '#F9FAFB' } }}
+    sx={{ py: 0.6, px: 0.5, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
   >
     <Box sx={{ color: 'primary.main', display: 'flex' }}>{icon}</Box>
     <Box sx={{ flex: 1, minWidth: 0 }}>

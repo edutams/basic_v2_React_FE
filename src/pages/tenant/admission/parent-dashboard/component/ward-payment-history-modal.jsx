@@ -20,6 +20,7 @@ import {
   Alert,
   TablePagination,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import ReceiptOutlinedIcon from '@mui/icons-material/ReceiptOutlined';
 import dayjs from 'dayjs';
@@ -34,6 +35,8 @@ const naira = (n) => `₦${(Number(n) || 0).toLocaleString()}`;
  * BursaryController::printReceipt()).
  */
 const WardPaymentHistoryModal = ({ open, onClose, ward }) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [payments, setPayments] = useState([]);
@@ -103,7 +106,7 @@ const WardPaymentHistoryModal = ({ open, onClose, ward }) => {
           <>
             <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
               <Table size="small">
-                <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+                <TableHead sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC' }}>
                   <TableRow>
                     <TableCell sx={{ fontWeight: 700, fontSize: '0.72rem' }}>Date</TableCell>
                     <TableCell sx={{ fontWeight: 700, fontSize: '0.72rem' }}>Description</TableCell>

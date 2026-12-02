@@ -172,9 +172,10 @@ const StatCardBreakdownModal = ({ open, stat, onClose }) => {
             sx={{
               p: 4,
               borderRadius: 2,
-              border: '1px dashed rgba(69, 67, 67, 0.3)',
+              border: '1px dashed',
+              borderColor: 'divider',
               textAlign: 'center',
-              bgcolor: '#fafafa',
+              bgcolor: 'background.paper',
             }}
           >
             <Typography sx={{ fontSize: 32, fontWeight: 800, color: stat.color }}>

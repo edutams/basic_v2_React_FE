@@ -54,7 +54,7 @@ const SCHEME = {
 };
 
 const getHeatCellStyle = (score) => {
-  if (score === null || score === undefined) return { bg: '#f1f5f9', color: '#94a3b8' };
+  if (score === null || score === undefined) return { bg: '#f1f5f9', color: 'text.disabled' };
   if (score >= 80) return { bg: '#bbf7d0', color: '#166534' };
   if (score >= 75) return { bg: '#d9f99d', color: '#3f6212' };
   if (score >= 70) return { bg: '#fef08a', color: '#854d0e' };
@@ -64,8 +64,9 @@ const getHeatCellStyle = (score) => {
 
 const cardSx = {
   borderRadius: '14px',
-  border: '1px solid #e2e8f0',
-  bgcolor: '#ffffff',
+  border: '1px solid',
+  borderColor: 'divider',
+  bgcolor: 'background.paper',
   boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
   p: 1.75,
   height: '100%',
@@ -74,7 +75,7 @@ const cardSx = {
   flexDirection: 'column',
 };
 
-const panelTitleSx = { fontWeight: 800, fontSize: 13, color: '#0f172a' };
+const panelTitleSx = { fontWeight: 800, fontSize: 13, color: 'text.primary' };
 
 const MiniSelect = ({ value, onChange, options }) => (
   <TextField
@@ -85,7 +86,7 @@ const MiniSelect = ({ value, onChange, options }) => (
     sx={{
       minWidth: 92,
       '& .MuiInputBase-input': { fontSize: 10, fontWeight: 700, py: 0.5 },
-      '& .MuiOutlinedInput-notchedOutline': { borderColor: '#e2e8f0' },
+      '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
     }}
   >
     {options.map((o) => (
@@ -108,8 +109,8 @@ const TabChip = ({ label, active, color = '#2563eb', onClick, count }) => (
       fontWeight: 700,
       cursor: 'pointer',
       whiteSpace: 'nowrap',
-      bgcolor: active ? color : '#f1f5f9',
-      color: active ? '#fff' : '#475569',
+      bgcolor: active ? color : 'action.selected',
+      color: active ? '#fff' : 'text.secondary',
       transition: 'all 120ms ease',
     }}
   >
@@ -282,7 +283,7 @@ const PositionBadge = ({ rank }) => {
   const medalColors = { 1: '#f59e0b', 2: '#94a3b8', 3: '#b45309' };
   if (rank > 3) {
     return (
-      <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: '#64748b' }}>{rank}</Typography>
+      <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: 'text.secondary' }}>{rank}</Typography>
     );
   }
   return <EmojiEventsIcon sx={{ fontSize: 18, color: medalColors[rank] }} />;
@@ -317,7 +318,7 @@ const GenderDonut = ({ data, label, color, metric }) => {
                   value: {
                     fontSize: '15px',
                     fontWeight: 800,
-                    color: '#0f172a',
+                    color: 'text.primary',
                     offsetY: 5,
                     formatter: (v) => `${v}%`,
                   },
@@ -327,22 +328,22 @@ const GenderDonut = ({ data, label, color, metric }) => {
           }}
         />
       </Box>
-      <Typography sx={{ fontSize: 11.5, fontWeight: 800, color: '#0f172a', mt: 0.25 }}>
+      <Typography sx={{ fontSize: 11.5, fontWeight: 800, color: 'text.primary', mt: 0.25 }}>
         {label}
       </Typography>
-      <Typography sx={{ fontSize: 10, color: '#94a3b8', mb: 0.75 }}>
+      <Typography sx={{ fontSize: 10, color: 'text.disabled', mb: 0.75 }}>
         {data.students} students
       </Typography>
       <Stack spacing={0.3}>
         <Stack direction="row" justifyContent="space-between">
-          <Typography sx={{ fontSize: 9.5, color: '#64748b' }}>Average Score</Typography>
-          <Typography sx={{ fontSize: 9.5, fontWeight: 700, color: '#0f172a' }}>
+          <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>Average Score</Typography>
+          <Typography sx={{ fontSize: 9.5, fontWeight: 700, color: 'text.primary' }}>
             {data.average_score ?? '—'}%
           </Typography>
         </Stack>
         <Stack direction="row" justifyContent="space-between">
-          <Typography sx={{ fontSize: 9.5, color: '#64748b' }}>Distinction Rate</Typography>
-          <Typography sx={{ fontSize: 9.5, fontWeight: 700, color: '#0f172a' }}>
+          <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>Distinction Rate</Typography>
+          <Typography sx={{ fontSize: 9.5, fontWeight: 700, color: 'text.primary' }}>
             {data.distinction_rate ?? '—'}%
           </Typography>
         </Stack>
@@ -627,7 +628,7 @@ const ResultOverviewTab = () => {
       {/* Header — filters + compare-with + a one-line summary of what's shown */}
       <Paper
         elevation={0}
-        sx={{ bgcolor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '14px', p: 2, mb: 2 }}
+        sx={{ bgcolor: 'info.light', border: '1px solid', borderColor: 'info.main', borderRadius: '14px', p: 2, mb: 2 }}
       >
         <Box
           sx={{
@@ -646,7 +647,7 @@ const ResultOverviewTab = () => {
                 label="Academic Session"
                 value={sessionId}
                 onChange={(e) => handleSessionChange(e.target.value)}
-                sx={{ minWidth: 160, bgcolor: '#fff', borderRadius: 1 }}
+                sx={{ minWidth: 160, bgcolor: 'background.paper', borderRadius: 1 }}
               >
                 {sessions.map((s) => (
                   <MenuItem key={s.id} value={s.id}>
@@ -660,7 +661,7 @@ const ResultOverviewTab = () => {
                 label="Term"
                 value={sessionTermId}
                 onChange={(e) => setSessionTermId(e.target.value)}
-                sx={{ minWidth: 150, bgcolor: '#fff', borderRadius: 1 }}
+                sx={{ minWidth: 150, bgcolor: 'background.paper', borderRadius: 1 }}
               >
                 {sessionTerms.map((t) => (
                   <MenuItem key={t.id} value={t.id}>
@@ -674,7 +675,7 @@ const ResultOverviewTab = () => {
                 label="Class"
                 value={classId}
                 onChange={(e) => setClassId(e.target.value)}
-                sx={{ minWidth: 180, bgcolor: '#fff', borderRadius: 1 }}
+                sx={{ minWidth: 180, bgcolor: 'background.paper', borderRadius: 1 }}
               >
                 <MenuItem value="">All Classes</MenuItem>
                 {classOptions.map((c) => (
@@ -700,11 +701,11 @@ const ResultOverviewTab = () => {
               placeholder="Search for a student or class..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              sx={{ bgcolor: '#fff', borderRadius: 1, minWidth: { xs: '100%', sm: 320 } }}
+              sx={{ bgcolor: 'background.paper', borderRadius: 1, minWidth: { xs: '100%', sm: 320 } }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 18, color: '#94a3b8' }} />
+                    <SearchIcon sx={{ fontSize: 18, color: 'text.disabled' }} />
                   </InputAdornment>
                 ),
               }}
@@ -718,12 +719,12 @@ const ResultOverviewTab = () => {
               label="Compare with"
               value={compareWith}
               onChange={(e) => setCompareWith(e.target.value)}
-              sx={{ minWidth: 170, bgcolor: '#fff', borderRadius: 1 }}
+              sx={{ minWidth: 170, bgcolor: 'background.paper', borderRadius: 1 }}
             >
               <MenuItem value="previous_term">Previous Term</MenuItem>
               <MenuItem value="same_term_last_session">Same Term Last Session</MenuItem>
             </TextField>
-            <Typography sx={{ fontSize: 10.5, color: '#475569', mt: 0.75 }}>
+            <Typography sx={{ fontSize: 10.5, color: 'text.secondary', mt: 0.75 }}>
               Showing results for {currentSessionName} – {currentTermName}
               {currentClassName ? ` – ${currentClassName}` : ''}
               <br />
@@ -739,12 +740,13 @@ const ResultOverviewTab = () => {
           sx={{
             p: 2,
             mb: 2,
-            bgcolor: '#fee2e2',
-            border: '1px solid #fecaca',
+            bgcolor: 'error.light',
+            border: '1px solid',
+            borderColor: 'error.main',
             borderRadius: '10px',
           }}
         >
-          <Typography sx={{ fontSize: 12.5, color: '#991b1b', fontWeight: 600 }}>
+          <Typography sx={{ fontSize: 12.5, color: 'error.main', fontWeight: 600 }}>
             {error}
           </Typography>
         </Paper>
@@ -790,7 +792,7 @@ const ResultOverviewTab = () => {
                 <Typography sx={panelTitleSx}>
                   Performance Trend (Last {trend.length} Terms)
                 </Typography>
-                <Typography sx={{ fontSize: 10, color: '#64748b' }}>
+                <Typography sx={{ fontSize: 10, color: 'text.secondary' }}>
                   Click a metric to show/hide its line
                 </Typography>
               </Box>
@@ -864,7 +866,7 @@ const ResultOverviewTab = () => {
                 options={['Average Score', 'Pass Rate']}
               />
             </Stack>
-            <Typography sx={{ fontSize: 9.5, color: '#94a3b8', mb: 0.5 }}>
+            <Typography sx={{ fontSize: 9.5, color: 'text.disabled', mb: 0.5 }}>
               Click any cell to see the students behind that number, by arm.
             </Typography>
             {loading ? (
@@ -902,7 +904,7 @@ const ResultOverviewTab = () => {
                         sx={{
                           fontSize: 11.5,
                           fontWeight: 700,
-                          color: '#94a3b8',
+                          color: 'text.disabled',
                           textAlign: 'left !important',
                         }}
                       >
@@ -914,7 +916,7 @@ const ResultOverviewTab = () => {
                           sx={{
                             fontSize: 10.5,
                             fontWeight: 800,
-                            color: '#334155',
+                            color: 'text.primary',
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -925,8 +927,8 @@ const ResultOverviewTab = () => {
                         sx={{
                           fontSize: 11.5,
                           fontWeight: 800,
-                          color: '#3730a3',
-                          bgcolor: '#e0e7ff',
+                          color: 'primary.dark',
+                          bgcolor: 'primary.light',
                         }}
                       >
                         Overall
@@ -942,7 +944,7 @@ const ResultOverviewTab = () => {
                             sx={{
                               fontSize: 14,
                               fontWeight: 700,
-                              color: '#1e293b',
+                              color: 'text.primary',
                               textAlign: 'left !important',
                             }}
                           >
@@ -974,8 +976,8 @@ const ResultOverviewTab = () => {
                             sx={{
                               fontSize: 14,
                               fontWeight: 800,
-                              bgcolor: '#e0e7ff',
-                              color: '#3730a3',
+                              bgcolor: 'primary.light',
+                              color: 'primary.dark',
                               cursor: 'pointer',
                               '&:hover': { opacity: 0.8 },
                             }}
@@ -989,7 +991,7 @@ const ResultOverviewTab = () => {
                       <TableRow>
                         <TableCell
                           colSpan={(heatmap?.subjects?.length ?? 0) + 2}
-                          sx={{ textAlign: 'center', color: '#94a3b8' }}
+                          sx={{ textAlign: 'center', color: 'text.disabled' }}
                         >
                           No scored results yet for this selection.
                         </TableCell>
@@ -1089,7 +1091,7 @@ const ResultOverviewTab = () => {
                           sx={{
                             fontSize: 13,
                             fontWeight: 600,
-                            color: '#334155',
+                            color: 'text.primary',
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -1100,7 +1102,7 @@ const ResultOverviewTab = () => {
                         sx={{
                           fontSize: 13,
                           fontWeight: 700,
-                          color: '#0f172a',
+                          color: 'text.primary',
                           flexShrink: 0,
                           ml: 0.5,
                         }}
@@ -1110,7 +1112,7 @@ const ResultOverviewTab = () => {
                     </Stack>
                   ))}
                   {distribution.length === 0 && (
-                    <Typography sx={{ fontSize: 12, color: '#94a3b8' }}>
+                    <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>
                       No grade bands configured.
                     </Typography>
                   )}
@@ -1201,14 +1203,14 @@ const ResultOverviewTab = () => {
                       >
                         <Icon sx={{ fontSize: 14 }} />
                       </Box>
-                      <Typography sx={{ fontSize: 10.5, color: '#334155', lineHeight: 1.4 }}>
+                      <Typography sx={{ fontSize: 10.5, color: 'text.primary', lineHeight: 1.4 }}>
                         {insight.text}
                       </Typography>
                     </Stack>
                   );
                 })}
                 {insights.length === 0 && (
-                  <Typography sx={{ fontSize: 10.5, color: '#94a3b8' }}>
+                  <Typography sx={{ fontSize: 10.5, color: 'text.disabled' }}>
                     Nothing notable yet — check back once more results are scored.
                   </Typography>
                 )}
@@ -1237,22 +1239,22 @@ const ResultOverviewTab = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8', width: 20 }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled', width: 20 }}>
                     #
                   </TableCell>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Student
                   </TableCell>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Class
                   </TableCell>
-                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Total
                   </TableCell>
-                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Average
                   </TableCell>
-                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Rank
                   </TableCell>
                 </TableRow>
@@ -1270,7 +1272,7 @@ const ResultOverviewTab = () => {
                   <>
                     {topStudents.map((s) => (
                       <TableRow key={s.student_registration_id}>
-                        <TableCell sx={{ fontSize: 10.5, fontWeight: 700, color: '#64748b' }}>
+                        <TableCell sx={{ fontSize: 10.5, fontWeight: 700, color: 'text.secondary' }}>
                           {s.rank}
                         </TableCell>
                         <TableCell>
@@ -1306,7 +1308,7 @@ const ResultOverviewTab = () => {
                       <TableRow>
                         <TableCell
                           colSpan={6}
-                          sx={{ textAlign: 'center', color: '#94a3b8', fontSize: 11 }}
+                          sx={{ textAlign: 'center', color: 'text.disabled', fontSize: 11 }}
                         >
                           No fully-scored students yet.
                         </TableCell>
@@ -1330,19 +1332,19 @@ const ResultOverviewTab = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8', width: 20 }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled', width: 20 }}>
                     #
                   </TableCell>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Subject
                   </TableCell>
-                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Average
                   </TableCell>
-                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Pass Rate
                   </TableCell>
-                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Distinction
                   </TableCell>
                 </TableRow>
@@ -1360,7 +1362,7 @@ const ResultOverviewTab = () => {
                   <>
                     {topSubjects.map((s) => (
                       <TableRow key={s.subject_name}>
-                        <TableCell sx={{ fontSize: 10.5, fontWeight: 700, color: '#64748b' }}>
+                        <TableCell sx={{ fontSize: 10.5, fontWeight: 700, color: 'text.secondary' }}>
                           {s.rank}
                         </TableCell>
                         <TableCell sx={{ fontSize: 10.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
@@ -1387,7 +1389,7 @@ const ResultOverviewTab = () => {
                       <TableRow>
                         <TableCell
                           colSpan={5}
-                          sx={{ textAlign: 'center', color: '#94a3b8', fontSize: 11 }}
+                          sx={{ textAlign: 'center', color: 'text.disabled', fontSize: 11 }}
                         >
                           No scored subjects yet.
                         </TableCell>
@@ -1433,19 +1435,19 @@ const ResultOverviewTab = () => {
             >
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8', width: 20 }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled', width: 20 }}>
                     #
                   </TableCell>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Student
                   </TableCell>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Class
                   </TableCell>
-                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Subjects Failed
                   </TableCell>
-                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>
+                  <TableCell align="center" sx={{ fontSize: 9, fontWeight: 700, color: 'text.disabled' }}>
                     Average
                   </TableCell>
                 </TableRow>
@@ -1463,7 +1465,7 @@ const ResultOverviewTab = () => {
                   <>
                     {attentionStudents.map((s) => (
                       <TableRow key={s.student_registration_id}>
-                        <TableCell sx={{ fontSize: 10.5, fontWeight: 700, color: '#64748b' }}>
+                        <TableCell sx={{ fontSize: 10.5, fontWeight: 700, color: 'text.secondary' }}>
                           {s.rank}
                         </TableCell>
                         <TableCell>
@@ -1506,7 +1508,7 @@ const ResultOverviewTab = () => {
                       <TableRow>
                         <TableCell
                           colSpan={5}
-                          sx={{ textAlign: 'center', color: '#94a3b8', fontSize: 11 }}
+                          sx={{ textAlign: 'center', color: 'text.disabled', fontSize: 11 }}
                         >
                           No students in this category.
                         </TableCell>
@@ -1554,7 +1556,7 @@ const ResultOverviewTab = () => {
                     <Typography sx={{ fontWeight: 700, fontSize: 13 }}>
                       Arm {arm.arm_name}
                     </Typography>
-                    <Typography sx={{ fontSize: 11, color: '#64748b' }}>
+                    <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
                       {arm.student_count} student{arm.student_count === 1 ? '' : 's'} · avg{' '}
                       {arm.average_score}%
                     </Typography>
@@ -1595,7 +1597,7 @@ const ResultOverviewTab = () => {
               ))}
             </Stack>
           ) : (
-            <Typography sx={{ color: '#94a3b8', textAlign: 'center', py: 3 }}>
+            <Typography sx={{ color: 'text.disabled', textAlign: 'center', py: 3 }}>
               No students found.
             </Typography>
           )}

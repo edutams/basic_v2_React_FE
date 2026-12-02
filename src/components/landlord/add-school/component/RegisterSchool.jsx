@@ -18,7 +18,7 @@ import {
   FormControlLabel,
   Radio,
 } from '@mui/material';
-// import ColorSchemeSelector from './ColorSchemeSelector';
+import SchoolColorSchemeForm from '@/components/shared/SchoolColorSchemeForm';
 import PropTypes from 'prop-types';
 import {
   createSchool,
@@ -75,9 +75,9 @@ const emptyForm = () => ({
   school_type: '',
   school_divisions: [],
   session_id: '',
-  headcolor: 'bg-night-sky text-lighter',
-  sidecolor: 'bg-dark text-lighter',
-  bodycolor: 'null',
+  headcolor: null,
+  sidecolor: null,
+  bodycolor: null,
   owner: emptyPerson(),
   spa: emptyPerson(),
   head: emptyPerson(),
@@ -116,9 +116,9 @@ const fromSelected = (s) => {
         ? Object.values(s.school_divisions)
         : [],
     session_id: s.session_id || '',
-    headcolor: s.color?.headcolor || 'bg-night-sky text-lighter',
-    sidecolor: s.color?.sidecolor || 'bg-dark text-lighter',
-    bodycolor: s.color?.bodycolor || 'null',
+    headcolor: s.color?.headcolor || null,
+    sidecolor: s.color?.sidecolor || null,
+    bodycolor: s.color?.bodycolor || null,
     owner: {
       first_name: owner.school_owner_first_name || '',
       last_name: owner.school_owner_last_name || '',
@@ -277,8 +277,10 @@ const RegisterSchoolForm = ({
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: '' }));
   };
 
-  const handleColorChange = (colorType, value) => {
-    setFormData((prev) => ({ ...prev, [colorType]: value }));
+  const COLOR_FIELD_BY_REGION = { header: 'headcolor', sidebar: 'sidecolor', body: 'bodycolor' };
+
+  const handleColorChange = (region, hex) => {
+    setFormData((prev) => ({ ...prev, [COLOR_FIELD_BY_REGION[region]]: hex }));
   };
 
   const copyPerson = (src) => ({ ...formData[src] });
@@ -413,20 +415,20 @@ const RegisterSchoolForm = ({
         session_id: formData.session_id,
         administrator_info,
         organization_id: organizationId,
+        // Left as null means "inherit the agent's color" — see
+        // ProspectiveTenantService's own comment on why this is never
+        // pre-filled with a snapshotted copy of the agent's color here.
+        headcolor: formData.headcolor,
+        sidecolor: formData.sidecolor,
+        bodycolor: formData.bodycolor,
       };
 
       let res;
       if (actionType === 'update') {
-        const payload = {
-          ...base,
-          headcolor: formData.headcolor,
-          sidecolor: formData.sidecolor,
-          bodycolor: formData.bodycolor,
-        };
         if (useProspective) {
-          res = await updateProspectiveTenant(selectedSchool.id, payload);
+          res = await updateProspectiveTenant(selectedSchool.id, base);
         } else {
-          res = await updateSchool(selectedSchool.id, payload);
+          res = await updateSchool(selectedSchool.id, base);
         }
       } else if (useProspective) {
         res = await createProspectiveTenant(base);
@@ -705,12 +707,25 @@ const RegisterSchoolForm = ({
           </Box>
         </Grid>
 
-        {/* Color Scheme (update only) */}
-        {/* {actionType === 'update' && (
-          <Grid item xs={12}>
-            <ColorSchemeSelector formData={formData} onColorChange={handleColorChange} />
-          </Grid>
-        )} */}
+        {/* Color Scheme */}
+        <Grid item size={{ xs: 12 }}>
+          <Box sx={{ p: 2, bgcolor: '#FAFAFA', borderRadius: 1, border: '1px solid #E0E0E0' }}>
+            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.5 }}>
+              Color Scheme (optional)
+            </Typography>
+            <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 2 }}>
+              Leave any region on "Default" to use your own organization color instead.
+            </Typography>
+            <SchoolColorSchemeForm
+              value={{
+                header: formData.headcolor,
+                sidebar: formData.sidecolor,
+                body: formData.bodycolor,
+              }}
+              onChange={handleColorChange}
+            />
+          </Box>
+        </Grid>
       </Grid>
 
       <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end', gap: 2 }}>

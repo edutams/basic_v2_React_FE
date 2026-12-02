@@ -141,7 +141,7 @@ const AdmissionApply = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            bgcolor: '#f5f6fa',
+            bgcolor: 'background.default',
             py: 6,
             px: { xs: 2, sm: 4 },
           }}
@@ -150,7 +150,7 @@ const AdmissionApply = () => {
             sx={{
               width: '100%',
               maxWidth: 800,
-              bgcolor: '#fff',
+              bgcolor: 'background.paper',
               borderRadius: 3,
               p: { xs: 3, sm: 4 },
               boxShadow: '0 4px 24px rgba(0,0,0,0.08)',

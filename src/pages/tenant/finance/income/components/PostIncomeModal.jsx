@@ -78,7 +78,7 @@ const SectionHeader = ({ icon: Icon, title, theme }) => (
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      bgcolor: '#DBEAFE',
+      bgcolor: theme.palette.mode === 'dark' ? 'rgba(59,130,246,0.16)' : '#DBEAFE',
       px: 2,
       py: 1.1,
     }}
@@ -114,7 +114,15 @@ const PaymentChip = ({ icon: Icon, label, value, color, bg }) => (
 );
 
 const PaymentProgressChip = ({ pct, theme }) => (
-  <Box sx={{ borderRadius: '10px', bgcolor: '#F1F5F9', p: 1.25, flex: 1, minWidth: 0 }}>
+  <Box
+    sx={{
+      borderRadius: '10px',
+      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#F1F5F9',
+      p: 1.25,
+      flex: 1,
+      minWidth: 0,
+    }}
+  >
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
       <IconTrendingUp size={14} color={theme.palette.text.secondary} />
       <Typography sx={{ fontSize: 11, color: 'text.secondary', fontWeight: 600 }}>
@@ -366,7 +374,7 @@ const PostIncomeModal = ({ open, onClose, entry, onSaved, canApprove, onApprove,
       >
         <DialogContent
           sx={{
-            bgcolor: '#F8FAFC',
+            bgcolor: 'background.default',
             p: { xs: 2, md: 2.5 },
             overflowY: 'auto',
             flex: 1,
@@ -386,7 +394,7 @@ const PostIncomeModal = ({ open, onClose, entry, onSaved, canApprove, onApprove,
                   border: `1px solid ${theme.palette.divider}`,
                   borderRadius: '10px',
                   overflow: 'hidden',
-                  bgcolor: '#fff',
+                  bgcolor: 'background.paper',
                 }}
               >
                 <SectionHeader icon={IconFileText} title="Income Details" theme={theme} />
@@ -558,7 +566,7 @@ const PostIncomeModal = ({ open, onClose, entry, onSaved, canApprove, onApprove,
                   border: `1px solid ${theme.palette.divider}`,
                   borderRadius: '10px',
                   overflow: 'hidden',
-                  bgcolor: '#fff',
+                  bgcolor: 'background.paper',
                 }}
               >
                 <SectionHeader
@@ -575,7 +583,7 @@ const PostIncomeModal = ({ open, onClose, entry, onSaved, canApprove, onApprove,
                           label="Actual Amount (Commitment)"
                           value={formatNaira(actualAmount)}
                           color={theme.palette.text.primary}
-                          bg="#F1F5F9"
+                          bg={theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#F1F5F9'}
                         />
                         <PaymentChip
                           icon={IconWallet}

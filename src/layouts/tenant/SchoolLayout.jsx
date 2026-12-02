@@ -31,7 +31,14 @@ const PageWrapper = styled('div')(({ theme }) => ({
   flexGrow: 1,
   flexDirection: 'column',
   zIndex: 1,
-  // backgroundColor: 'transparent',//
+  // Deliberately NOT painted with the school's custom "body" color: unlike
+  // the header/sidebar (a small, fully-audited set of elements), actual
+  // page content varies across every module in this app, and plenty of
+  // it isn't wrapped in its own opaque Paper/Card surface — it sits
+  // directly on this backdrop. Recoloring it bled straight through to
+  // text that was never designed to sit on an arbitrary background (see
+  // the Admission Dashboard). The "body" color is still stored and
+  // returned by the backend/picker for when this can be done safely.
   backgroundColor: theme.palette.mode === 'dark' ? theme.palette.background.default : '#e4e4e4a9',
   overflowX: 'auto',
 }));

@@ -30,6 +30,8 @@ const DOC_DEFS = [
 const COLOR = { done: '#16a34a', doneBg: '#dcfce7', error: '#dc2626', errorBg: '#fee2e2' };
 
 const PreviewDialog = ({ file, onClose }) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
   const [objectUrl, setObjectUrl] = useState(null);
 
   useEffect(() => {
@@ -75,7 +77,7 @@ const PreviewDialog = ({ file, onClose }) => {
           <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <DialogContent sx={{ p: 2, textAlign: 'center', bgcolor: '#f5f5f5' }}>
+      <DialogContent sx={{ p: 2, textAlign: 'center', bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#f5f5f5' }}>
         {objectUrl && isImage ? (
           <Box
             component="img"

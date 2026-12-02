@@ -81,7 +81,7 @@ const getPanelSx = (isDark, theme) => ({
   transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
   '&:hover': {
     transform: 'translateY(-2px)',
-    borderColor: '#94a3b8',
+    borderColor: 'text.disabled',
     boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
   },
 });
@@ -101,10 +101,10 @@ const TermSelect = ({ value, onChange, sessionTerms = [], size = 'small' }) => (
       height: 26,
       fontSize: '0.7rem',
       fontWeight: 600,
-      color: '#374151',
-      bgcolor: '#F9FAFB',
+      color: 'text.primary',
+      bgcolor: 'action.hover',
       borderRadius: '6px',
-      '& .MuiOutlinedInput-notchedOutline': { borderColor: '#E5E7EB' },
+      '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
     }}
   >
     {sessionTerms.length === 0 && (
@@ -134,7 +134,7 @@ function TeachingEngagementChart() {
     <Box sx={getPanelSx(isDark, theme)}>
       <Box>
         <Typography
-          sx={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3, color: '#1e293b', mb: 1.5 }}
+          sx={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3, color: 'text.primary', mb: 1.5 }}
         >
           Teaching Engagement{' '}
           <Typography component="span" sx={{ color: '#7c3aed', fontWeight: 700, fontSize: 17 }}>
@@ -153,7 +153,7 @@ function TeachingEngagementChart() {
           {metricLegend.map((item) => (
             <Stack key={item.label} direction="row" spacing={0.75} alignItems="center">
               <Box sx={{ width: 10, height: 10, borderRadius: '2px', bgcolor: item.color }} />
-              <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: '#475569' }}>
+              <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: 'text.secondary' }}>
                 {item.label}
               </Typography>
             </Stack>
@@ -181,7 +181,7 @@ function TeachingEngagementChart() {
                     position: 'absolute',
                     left: -28,
                     fontSize: 10,
-                    color: '#64748b',
+                    color: 'text.secondary',
                     fontWeight: 500,
                   }}
                 >
@@ -248,7 +248,7 @@ function TeachingEngagementChart() {
                             sx={{
                               fontSize: 9,
                               fontWeight: 700,
-                              color: '#334155',
+                              color: 'text.primary',
                               mb: 0.25,
                               lineHeight: 1,
                             }}
@@ -280,12 +280,12 @@ function TeachingEngagementChart() {
                     }}
                   >
                     <Typography
-                      sx={{ fontSize: 11, fontWeight: 700, color: '#1e293b', lineHeight: 1.2 }}
+                      sx={{ fontSize: 11, fontWeight: 700, color: 'text.primary', lineHeight: 1.2 }}
                     >
                       {cls.classLabel}
                     </Typography>
                     <Typography
-                      sx={{ fontSize: 9.5, color: '#64748b', fontWeight: 500, lineHeight: 1.2 }}
+                      sx={{ fontSize: 9.5, color: 'text.secondary', fontWeight: 500, lineHeight: 1.2 }}
                     >
                       {cls.subjectLabel}
                     </Typography>
@@ -451,7 +451,7 @@ function DaysInTermChart() {
     <Box sx={getPanelSx(isDark, theme)}>
       <Box>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3, color: '#1e293b' }}>
+          <Typography sx={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3, color: 'text.primary' }}>
             Days in the Term
           </Typography>
 
@@ -491,7 +491,7 @@ function DaysInTermChart() {
                 <Typography
                   sx={{
                     fontSize: 10.5,
-                    color: '#475569',
+                    color: 'text.secondary',
                     textAlign: 'center',
                     lineHeight: 1.2,
                     fontWeight: 600,
@@ -501,7 +501,7 @@ function DaysInTermChart() {
                 </Typography>
               </Stack>
 
-              <Divider orientation="vertical" flexItem sx={{ borderColor: '#e2e8f0', my: 0.5 }} />
+              <Divider orientation="vertical" flexItem sx={{ borderColor: 'divider', my: 0.5 }} />
 
               <Stack alignItems="center" spacing={0.5} sx={{ flex: 1 }}>
                 <Typography sx={{ fontSize: 20, fontWeight: 800, color: '#059669', lineHeight: 1 }}>
@@ -510,7 +510,7 @@ function DaysInTermChart() {
                 <Typography
                   sx={{
                     fontSize: 10.5,
-                    color: '#475569',
+                    color: 'text.secondary',
                     textAlign: 'center',
                     lineHeight: 1.2,
                     fontWeight: 600,
@@ -520,7 +520,7 @@ function DaysInTermChart() {
                 </Typography>
               </Stack>
 
-              <Divider orientation="vertical" flexItem sx={{ borderColor: '#e2e8f0', my: 0.5 }} />
+              <Divider orientation="vertical" flexItem sx={{ borderColor: 'divider', my: 0.5 }} />
 
               <Stack alignItems="center" spacing={0.5} sx={{ flex: 1 }}>
                 <Typography sx={{ fontSize: 20, fontWeight: 800, color: '#d97706', lineHeight: 1 }}>
@@ -529,7 +529,7 @@ function DaysInTermChart() {
                 <Typography
                   sx={{
                     fontSize: 10.5,
-                    color: '#475569',
+                    color: 'text.secondary',
                     textAlign: 'center',
                     lineHeight: 1.2,
                     fontWeight: 600,
@@ -539,7 +539,7 @@ function DaysInTermChart() {
                 </Typography>
               </Stack>
 
-              <Divider orientation="vertical" flexItem sx={{ borderColor: '#e2e8f0', my: 0.5 }} />
+              <Divider orientation="vertical" flexItem sx={{ borderColor: 'divider', my: 0.5 }} />
 
               <Stack alignItems="center" spacing={0.5} sx={{ flex: 1 }}>
                 <Typography sx={{ fontSize: 20, fontWeight: 800, color: '#2563eb', lineHeight: 1 }}>
@@ -548,7 +548,7 @@ function DaysInTermChart() {
                 <Typography
                   sx={{
                     fontSize: 10.5,
-                    color: '#475569',
+                    color: 'text.secondary',
                     textAlign: 'center',
                     lineHeight: 1.2,
                     fontWeight: 600,

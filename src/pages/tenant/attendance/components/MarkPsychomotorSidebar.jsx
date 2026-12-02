@@ -1,11 +1,4 @@
-import {
-  Box,
-  Typography,
-  Stack,
-  Button,
-  alpha,
-  useTheme,
-} from '@mui/material';
+import { Box, Typography, Stack, Button, alpha, useTheme } from '@mui/material';
 import {
   AutoAwesome as AiIcon,
   ContentCopy as AutoFillIcon,
@@ -58,11 +51,21 @@ const MiniStatCard = ({ icon, color, count, label, pct }) => (
       <Typography
         variant="caption"
         color="text.secondary"
-        sx={{ display: 'block', lineHeight: 1.15, fontSize: '0.6rem', whiteSpace: 'normal', wordBreak: 'break-word' }}
+        sx={{
+          display: 'block',
+          lineHeight: 1.15,
+          fontSize: '0.6rem',
+          whiteSpace: 'normal',
+          wordBreak: 'break-word',
+        }}
       >
         {label}
       </Typography>
-      <Typography variant="caption" fontWeight={700} sx={{ color, display: 'block', fontSize: '0.64rem' }}>
+      <Typography
+        variant="caption"
+        fontWeight={700}
+        sx={{ color, display: 'block', fontSize: '0.64rem' }}
+      >
         {pct}%
       </Typography>
     </Box>
@@ -71,7 +74,9 @@ const MiniStatCard = ({ icon, color, count, label, pct }) => (
 
 /** Horizontal pill-shaped stacked bar — segments proportional to each category's %. */
 const SegmentedBar = ({ segments }) => (
-  <Box sx={{ display: 'flex', height: 10, borderRadius: 5, overflow: 'hidden', bgcolor: '#E5E7EB' }}>
+  <Box
+    sx={{ display: 'flex', height: 10, borderRadius: 5, overflow: 'hidden', bgcolor: '#E5E7EB' }}
+  >
     {segments
       .filter((s) => s.pct > 0)
       .map((s, i) => (
@@ -137,15 +142,44 @@ const MarkPsychomotorSidebar = ({
     <Stack spacing={1.5}>
       {/* ── Today's Summary ── */}
       <ParentCard elevation={0}>
-        <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ textTransform: 'uppercase', mb: 1, display: 'block' }}>
+        <Typography
+          variant="caption"
+          fontWeight={700}
+          color="text.secondary"
+          sx={{ textTransform: 'uppercase', mb: 1, display: 'block' }}
+        >
           Today's Summary
         </Typography>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1, mb: 1.5 }}>
-          <MiniStatCard icon={<CompletedGlyph />} color="#16A34A" count={completed} label="Completed" pct={completedPct} />
-          <MiniStatCard icon={<PendingGlyph />} color="#DC2626" count={pending} label="Pending" pct={pendingPct} />
-          <MiniStatCard icon={<InProgressGlyph />} color="#F59E0B" count={inProgress} label="In Progress" pct={inProgressPct} />
-          <MiniStatCard icon={<NotStartedGlyph />} color="#9CA3AF" count={notStarted} label="Not Started" pct={notStartedPct} />
+          <MiniStatCard
+            icon={<CompletedGlyph />}
+            color="#16A34A"
+            count={completed}
+            label="Completed"
+            pct={completedPct}
+          />
+          <MiniStatCard
+            icon={<PendingGlyph />}
+            color="#DC2626"
+            count={pending}
+            label="Pending"
+            pct={pendingPct}
+          />
+          <MiniStatCard
+            icon={<InProgressGlyph />}
+            color="#F59E0B"
+            count={inProgress}
+            label="In Progress"
+            pct={inProgressPct}
+          />
+          <MiniStatCard
+            icon={<NotStartedGlyph />}
+            color="#9CA3AF"
+            count={notStarted}
+            label="Not Started"
+            pct={notStartedPct}
+          />
         </Box>
 
         <SegmentedBar
@@ -171,7 +205,12 @@ const MarkPsychomotorSidebar = ({
       <ParentCard elevation={0}>
         <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 1 }}>
           <AiIcon sx={{ fontSize: 16, color: 'secondary.main' }} />
-          <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ textTransform: 'uppercase' }}>
+          <Typography
+            variant="caption"
+            fontWeight={700}
+            color="text.secondary"
+            sx={{ textTransform: 'uppercase' }}
+          >
             AI Smart Insights
           </Typography>
           <Box
@@ -185,14 +224,11 @@ const MarkPsychomotorSidebar = ({
               fontWeight: 700,
             }}
           >
-            BETA
+            {/* BETA */}
           </Box>
         </Stack>
 
-        <Stack
-          spacing={1}
-          sx={{ maxHeight: 132, overflowY: 'auto', pr: 0.5 }}
-        >
+        <Stack spacing={1} sx={{ maxHeight: 132, overflowY: 'auto', pr: 0.5 }}>
           {insights.map((insight, i) => (
             <Box
               key={i}
@@ -234,7 +270,12 @@ const MarkPsychomotorSidebar = ({
 
       {/* ── Quick Actions ── */}
       <ParentCard elevation={0}>
-        <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ textTransform: 'uppercase', mb: 1, display: 'block' }}>
+        <Typography
+          variant="caption"
+          fontWeight={700}
+          color="text.secondary"
+          sx={{ textTransform: 'uppercase', mb: 1, display: 'block' }}
+        >
           Quick Actions
         </Typography>
         <QuickActionButton
@@ -267,7 +308,13 @@ const MarkPsychomotorSidebar = ({
         />
       </ParentCard>
 
-      <Button variant="contained" size="small" fullWidth onClick={onSubmit} disabled={submitting || !canSubmit || !learnersCount}>
+      <Button
+        variant="contained"
+        size="small"
+        fullWidth
+        onClick={onSubmit}
+        disabled={submitting || !canSubmit || !learnersCount}
+      >
         {submitting ? 'Submitting...' : 'Submit Final Assessments'}
       </Button>
     </Stack>

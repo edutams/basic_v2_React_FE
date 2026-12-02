@@ -145,9 +145,9 @@ const RightPanel = () => {
       <Card
         elevation={0}
         sx={{
-          bgcolor: "#fff",
+          bgcolor: "background.paper",
           border: "1px solid",
-          borderColor: "grey.200",
+          borderColor: "divider",
           borderRadius: "10px",
           p: 2,
           width: "100%",
@@ -164,7 +164,7 @@ const RightPanel = () => {
         <Box>
           {/* Header */}
           <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.5}>
-            <Typography sx={{ fontWeight: 700, fontSize: 15, letterSpacing: -0.2, color: "#111827" }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 15, letterSpacing: -0.2, color: "text.primary" }}>
               Activity Log
             </Typography>
             <Button
@@ -218,7 +218,7 @@ const RightPanel = () => {
                           fontSize: 12,
                           fontWeight: 600,
                           lineHeight: 1.3,
-                          color: "#111827",
+                          color: "text.primary",
                           display: "-webkit-box",
                           WebkitLineClamp: 2,
                           WebkitBoxOrient: "vertical",
@@ -227,11 +227,11 @@ const RightPanel = () => {
                       >
                         {activity.title}
                       </Typography>
-                      <Typography sx={{ fontSize: 11.5, color: "#6B7280", lineHeight: 1.3 }}>
+                      <Typography sx={{ fontSize: 11.5, color: "text.secondary", lineHeight: 1.3 }}>
                         {activity.category}
                       </Typography>
                     </Box>
-                    <Typography sx={{ fontSize: 10.5, color: "#9CA3AF", whiteSpace: "nowrap" }}>
+                    <Typography sx={{ fontSize: 10.5, color: "text.secondary", whiteSpace: "nowrap" }}>
                       {activity.time}
                     </Typography>
                   </Stack>

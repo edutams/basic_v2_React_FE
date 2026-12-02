@@ -1719,13 +1719,13 @@ const SchemeOfWork = () => {
               </Box>
               <Table>
                 <TableBody>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     {/* <TableCell component="th" sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}>Week</TableCell> */}
                     {/* <TableCell sx={{ borderBottom: '1px solid #eee', py: 2 }}>
                     <Typography variant="body2">{viewDetailsData.week?.week_name || 'Not available'}</Typography>
                   </TableCell> */}
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1739,7 +1739,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1767,7 +1767,7 @@ const SchemeOfWork = () => {
                       </Box>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1803,7 +1803,7 @@ const SchemeOfWork = () => {
                       </Box>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1820,7 +1820,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1849,7 +1849,7 @@ const SchemeOfWork = () => {
                       )}
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1866,7 +1866,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1883,7 +1883,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1900,7 +1900,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1917,7 +1917,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1934,7 +1934,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1951,7 +1951,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}
@@ -1968,7 +1968,7 @@ const SchemeOfWork = () => {
                       </Typography>
                     </TableCell>
                   </TableRow>
-                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: '#fafafa' } }}>
+                  <TableRow sx={{ '&:nth-of-type(odd)': { bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#fafafa' } }}>
                     <TableCell
                       component="th"
                       sx={{ fontWeight: 700, width: '25%', borderBottom: '1px solid #eee', py: 2 }}

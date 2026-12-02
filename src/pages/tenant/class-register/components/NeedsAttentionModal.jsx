@@ -79,7 +79,7 @@ const NeedsAttentionModal = ({ open, onClose, classArmId, sessionTermId, needsAt
                 alignItems="center"
                 spacing={1.5}
                 onClick={() => onViewStudent?.(s)}
-                sx={{ cursor: onViewStudent ? 'pointer' : 'default', '&:hover': { bgcolor: '#F9FAFB' }, p: 0.5, borderRadius: 1 }}
+                sx={{ cursor: onViewStudent ? 'pointer' : 'default', '&:hover': { bgcolor: 'action.hover' }, p: 0.5, borderRadius: 1 }}
               >
                 <Avatar src={s.avatar} sx={{ width: 36, height: 36 }}>
                   {(s.name || '?').charAt(0)}

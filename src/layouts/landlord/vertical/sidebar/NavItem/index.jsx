@@ -20,12 +20,29 @@ import { NavLink } from 'react-router-dom';
 import { CustomizerContext } from 'src/context/CustomizerContext';
 
 const NavItem = ({ item, level, pathDirect, hideMenu, onClick }) => {
-  const { isBorderRadius } = useContext(CustomizerContext);
+  const { isBorderRadius, schoolPalettes } = useContext(CustomizerContext);
   const Icon = item?.icon;
   const theme = useTheme();
   const { t } = useTranslation();
   const itemIcon =
     level > 1 ? <Icon stroke={1.5} size="1rem" /> : <Icon stroke={2.5} size="1.3rem" />;
+
+  // A school's custom sidebar color (if set) makes theme.palette.text.primary
+  // an unsafe default — it's a fixed light/dark-mode color with no idea what
+  // background it's actually sitting on. schoolPalettes.sidebar is null on
+  // the agent/landlord portal (no such concept there) and null for a tenant
+  // that hasn't customized its sidebar, so this is a no-op in both of those
+  // cases — only overrides when a custom color is genuinely in play.
+  const sidebarTextColor = schoolPalettes?.sidebar?.contrastText;
+  // A translucent white/black overlay (not an unrelated agent accent color)
+  // so the hover state stays sharp against ANY custom sidebar hue — white
+  // overlay to lighten a dark sidebar, black overlay to darken a light one,
+  // picked by which way the sidebar's own contrast text already leans.
+  const sidebarHoverOverlay = schoolPalettes?.sidebar
+    ? schoolPalettes.sidebar.contrastText === '#ffffff'
+      ? 'rgba(255,255,255,0.16)'
+      : 'rgba(0,0,0,0.08)'
+    : null;
 
   const ListItemStyled = styled(ListItemButton)(() => ({
     alignItems: 'flex-start',
@@ -36,11 +53,11 @@ const NavItem = ({ item, level, pathDirect, hideMenu, onClick }) => {
     color:
       level > 1 && pathDirect === item?.href
         ? `${theme.palette.primary.main}!important`
-        : theme.palette.text.primary,
+        : (sidebarTextColor ?? theme.palette.text.primary),
     paddingLeft: hideMenu ? '8px' : level > 2 ? `${level * 15}px` : '8px',
     '&:hover': {
-      backgroundColor: theme.palette.primary.light,
-      color: theme.palette.primary.main,
+      backgroundColor: sidebarHoverOverlay ?? theme.palette.primary.light,
+      color: sidebarTextColor ?? theme.palette.primary.main,
     },
     '&.Mui-selected': {
       color: theme.palette.primary.contrastText,

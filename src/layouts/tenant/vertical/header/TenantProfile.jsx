@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -11,6 +11,7 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { CustomizerContext } from 'src/context/CustomizerContext';
 import { useTenantAuth } from '../../../../hooks/useTenantAuth';
 import { useNotification } from '../../../../hooks/useNotification';
 import user1 from '../../../../assets/images/users/1.jpg';
@@ -52,6 +53,27 @@ const TenantProfile = () => {
   const primary = theme.palette.primary.main;
   const primarylight = theme.palette.primary.light;
 
+  // `variant="contained" color="inherit"` (the button's old styling) is a
+  // known MUI gotcha — it renders a flat, mode-independent gray rather than
+  // actually adapting to light/dark mode, which is why this pill looked the
+  // same (and too light) in dark mode. action.hover is already correctly
+  // defined per-mode (DefaultColors.jsx), and schoolPalettes.header (when a
+  // custom header color is set) takes priority, same pattern as the rest
+  // of the header's text.
+  const { schoolPalettes } = useContext(CustomizerContext);
+  const headerTextColor = schoolPalettes?.header?.contrastText;
+  const profileButtonTextColor = headerTextColor ?? theme.palette.text.primary;
+  const profileButtonBg = headerTextColor
+    ? headerTextColor === '#ffffff'
+      ? 'rgba(255,255,255,0.14)'
+      : 'rgba(0,0,0,0.08)'
+    : theme.palette.action.hover;
+  const profileButtonHoverBg = headerTextColor
+    ? headerTextColor === '#ffffff'
+      ? 'rgba(255,255,255,0.22)'
+      : 'rgba(0,0,0,0.14)'
+    : theme.palette.action.selected;
+
   /*profile data*/
   const profiledata = [
     {
@@ -78,13 +100,17 @@ const TenantProfile = () => {
       {lgUp ? <Divider orientation="vertical" variant="middle" /> : null}
 
       <Button
-        variant="contained"
+        variant="text"
         size="small"
         aria-label="menu"
-        color="inherit"
         aria-controls="msgs-menu"
         aria-haspopup="true"
-        sx={{ ...(typeof anchorEl2 === 'object' && { borderRadius: '9px' }) }}
+        sx={{
+          bgcolor: profileButtonBg,
+          color: profileButtonTextColor,
+          '&:hover': { bgcolor: profileButtonHoverBg },
+          ...(typeof anchorEl2 === 'object' && { borderRadius: '9px' }),
+        }}
         onClick={handleClick2}
       >
         <Avatar
@@ -102,9 +128,10 @@ const TenantProfile = () => {
               sm: 'flex',
             },
             alignItems: 'center',
+            color: 'inherit',
           }}
         >
-          <Typography color="textprimary" variant="h5" fontWeight="400" sx={{ ml: 1 }}>
+          <Typography variant="h5" fontWeight="400" sx={{ ml: 1, color: 'inherit' }}>
             Hi,
           </Typography>
           <Typography
@@ -112,6 +139,7 @@ const TenantProfile = () => {
             fontWeight="700"
             sx={{
               ml: 1,
+              color: 'inherit',
             }}
           >
             {firstName}

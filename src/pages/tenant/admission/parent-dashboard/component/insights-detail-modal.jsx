@@ -19,6 +19,7 @@ import {
   TablePagination,
   Button,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { IconX } from '@tabler/icons-react';
 import {
   EditOutlined,
@@ -199,6 +200,8 @@ const recordedStatusColor = (status) => (status === 'Recorded' ? '#16A34A' : '#D
 const InsightsDetailModal = ({ open, onClose, type = 'academic', sessionTermId = null }) => {
   const cfg = CONFIGS[type] || CONFIGS.academic;
   const Icon = cfg.icon;
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -310,7 +313,7 @@ const InsightsDetailModal = ({ open, onClose, type = 'academic', sessionTermId =
           <>
           <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
             <Table size="small">
-              <TableHead sx={{ bgcolor: '#F8FAFC' }}>
+              <TableHead sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC' }}>
                 <TableRow>
                   {cfg.columns.map((col) => (
                     <TableCell key={col.key} sx={{ fontWeight: 700, fontSize: '0.72rem', whiteSpace: 'nowrap' }}>

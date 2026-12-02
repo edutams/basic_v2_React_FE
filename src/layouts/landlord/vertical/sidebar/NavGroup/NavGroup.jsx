@@ -4,11 +4,17 @@ import { ListSubheader, styled } from '@mui/material';
 import { IconDots } from '@tabler/icons-react';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
-import React from 'react';
+import React, { useContext } from 'react';
+import { CustomizerContext } from 'src/context/CustomizerContext';
 
 
 
 const NavGroup = ({ item, hideMenu }) => {
+  // See NavItem's own comment — null on the agent/landlord portal and for
+  // a tenant with no custom sidebar color.
+  const { schoolPalettes } = useContext(CustomizerContext);
+  const sidebarTextColor = schoolPalettes?.sidebar?.contrastText;
+
   const ListSubheaderStyle = styled((props) => <ListSubheader disableSticky {...props} />)(
     ({ theme }) => ({
       ...theme.typography.overline,
@@ -17,7 +23,7 @@ const NavGroup = ({ item, hideMenu }) => {
       marginBottom: theme.spacing(0),
       lineHeight: '26px',
       padding: '3px 12px',
-      color: theme.palette.text.primary,
+      color: sidebarTextColor ?? theme.palette.text.primary,
       marginLeft: hideMenu ? '' : '-10px'
 
 

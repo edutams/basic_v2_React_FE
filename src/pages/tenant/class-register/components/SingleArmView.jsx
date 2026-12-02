@@ -810,8 +810,8 @@ const SingleArmView = () => {
                       zIndex: 2,
                       bgcolor: 'background.paper',
                       border: '1px solid',
-                      borderColor: '#94a3b8',
-                      '&:hover': { bgcolor: '#f1f5f9' },
+                      borderColor: 'divider',
+                      '&:hover': { bgcolor: 'action.hover' },
                     }}
                   >
                     <ChevronLeftIcon fontSize="small" />
@@ -847,10 +847,10 @@ const SingleArmView = () => {
                     width: '100%',
                     height: 40,
                     border: '1px solid',
-                    borderColor: '#94a3b8',
+                    borderColor: 'divider',
                     borderRadius: '8px',
                     bgcolor: 'background.paper',
-                    '&:hover': { bgcolor: '#f1f5f9' },
+                    '&:hover': { bgcolor: 'action.hover' },
                   }}
                 >
                   <ChevronRightIcon fontSize="small" />
@@ -874,7 +874,7 @@ const SingleArmView = () => {
               borderRadius: 2,
               overflowX: 'auto',
               border: '2px solid',
-              borderColor: '#94A3B8',
+              borderColor: 'divider',
             }}
           >
             <Table size="small" sx={{ minWidth: 820 }} stickyHeader>

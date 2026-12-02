@@ -12,16 +12,17 @@ import {
 
 const cardSx = {
   borderRadius: '14px',
-  border: '1px solid #cbd5e1',
+  border: '1px solid',
+  borderColor: 'divider',
   boxShadow: '0 2px 4px rgba(15, 23, 42, 0.05), 0 12px 24px rgba(15, 23, 42, 0.1)',
-  bgcolor: '#fff',
+  bgcolor: 'background.paper',
 };
 
 const clickableSx = {
   cursor: 'pointer',
   transition: 'transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease',
   '&:hover': {
-    borderColor: '#94a3b8',
+    borderColor: 'text.disabled',
     transform: 'translateY(-3px)',
     boxShadow: '0 2px 4px rgba(15, 23, 42, 0.05), 0 16px 32px rgba(15, 23, 42, 0.12)',
   },
@@ -72,14 +73,14 @@ const MiniStatCard = ({ icon: Icon, iconBg, iconColor, label, value, onClick, su
         <Icon sx={{ fontSize: 17 }} />
       </Box>
       <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
-        <Typography sx={{ fontSize: '0.62rem', color: '#6B7280', fontWeight: 600, lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+        <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', fontWeight: 600, lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: 0.4 }}>
           {label}
         </Typography>
-        <Typography fontWeight="800" sx={{ fontSize: '1.1rem', color: '#111827', lineHeight: 1.1 }}>
+        <Typography fontWeight="800" sx={{ fontSize: '1.1rem', color: 'text.primary', lineHeight: 1.1 }}>
           {value}
         </Typography>
         {sub && (
-          <Typography sx={{ fontSize: '0.6rem', color: '#9CA3AF', fontWeight: 500, lineHeight: 1.1 }}>
+          <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary', fontWeight: 500, lineHeight: 1.1 }}>
             {sub}
           </Typography>
         )}
@@ -96,14 +97,14 @@ const MetricCard = ({ label, value, subtext, color, onClick }) => (
       sx={{ ...cardSx, ...clickableSx, p: '10px 12px' }}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
-        <Typography fontWeight="700" sx={{ fontSize: '0.72rem', color: '#111827', mb: 0.35 }}>
+        <Typography fontWeight="700" sx={{ fontSize: '0.72rem', color: 'text.primary', mb: 0.35 }}>
           {label}
         </Typography>
         <Stack direction="row" alignItems="baseline" justifyContent="flex-end" spacing={1}>
-          <Typography fontWeight="800" sx={{ fontSize: '1.2rem', color: '#111827', lineHeight: 1 }}>
+          <Typography fontWeight="800" sx={{ fontSize: '1.2rem', color: 'text.primary', lineHeight: 1 }}>
             {value}%
           </Typography>
-          <Typography sx={{ fontSize: '0.62rem', color: '#9CA3AF', fontWeight: 500 }}>
+          <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', fontWeight: 500 }}>
             {subtext}
           </Typography>
         </Stack>
@@ -115,7 +116,7 @@ const MetricCard = ({ label, value, subtext, color, onClick }) => (
           sx={{
             height: 5,
             borderRadius: 3,
-            bgcolor: '#F3F4F6',
+            bgcolor: 'action.hover',
             '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 3 },
           }}
         />
@@ -149,10 +150,10 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
     >
       {/* Header */}
       <Box mb={1.5}>
-        <Typography fontWeight="800" sx={{ fontSize: '0.95rem', color: '#111827' }}>
+        <Typography fontWeight="800" sx={{ fontSize: '0.95rem', color: 'text.primary' }}>
           Academic Overview
         </Typography>
-        <Typography sx={{ fontSize: '0.68rem', color: '#6B7280', mt: 0.15 }}>
+        <Typography sx={{ fontSize: '0.68rem', color: 'text.secondary', mt: 0.15 }}>
           Overview of your academic activities this term
         </Typography>
       </Box>
@@ -240,7 +241,7 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
             onClick={() => onCardClick('subject_strength')}
             sx={{ ...cardSx, ...clickableSx, flex: 1.2, p: '12px 14px' }}
           >
-            <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: '#111827', mb: 1 }}>
+            <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: 'text.primary', mb: 1 }}>
               Subject Strength
             </Typography>
             <Stack direction="row" spacing={2}>
@@ -264,7 +265,7 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
                   <Typography sx={{ fontSize: '0.65rem', color: '#16a34a', fontWeight: 600 }}>
                     Strongest Subject
                   </Typography>
-                  <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: '#111827', lineHeight: 1.2 }}>
+                  <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: 'text.primary', lineHeight: 1.2 }}>
                     {d.strongestSubject.name} ({d.strongestSubject.score}%)
                   </Typography>
                 </Box>
@@ -289,7 +290,7 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
                   <Typography sx={{ fontSize: '0.65rem', color: '#ea580c', fontWeight: 600 }}>
                     Needs Improvement
                   </Typography>
-                  <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: '#111827', lineHeight: 1.2 }}>
+                  <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: 'text.primary', lineHeight: 1.2 }}>
                     {d.needsImprovement.name} ({d.needsImprovement.score}%)
                   </Typography>
                 </Box>
@@ -306,7 +307,7 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
             sx={{ ...cardSx, ...clickableSx, flex: 0.8, p: '12px 14px' }}
           >
             <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1}>
-              <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: '#111827' }}>
+              <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: 'text.primary' }}>
                 Class Standing
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -317,7 +318,7 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
               </Box>
             </Stack>
 
-            <Typography sx={{ fontSize: '0.62rem', color: '#9CA3AF', mb: 1 }}>
+            <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', mb: 1 }}>
               Out of {d.classStanding.total} students
             </Typography>
 

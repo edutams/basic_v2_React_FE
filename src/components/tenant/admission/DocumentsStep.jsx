@@ -87,7 +87,7 @@ const PreviewDialog = ({ file, url, onClose }) => {
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ p: 2, textAlign: 'center', bgcolor: '#f5f5f5' }}>
+      <DialogContent sx={{ p: 2, textAlign: 'center', bgcolor: 'background.default' }}>
         {displayUrl && showAsImage ? (
           <Box
             component="img"

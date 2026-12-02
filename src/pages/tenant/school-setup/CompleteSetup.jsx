@@ -212,7 +212,7 @@ const CompleteSetup = () => {
         </Button>
       </Box>
 
-      <Box sx={{ flex: 1, bgcolor: '#f5f5f5', p: { xs: 4, md: 6 } }}>
+      <Box sx={{ flex: 1, bgcolor: 'background.default', color: 'text.primary', p: { xs: 4, md: 6 } }}>
         {isApproved ? (
           <Typography sx={{ fontSize: 18, lineHeight: 1.7 }}>
             Your school is now fully active. You can start using all features.

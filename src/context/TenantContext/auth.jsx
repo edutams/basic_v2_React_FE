@@ -162,6 +162,7 @@ export const TenantAuthProvider = ({ children }) => {
         academic_term,
         academic_week,
         logo_url,
+        colors,
       }));
       if (colors) {
         setSchoolColors(colors);

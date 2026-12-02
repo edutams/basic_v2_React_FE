@@ -357,7 +357,7 @@ const BursarySetup = () => {
               colorIndex={3}
               loading={paymentNameStatsLoading}
               showChevron
-              sx={{ bgcolor: '#FFFBEB', borderColor: '#FDE68A', height: '100%' }}
+              sx={{ height: '100%' }}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }} sx={{ display: 'flex' }}>

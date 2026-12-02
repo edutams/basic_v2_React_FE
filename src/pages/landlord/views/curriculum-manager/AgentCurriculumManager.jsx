@@ -1102,9 +1102,8 @@ const AgentCurriculumManager = () => {
         </DialogContent>
         <DialogActions>
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
-            color="inherit"
             onClick={handleCloseDeleteDialog}
           >
             Cancel
@@ -1260,9 +1259,8 @@ const AgentCurriculumManager = () => {
         </DialogContent>
         <DialogActions>
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
-            color="inherit"
             onClick={handleCloseAddSubjectModal}
           >
             Cancel
@@ -1438,9 +1436,8 @@ const AgentCurriculumManager = () => {
         </DialogContent>
         <DialogActions>
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
-            color="inherit"
             onClick={handleCloseDeleteSubjectDialog}
           >
             Cancel

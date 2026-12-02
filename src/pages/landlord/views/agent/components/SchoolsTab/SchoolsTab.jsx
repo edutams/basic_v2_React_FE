@@ -100,7 +100,12 @@ const PersonCard = ({ title, name, gender, email, phone, image, bgColor }) => (
           <Typography variant="caption" fontWeight={700} sx={{ minWidth: 42, color: '#374151' }}>
             {label}:
           </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-all' }}>
+          {/* This card's background is a fixed pastel tone regardless of app
+            mode (bgColor prop) — the theme-aware `text.secondary` token
+            would flip to a near-white gray in dark mode and vanish against
+            it, so this stays a literal gray paired with the card's own
+            fixed palette, same as the label above. */}
+          <Typography variant="caption" sx={{ color: '#6b7280', wordBreak: 'break-all' }}>
             {val || '—'}
           </Typography>
         </Box>
@@ -285,7 +290,7 @@ const ReviewModal = ({ open, onClose, prospect, onApprove, onReject, loading }) 
             py: 1.5,
             mx: 3,
             mb: 2,
-            bgcolor: '#EEF4FF',
+            bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(59,130,246,0.12)' : '#EEF4FF'),
             borderLeft: '4px solid #3B82F6',
             borderRadius: 1,
             display: 'flex',
@@ -327,7 +332,7 @@ const ReviewModal = ({ open, onClose, prospect, onApprove, onReject, loading }) 
               py: 1.5,
               mx: 3,
               mb: 2,
-              bgcolor: '#EEF4FF',
+              bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(59,130,246,0.12)' : '#EEF4FF'),
               borderLeft: '4px solid #3B82F6',
               borderRadius: 1,
               display: 'flex',
@@ -393,10 +398,9 @@ const ReviewModal = ({ open, onClose, prospect, onApprove, onReject, loading }) 
           </Typography>
         )}
         <Button
-          variant="contained"
+          variant="outlined"
           size="small"
           onClick={onClose}
-          color="inherit"
           sx={{ borderRadius: 2, textTransform: 'none', minWidth: 80 }}
         >
           Close
@@ -436,9 +440,8 @@ const ReviewModal = ({ open, onClose, prospect, onApprove, onReject, loading }) 
             ) : (
               <>
                 <Button
-                  variant="contained"
+                  variant="outlined"
                   size="small"
-                  color="inherit"
                   onClick={() => setShowRejectInput(false)}
                   disabled={loading}
                   sx={{ borderRadius: 2, textTransform: 'none' }}

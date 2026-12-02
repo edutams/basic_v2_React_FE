@@ -189,7 +189,7 @@ const BalanceSheetTab = ({ data, loading }) => {
 
                 <SectionBand label="B. LIABILITIES" color="#FEE2E2" />
                 {loading ? <StatementRowsSkeleton /> : liabilitiesRows.map((row) => renderGroupRow(row, `liabilities-${row.item}`))}
-                <TableRow sx={{ bgcolor: '#FEE2E2' }}>
+                <TableRow sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(239,68,68,0.18)' : '#FEE2E2' }}>
                   <TableCell sx={{ ...tdCell, fontWeight: 800 }}>Total Liabilities</TableCell>
                   <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">{formatNaira(cardsTotalLiabilities)}</TableCell>
                   <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">
@@ -199,7 +199,7 @@ const BalanceSheetTab = ({ data, loading }) => {
 
                 <SectionBand label="C. EQUITY / NET ASSETS" color="#DCFCE7" />
                 {loading ? <StatementRowsSkeleton rows={1} /> : equityRows.map((row) => renderGroupRow(row, `equity-${row.item}`))}
-                <TableRow sx={{ bgcolor: '#DCFCE7' }}>
+                <TableRow sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(34,197,94,0.18)' : '#DCFCE7' }}>
                   <TableCell sx={{ ...tdCell, fontWeight: 800 }}>Total Equity (Net Assets)</TableCell>
                   <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">{formatNaira(cardsTotalEquity)}</TableCell>
                   <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">

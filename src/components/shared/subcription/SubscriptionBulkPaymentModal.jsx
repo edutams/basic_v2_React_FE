@@ -157,7 +157,7 @@ const SubscriptionBulkPaymentModal = ({ open, onClose, sessionId, sessionName })
             <TableContainer sx={{ mb: 2 }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ bgcolor: '#f5f5f5' }}>
+                  <TableRow sx={{ bgcolor: 'action.hover' }}>
                     <TableCell sx={{ fontWeight: 'bold' }}>Term</TableCell>
                     <TableCell sx={{ fontWeight: 'bold' }}>Plan</TableCell>
                     <TableCell sx={{ fontWeight: 'bold', textAlign: 'right' }}>Amount (₦)</TableCell>
@@ -179,11 +179,18 @@ const SubscriptionBulkPaymentModal = ({ open, onClose, sessionId, sessionName })
                     <TableCell sx={{ textAlign: 'right' }}>₦{formatAmount(breakdown.charges)}</TableCell>
                   </TableRow>
 
-                  <TableRow sx={{ bgcolor: '#f5f5f5' }}>
+                  <TableRow sx={{ bgcolor: 'action.hover' }}>
                     <TableCell colSpan={2} sx={{ fontWeight: 'bold', fontSize: '1rem' }}>
                       Total Amount Due
                     </TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 'bold', fontSize: '1rem', color: '#1a237e' }}>
+                    <TableCell
+                      sx={{
+                        textAlign: 'right',
+                        fontWeight: 'bold',
+                        fontSize: '1rem',
+                        color: (t) => (t.palette.mode === 'dark' ? t.palette.primary.surfaceText : '#1a237e'),
+                      }}
+                    >
                       ₦{formatAmount(breakdown.amount_due)}
                     </TableCell>
                   </TableRow>
@@ -195,7 +202,12 @@ const SubscriptionBulkPaymentModal = ({ open, onClose, sessionId, sessionName })
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
-        <Button variant="contained" size="small" color="inherit" onClick={onClose} disabled={loading || fetchingData}>
+        <Button
+          variant="outlined"
+          size="small"
+          onClick={onClose}
+          disabled={loading || fetchingData}
+        >
           Cancel
         </Button>
         <Button

@@ -384,7 +384,7 @@ const PaymentStep = ({
             <Typography variant="body2" color="text.secondary">
               You are about to make an admission payment for:
             </Typography>
-            <Box sx={{ bgcolor: '#f8fafc', borderRadius: '8px', p: 1.5 }}>
+            <Box sx={{ bgcolor: 'background.default', borderRadius: '8px', p: 1.5 }}>
               <Typography variant="caption" fontWeight={600} color="text.secondary">
                 Admission Batch
               </Typography>

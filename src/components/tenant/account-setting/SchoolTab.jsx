@@ -22,6 +22,16 @@ import { TenantAuthContext } from '@/context/TenantContext/auth';
 import SchoolColorSchemeForm from '@/components/shared/SchoolColorSchemeForm';
 import { IconPalette } from '@tabler/icons-react';
 
+// Some tenants' `color` column still carries a pre-hex legacy value (e.g. a
+// literal "default"/named-color string from before the color-scheme feature
+// was hex-only) — loading that straight into editable state would silently
+// round-trip it back to the server on save and get rejected by the backend's
+// hex-format validation, even for regions the user never touched. Treat
+// anything that isn't a real 6-digit hex as "no override" (falls back to
+// Default) instead.
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+const asHexColor = (value) => (typeof value === 'string' && HEX_COLOR_RE.test(value) ? value : null);
+
 const initialsFrom = (name) =>
   (name || '')
     .split(/\s+/)
@@ -66,9 +76,9 @@ const SchoolTab = () => {
       phone: data?.administrator_info?.school_spa?.admin_phone || '',
     });
     setColorScheme({
-      header: data?.color?.headcolor || null,
-      sidebar: data?.color?.sidecolor || null,
-      body: data?.color?.bodycolor || null,
+      header: asHexColor(data?.color?.headcolor),
+      sidebar: asHexColor(data?.color?.sidecolor),
+      body: asHexColor(data?.color?.bodycolor),
     });
   };
 

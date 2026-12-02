@@ -209,7 +209,7 @@ const SubscriptionPaymentModal = ({ open, onClose, selectedRow, subscriptionChar
             <TableContainer sx={{ mb: 2 }}>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ bgcolor: '#f5f5f5' }}>
+                  <TableRow sx={{ bgcolor: 'action.hover' }}>
                     <TableCell sx={{ fontWeight: 'bold' }}>Description</TableCell>
                     <TableCell sx={{ fontWeight: 'bold', textAlign: 'right' }}>Amount (₦)</TableCell>
                   </TableRow>
@@ -250,9 +250,16 @@ const SubscriptionPaymentModal = ({ open, onClose, selectedRow, subscriptionChar
                     </TableRow>
                   )}
 
-                  <TableRow sx={{ bgcolor: '#f5f5f5' }}>
+                  <TableRow sx={{ bgcolor: 'action.hover' }}>
                     <TableCell sx={{ fontWeight: 'bold', fontSize: '1rem' }}>Amount Due</TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 'bold', fontSize: '1rem', color: '#1a237e' }}>
+                    <TableCell
+                      sx={{
+                        textAlign: 'right',
+                        fontWeight: 'bold',
+                        fontSize: '1rem',
+                        color: (t) => (t.palette.mode === 'dark' ? t.palette.primary.surfaceText : '#1a237e'),
+                      }}
+                    >
                       ₦{formatAmount(balanceDue)}
                     </TableCell>
                   </TableRow>
@@ -265,9 +272,8 @@ const SubscriptionPaymentModal = ({ open, onClose, selectedRow, subscriptionChar
 
       <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
         <Button
-          variant="contained"
+          variant="outlined"
           size="small"
-          color="inherit"
           onClick={onClose}
           disabled={loading || fetchingData}
         >

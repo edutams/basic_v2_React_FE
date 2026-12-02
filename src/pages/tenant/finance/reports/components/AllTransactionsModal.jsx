@@ -66,7 +66,7 @@ const AllTransactionsModal = ({ open, onClose, title, fetchFn, periodParams, col
       <DialogContent dividers sx={{ p: 0 }}>
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+            <TableRow sx={{ bgcolor: 'action.hover' }}>
               {columns.map((col) => (
                 <TableCell key={col.header} sx={thCell} align={col.align || 'left'}>
                   {col.header}

@@ -128,7 +128,7 @@ const VendorInsightsModal = ({ open, onClose, vendor }) => {
         <Typography sx={{ fontWeight: 700, fontSize: 13, mb: 1 }}>Transaction History</Typography>
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+            <TableRow sx={{ bgcolor: 'action.hover' }}>
               <TableCell sx={thCell}>Date</TableCell>
               <TableCell sx={thCell}>Type</TableCell>
               <TableCell sx={thCell}>Account</TableCell>

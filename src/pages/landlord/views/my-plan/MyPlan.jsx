@@ -322,20 +322,27 @@ const MyPlan = () => {
               ) : (
                 <TableRow>
                   <TableCell colSpan={8} sx={{ textAlign: 'center', padding: '40px 0' }}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        color: 'text.secondary',
+                      }}
+                    >
                       <IconSchool
                         width={48}
                         height={48}
-                        color="#757575"
-                        sx={{ marginBottom: '16px' }}
+                        color="currentColor"
+                        style={{ marginBottom: '16px' }}
                       />
                       <Typography
                         variant="h6"
-                        sx={{ fontWeight: 'bold', color: '#757575', marginBottom: '8px' }}
+                        sx={{ fontWeight: 'bold', color: 'text.secondary', marginBottom: '8px' }}
                       >
                         No Plans Available
                       </Typography>
-                      <Typography variant="body2" sx={{ color: '#757575', fontSize: '14px' }}>
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '14px' }}>
                         No plans have been registered yet.
                       </Typography>
                     </Box>
@@ -376,10 +383,11 @@ const MyPlan = () => {
             </Typography>
             <Box
               sx={{
-                border: '1px solid #e0e0e0',
+                border: '1px solid',
+                borderColor: 'divider',
                 borderRadius: 1,
                 display: 'inline-block',
-                bgcolor: '#f5f6fa',
+                bgcolor: 'action.hover',
                 px: 3,
                 py: 1,
                 width: '100%',
@@ -395,12 +403,13 @@ const MyPlan = () => {
           </Box>
           <Box
             sx={{
-              border: '1px solid #bada55',
+              border: '1px solid',
+              borderColor: 'divider',
               borderRadius: 1,
               px: 3,
               py: 3,
               mb: 2,
-              bgcolor: '#fff',
+              bgcolor: 'background.paper',
               minHeight: 120,
               display: 'flex',
               flexDirection: 'column',
@@ -423,7 +432,7 @@ const MyPlan = () => {
                 {selectedPlan?.plan?.modules?.map((module) => (
                   <Box
                     key={module.id}
-                    sx={{ mb: 1, p: 1, border: '1px solid #eee', borderRadius: 1 }}
+                    sx={{ mb: 1, p: 1, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}
                   >
                     <Typography variant="body1" fontWeight={600}>
                       {module.module_name}
@@ -470,7 +479,7 @@ const MyPlan = () => {
               inputProps={{ min: 0, step: '0.01' }}
             />
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 2 }}>
-              <Button variant="contained" size="small" onClick={() => setOpenEditModal(false)} color="inherit">
+              <Button variant="outlined" size="small" onClick={() => setOpenEditModal(false)}>
                 Cancel
               </Button>
               <Button size="small" type="submit" color="primary">

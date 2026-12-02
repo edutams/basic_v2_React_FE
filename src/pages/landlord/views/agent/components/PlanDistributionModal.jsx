@@ -37,8 +37,9 @@ const TopCard = ({ label, value, colorIndex = 0, icon: Icon }) => {
       sx={{
         p: '14px',
         borderRadius: '14px',
-        bgcolor: '#ffffff',
-        border: '1px solid #E5E7EB',
+        bgcolor: isDark ? 'background.paper' : '#ffffff',
+        border: '1px solid',
+        borderColor: isDark ? 'divider' : '#E5E7EB',
         boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
         height: '100%',
       }}

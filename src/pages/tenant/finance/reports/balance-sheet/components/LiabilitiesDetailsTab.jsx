@@ -152,7 +152,7 @@ const LiabilitiesDetailsTab = ({ data, loading, onViewAllTransactions }) => {
                     <AccountRow key={row.account} row={row} />
                   ))}
 
-                  <TableRow sx={{ bgcolor: '#F3E8FF' }}>
+                  <TableRow sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(168,85,247,0.18)' : '#F3E8FF' }}>
                     <TableCell sx={{ ...tdCell, fontWeight: 800 }}>Total Liabilities</TableCell>
                     <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">{cardsRecordCount}</TableCell>
                     <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">{formatNaira(cardsTotal)}</TableCell>

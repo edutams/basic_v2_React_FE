@@ -142,8 +142,9 @@ const ViewUsersListModal = ({ open, onClose, schoolId, schoolName, filters }) =>
           p: 0,
           borderRadius: '4px',
           boxShadow: 'none',
-          border: '1px solid #e2e8f0',
-          bgcolor: 'white',
+          border: '1px solid',
+          borderColor: isDarkMode ? 'divider' : '#e2e8f0',
+          bgcolor: isDarkMode ? 'background.paper' : 'white',
           overflow: 'hidden',
         }}
       >
@@ -205,7 +206,7 @@ const ViewUsersListModal = ({ open, onClose, schoolId, schoolName, filters }) =>
                         {page * rowsPerPage + index + 1}
                       </TableCell>
                       <TableCell>
-                        <Typography variant="body2" fontWeight="600" color="#4a5568">
+                        <Typography variant="body2" fontWeight="600" color="text.secondary">
                           {row.name}
                           {row.is_impersonated && (
                             <Box component="span" sx={{ ml: 1, color: 'text.secondary', fontSize: '11px', fontWeight: 400, fontStyle: 'italic' }}>
@@ -216,19 +217,19 @@ const ViewUsersListModal = ({ open, onClose, schoolId, schoolName, filters }) =>
                       </TableCell>
                       {schoolId !== 'landlord' ? (
                         <TableCell>
-                          <Typography variant="body2" sx={{ color: '#4a5568', fontWeight: 500 }}>
+                          <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>
                             {row.user_type || 'N/A'}
                           </Typography>
                         </TableCell>
                       ) : (
                         <TableCell>
-                          <Typography variant="body2" sx={{ color: '#4a5568', fontWeight: 500 }}>
+                          <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>
                             {row.access_level || 'N/A'}
                           </Typography>
                         </TableCell>
                       )}
                       <TableCell>
-                        <Typography sx={{ color: '#718096', fontWeight: 500, fontSize: '13px' }}>
+                        <Typography sx={{ color: 'text.secondary', fontWeight: 500, fontSize: '13px' }}>
                           {row.time}
                         </Typography>
                       </TableCell>

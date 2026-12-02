@@ -270,7 +270,7 @@ const SubscriptionInvoiceModal = ({ open, onClose, selectedRow, subscriptionChar
           <TableContainer>
             <Table sx={{ minWidth: 650 }} size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#f5f5f5' }}>
+                <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ fontWeight: 'bold', width: '50%' }}>DESCRIPTION</TableCell>
                   <TableCell sx={{ fontWeight: 'bold', textAlign: 'right' }}>RATE (₦)</TableCell>
                   <TableCell sx={{ fontWeight: 'bold', textAlign: 'center' }}>QTY</TableCell>
@@ -314,7 +314,7 @@ const SubscriptionInvoiceModal = ({ open, onClose, selectedRow, subscriptionChar
                   </TableRow>
                 )}
 
-                <TableRow sx={{ bgcolor: '#f5f5f5' }}>
+                <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell
                     colSpan={4}
                     sx={{ textAlign: 'right', fontWeight: 'bold', fontSize: '1rem' }}
@@ -326,7 +326,7 @@ const SubscriptionInvoiceModal = ({ open, onClose, selectedRow, subscriptionChar
                       textAlign: 'right',
                       fontWeight: 'bold',
                       fontSize: '1rem',
-                      color: '#1a237e',
+                      color: (t) => (t.palette.mode === 'dark' ? t.palette.primary.surfaceText : '#1a237e'),
                     }}
                   >
                     ₦{totalAmount.toLocaleString()}

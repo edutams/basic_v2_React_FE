@@ -152,7 +152,8 @@ const RevenueDistribution = ({
         sx={{
           mx: 2.5,
           mb: 2,
-          border: '1px solid #E5E7EB',
+          border: '1px solid',
+          borderColor: 'divider',
           borderRadius: '8px',
           py: 1,
           display: 'flex',
@@ -162,7 +163,7 @@ const RevenueDistribution = ({
           cursor: 'pointer',
           transition: 'all 0.2s ease',
           '&:hover': {
-            bgcolor: '#F9FAFB',
+            bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F9FAFB',
             borderColor: '#2563EB',
           },
         }}

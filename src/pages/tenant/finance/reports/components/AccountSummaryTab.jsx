@@ -154,7 +154,7 @@ const AccountSummaryTab = ({ data, loading, onAction }) => {
           >
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' } }}>
               <Box sx={{ flex: 1, minWidth: 0, borderRight: { sm: `1px solid ${theme.palette.divider}` } }}>
-                <Box sx={{ bgcolor: '#DCFCE7', fontWeight: 700, fontSize: 13, py: 0.75, px: 1.25 }}>Income</Box>
+                <Box sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(34,197,94,0.18)' : '#DCFCE7', fontWeight: 700, fontSize: 13, py: 0.75, px: 1.25 }}>Income</Box>
                 <Box sx={{ maxHeight: 360, overflowY: 'auto' }}>
                   <Table size="small" stickyHeader>
                     <TableHead>
@@ -195,7 +195,7 @@ const AccountSummaryTab = ({ data, loading, onAction }) => {
                 </Box>
                 <Table size="small">
                   <TableBody>
-                    <TableRow sx={{ bgcolor: '#DCFCE7' }}>
+                    <TableRow sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(34,197,94,0.18)' : '#DCFCE7' }}>
                       <TableCell sx={{ ...tdCell, fontWeight: 800 }}>Total Income</TableCell>
                       <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">
                         {formatNaira(cardsTotalIncome)}
@@ -209,7 +209,7 @@ const AccountSummaryTab = ({ data, loading, onAction }) => {
               </Box>
 
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Box sx={{ bgcolor: '#FEE2E2', fontWeight: 700, fontSize: 13, py: 0.75, px: 1.25 }}>Expenditure</Box>
+                <Box sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(239,68,68,0.18)' : '#FEE2E2', fontWeight: 700, fontSize: 13, py: 0.75, px: 1.25 }}>Expenditure</Box>
                 <Box sx={{ maxHeight: 360, overflowY: 'auto' }}>
                   <Table size="small" stickyHeader>
                     <TableHead>
@@ -250,7 +250,7 @@ const AccountSummaryTab = ({ data, loading, onAction }) => {
                 </Box>
                 <Table size="small">
                   <TableBody>
-                    <TableRow sx={{ bgcolor: '#FEE2E2' }}>
+                    <TableRow sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(239,68,68,0.18)' : '#FEE2E2' }}>
                       <TableCell sx={{ ...tdCell, fontWeight: 800 }}>Total Expenditure</TableCell>
                       <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">
                         {formatNaira(cardsTotalExpenditure)}

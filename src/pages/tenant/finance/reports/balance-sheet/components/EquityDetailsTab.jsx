@@ -143,7 +143,7 @@ const EquityDetailsTab = ({ data, loading, onViewAllTransactions }) => {
                 ))
               )}
 
-              <TableRow sx={{ bgcolor: '#F3E8FF' }}>
+              <TableRow sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(168,85,247,0.18)' : '#F3E8FF' }}>
                 <TableCell sx={{ ...tdCell, fontWeight: 800 }}>Total Equity (Net Assets)</TableCell>
                 <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">{formatNaira(cardsTotalEquity)}</TableCell>
                 <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">100.0%</TableCell>

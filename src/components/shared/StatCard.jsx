@@ -147,7 +147,7 @@ const StatCard = ({
         boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
         display: 'flex',
         flexDirection: 'column',
-        gap: progress !== undefined ? '10px' : 0,
+        gap: '10px',
         position: 'relative',
         overflow: 'hidden',
         transition: 'transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease',
@@ -322,36 +322,51 @@ const StatCard = ({
         />
       )}
 
-      {progress !== undefined && (
-        <Box
-          sx={{ display: 'flex', alignItems: 'center', gap: 1, position: 'relative', zIndex: 1 }}
-        >
-          <LinearProgress
-            variant="determinate"
-            value={Math.min(100, Math.max(0, progress))}
-            sx={{
-              flex: 1,
-              height: 6,
-              borderRadius: 3,
-              bgcolor: isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB',
-              '& .MuiLinearProgress-bar': {
+      {/* Always rendered, even when this card has no `progress` (e.g. it
+          uses `subtitle` instead) — reserves the same bottom-row height as
+          a sibling card that does have one, so a row mixing both kinds of
+          StatCard (see AdmissionProcessing.jsx's "Total Applications" next
+          to its progress-bar siblings) still lines up instead of this
+          card's Paper coming out shorter. */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          position: 'relative',
+          zIndex: 1,
+          minHeight: 20,
+        }}
+      >
+        {progress !== undefined && (
+          <>
+            <LinearProgress
+              variant="determinate"
+              value={Math.min(100, Math.max(0, progress))}
+              sx={{
+                flex: 1,
+                height: 6,
                 borderRadius: 3,
-                bgcolor: isDark ? '#fff' : scheme.color,
-              },
-            }}
-          />
-          <Typography
-            sx={{
-              fontSize: 11,
-              fontWeight: 700,
-              color: isDark ? '#ffffff' : scheme.color,
-              flexShrink: 0,
-            }}
-          >
-            {Math.round(progress)}%
-          </Typography>
-        </Box>
-      )}
+                bgcolor: isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB',
+                '& .MuiLinearProgress-bar': {
+                  borderRadius: 3,
+                  bgcolor: isDark ? '#fff' : scheme.color,
+                },
+              }}
+            />
+            <Typography
+              sx={{
+                fontSize: 11,
+                fontWeight: 700,
+                color: isDark ? '#ffffff' : scheme.color,
+                flexShrink: 0,
+              }}
+            >
+              {Math.round(progress)}%
+            </Typography>
+          </>
+        )}
+      </Box>
     </Paper>
   );
 

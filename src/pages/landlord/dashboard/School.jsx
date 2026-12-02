@@ -420,10 +420,9 @@ const ReviewModal = ({ open, onClose, prospect, onApprove, onReject, loading }) 
       <Divider />
       <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
         <Button
-          variant="contained"
+          variant="outlined"
           size="small"
           onClick={onClose}
-          color="inherit"
           sx={{ borderRadius: 2, textTransform: 'none' }}
         >
           Close

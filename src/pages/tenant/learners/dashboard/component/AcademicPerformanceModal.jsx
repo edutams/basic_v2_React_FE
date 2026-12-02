@@ -31,10 +31,10 @@ const gradeColor = (grade) => {
 
 const SummaryStat = ({ label, value }) => (
   <Box sx={{ textAlign: 'center', flex: 1, minWidth: 90 }}>
-    <Typography fontWeight={800} sx={{ fontSize: 18, color: '#111827', lineHeight: 1 }}>
+    <Typography fontWeight={800} sx={{ fontSize: 18, color: 'text.primary', lineHeight: 1 }}>
       {value}
     </Typography>
-    <Typography sx={{ fontSize: '0.65rem', color: '#6B7280', fontWeight: 600, mt: 0.4 }}>
+    <Typography sx={{ fontSize: '0.65rem', color: 'text.secondary', fontWeight: 600, mt: 0.4 }}>
       {label}
     </Typography>
   </Box>
@@ -48,8 +48,9 @@ const ReportSkeleton = () => (
       direction="row"
       flexWrap="wrap"
       sx={{
-        bgcolor: '#F8FAFC',
-        border: '1px solid #E2E8F0',
+        bgcolor: 'action.hover',
+        border: '1px solid',
+        borderColor: 'divider',
         borderRadius: '8px',
         py: 1.25,
         px: 1,
@@ -146,7 +147,7 @@ const AcademicPerformanceModal = ({ open, onClose, sessionTermId }) => {
       <DialogTitle sx={{ fontWeight: 700 }}>
         Detailed Results
         {report?.session_term && (
-          <Typography component="span" sx={{ ml: 1, fontSize: '0.78rem', color: '#6B7280' }}>
+          <Typography component="span" sx={{ ml: 1, fontSize: '0.78rem', color: 'text.secondary' }}>
             {report.session_term.session_name} · {report.session_term.term_name}
           </Typography>
         )}
@@ -165,8 +166,9 @@ const AcademicPerformanceModal = ({ open, onClose, sessionTermId }) => {
               direction="row"
               flexWrap="wrap"
               sx={{
-                bgcolor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                bgcolor: 'action.hover',
+                border: '1px solid',
+                borderColor: 'divider',
                 borderRadius: '8px',
                 py: 1.25,
                 px: 1,
@@ -223,7 +225,7 @@ const AcademicPerformanceModal = ({ open, onClose, sessionTermId }) => {
                       </TableCell>
                       <TableCell align="right">{s.position ?? '-'}</TableCell>
                       <TableCell>
-                        <Typography sx={{ fontSize: '0.75rem', color: '#6B7280' }}>
+                        <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {s.remark || '-'}
                         </Typography>
                       </TableCell>

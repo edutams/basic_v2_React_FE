@@ -580,9 +580,8 @@ const AgentSubscriptionList = ({ status, onMutate, subscriptionCharges }) => {
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
-            color="inherit"
             onClick={() => { setDiscountModalOpen(false); setDiscountRow(null); }}
             disabled={discountSaving}
           >
@@ -715,7 +714,7 @@ const AgentSubscriptionList = ({ status, onMutate, subscriptionCharges }) => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button variant="contained" size="small" color="inherit" onClick={() => setDetailModalOpen(false)}>
+          <Button variant="outlined" size="small" onClick={() => setDetailModalOpen(false)}>
             Close
           </Button>
         </DialogActions>

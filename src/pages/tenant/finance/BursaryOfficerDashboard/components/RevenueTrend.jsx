@@ -181,15 +181,23 @@ const RevenueTrend = ({
     height: 28,
     fontSize: '0.7rem',
     fontWeight: 600,
-    color: '#374151',
-    bgcolor: '#F9FAFB',
+    color: isDark ? '#E5E7EB' : '#374151',
+    bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#F9FAFB',
     borderRadius: '6px',
-    '& .MuiOutlinedInput-notchedOutline': { borderColor: '#E5E7EB' },
+    '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(229,231,235,0.8)' },
     '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#94a3b8' },
     '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#2563eb' },
   };
 
-  const menuItemSx = { fontSize: '0.75rem', '&:hover': { bgcolor: '#F3F4F6' }, '&.Mui-selected': { bgcolor: '#EEF2FF' } };
+  const menuItemSx = {
+    fontSize: '0.75rem',
+    color: isDark ? '#E5E7EB' : '#374151',
+    '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#F3F4F6' },
+    '&.Mui-selected': {
+      bgcolor: isDark ? 'rgba(99,102,241,0.2)' : '#EEF2FF',
+      '&:hover': { bgcolor: isDark ? 'rgba(99,102,241,0.28)' : '#E0E7FF' },
+    },
+  };
 
   return (
     <Box

@@ -148,7 +148,15 @@ const DailyRevenueSyncModal = ({ open, onClose, onSynced }) => {
                       '&:hover': !d.posted && !isFuture ? { bgcolor: '#FDE68A' } : undefined,
                     }}
                   >
-                    <Typography sx={{ fontSize: 12, fontWeight: 700 }}>{dayjs(d.date).format('D')}</Typography>
+                    <Typography
+                      sx={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: d.posted ? '#15803D' : isFuture ? undefined : '#92400E',
+                      }}
+                    >
+                      {dayjs(d.date).format('D')}
+                    </Typography>
                     {isSyncing ? (
                       <CircularProgress size={11} />
                     ) : d.posted ? (

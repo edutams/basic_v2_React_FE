@@ -1562,7 +1562,14 @@ const AgentSchemeOfWork = ({ isTab = false }) => {
                   borderRadius: 2,
                   p: 2,
                   textAlign: 'center',
-                  bgcolor: uploadFile ? '#f1f8e9' : '#fafafa',
+                  bgcolor: (t) =>
+                    uploadFile
+                      ? t.palette.mode === 'dark'
+                        ? 'rgba(124,179,66,0.12)'
+                        : '#f1f8e9'
+                      : t.palette.mode === 'dark'
+                        ? 'action.hover'
+                        : '#fafafa',
                   cursor: 'pointer',
                   '&:hover': { borderColor: '#7cb342' },
                 }}

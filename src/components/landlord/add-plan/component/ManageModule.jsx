@@ -40,10 +40,11 @@ const getCategoryName = (mod) => {
 const SearchInput = styled('div')(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
-  backgroundColor: '#fff',
+  backgroundColor: theme.palette.background.paper,
   borderRadius: '12px',
   padding: '8px 16px',
-  border: '1px solid #e2e8f0',
+  border: '1px solid',
+  borderColor: theme.palette.divider,
   width: '100%',
   transition: 'all 0.2s ease',
   '&:focus-within': {
@@ -156,7 +157,7 @@ const ManageModule = ({ selectedPlan, modules, currentPermissions, onSave, onCan
         display: 'flex',
         flexDirection: 'column',
         height: '90vh',
-        bgcolor: '#f8fafc',
+        bgcolor: 'background.default',
         borderRadius: '24px',
         overflow: 'hidden',
       }}
@@ -186,7 +187,7 @@ const ManageModule = ({ selectedPlan, modules, currentPermissions, onSave, onCan
                   display: 'flex',
                   alignItems: 'center',
                   gap: 1.5,
-                  bgcolor: 'white',
+                  bgcolor: 'background.paper',
                 }}
               >
                 <Avatar
@@ -218,7 +219,7 @@ const ManageModule = ({ selectedPlan, modules, currentPermissions, onSave, onCan
       {/* Persistent Action Bar */}
       <Box
         sx={{
-          bgcolor: 'white',
+          bgcolor: 'background.paper',
           borderTop: '1px solid',
           borderColor: 'divider',
           p: 2,

@@ -1729,9 +1729,8 @@ const Partner = () => {
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
             <Button
-              variant="contained"
+              variant="outlined"
               size="small"
-              color="inherit"
               onClick={() => {
                 setImpersonateConfirmOpen(false);
                 setAgentToImpersonate(null);
@@ -1756,7 +1755,7 @@ const Partner = () => {
             </Typography>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
-            <Button variant="contained" size="small" color="inherit" onClick={handleCancelDelete}>
+            <Button variant="outlined" size="small" onClick={handleCancelDelete}>
               Cancel
             </Button>
             <Button size="small" color="error" onClick={handleConfirmDelete}>
@@ -1782,9 +1781,8 @@ const Partner = () => {
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
             <Button
-              variant="contained"
+              variant="outlined"
               size="small"
-              color="inherit"
               onClick={handleCancelDeleteOrganization}
             >
               Cancel

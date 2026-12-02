@@ -2014,7 +2014,7 @@ const BroadsheetTab = () => {
                         mt: 1.5,
                         borderRadius: '10px',
                         bgcolor: isDark ? 'rgba(217,119,6,0.16)' : '#FEF3C7',
-                        color: '#92400E',
+                        color: isDark ? '#FCD34D' : '#92400E',
                         alignItems: 'center',
                         '& .MuiAlert-icon': { color: '#D97706' },
                       }}
@@ -2040,7 +2040,7 @@ const BroadsheetTab = () => {
                         {checks.missing_scores} missing scores | {checks.remarks_pending} remarks
                         pending | {checks.positions_missing} positions missing
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#92400E' }}>
+                      <Typography variant="caption" sx={{ color: isDark ? '#FCD34D' : '#92400E' }}>
                         {approvalBlockingTotal > 0
                           ? 'Please review and complete remarks/positioning before approval.'
                           : 'Missing scores do not block approval — those subjects will just show as ungraded until scored.'}
@@ -2261,6 +2261,7 @@ const BroadsheetTab = () => {
                           align="center"
                           sx={{
                             bgcolor: subjectBandColor(subjIdx).dark,
+                            color: '#1e293b',
                             fontWeight: 700,
                             borderRight: `1px solid ${borderColor}`,
                             minWidth: 200,
@@ -2719,6 +2720,7 @@ const BroadsheetTab = () => {
                                         align="center"
                                         sx={{
                                           bgcolor: subjectBandColor(subjIdx).bg,
+                                          color: '#1e293b',
                                           fontWeight: 600,
                                           minWidth: { xs: 40, sm: 48 },
                                           borderLeft: `2px solid ${subjectBandColor(subjIdx).dark}`,
@@ -2731,6 +2733,7 @@ const BroadsheetTab = () => {
                                         align="center"
                                         sx={{
                                           bgcolor: subjectBandColor(subjIdx).bg,
+                                          color: '#1e293b',
                                           fontWeight: 600,
                                           minWidth: { xs: 40, sm: 48 },
                                           borderRight: `1px solid ${borderColor}`,
@@ -2773,6 +2776,7 @@ const BroadsheetTab = () => {
                                         align="center"
                                         sx={{
                                           bgcolor: subjectBandColor(subjIdx).bg,
+                                          color: '#1e293b',
                                           fontWeight: 600,
                                           minWidth: { xs: 40, sm: 48 },
                                           borderLeft:

@@ -688,10 +688,10 @@ const ManageTeamTab = forwardRef(function ManageTeamTab(
         <Divider />
         <DialogActions sx={{ p: 2 }}>
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
             onClick={() => setOpenAddModal(false)}
-            color="inherit"
+            
             disabled={submitting}
           >
             Cancel
@@ -827,10 +827,10 @@ const ManageTeamTab = forwardRef(function ManageTeamTab(
         <Divider />
         <DialogActions sx={{ p: 2 }}>
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
             onClick={() => setOpenPermissionModal(false)}
-            color="inherit"
+            
             disabled={submitting}
           >
             Cancel
@@ -890,10 +890,10 @@ const ManageTeamTab = forwardRef(function ManageTeamTab(
         <Divider />
         <DialogActions sx={{ p: 2 }}>
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
             onClick={() => setOpenEditModal(false)}
-            color="inherit"
+            
             disabled={submitting}
           >
             Cancel
@@ -937,9 +937,8 @@ const ManageTeamTab = forwardRef(function ManageTeamTab(
             Cancel
           </Button>
           <Button
-            variant="contained"
+            variant="outlined"
             size="small"
-            color="inherit"
             onClick={handleRemoveMember}
             disabled={submitting}
           >

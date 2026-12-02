@@ -186,7 +186,7 @@ const ExpenditureDetailsTab = ({ data, loading, onViewAllTransactions }) => {
                   );
                 })
               )}
-              <TableRow sx={{ bgcolor: '#FEE2E2' }}>
+              <TableRow sx={{ bgcolor: theme.palette.mode === 'dark' ? 'rgba(239,68,68,0.18)' : '#FEE2E2' }}>
                 <TableCell sx={{ ...tdCell, fontWeight: 800 }} colSpan={2}>Total Expenditure</TableCell>
                 <TableCell sx={{ ...tdCell, fontWeight: 800 }} align="right">
                   {formatNaira(cardsTotalExpenditure)}

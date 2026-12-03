@@ -596,10 +596,10 @@ const ParentForm = ({
       {beforeActions && <Box sx={{ mt: 3 }}>{beforeActions}</Box>}
 
       <Box display="flex" justifyContent="flex-end" alignItems="center" gap={2} sx={{ mt: 3 }}>
-        <Button variant="contained" size="small" onClick={onCancel} disabled={isLoading}>
+        <Button variant="outlined" size="small" onClick={onCancel} disabled={isLoading}>
           {cancelLabel}
         </Button>
-        <Button size="small" type="submit" disabled={isLoading || !formik.isValid}>
+        <Button variant="contained" size="small" type="submit" disabled={isLoading || !formik.isValid}>
           {isLoading ? 'Saving...' : submitText || (isEdit ? 'Save Changes' : 'Add Parent')}
         </Button>
       </Box>

@@ -733,12 +733,20 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
         termStats={termStatsForModal}
       />
 
-      <Grid container spacing={3}>
+      <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
         <Grid size={{ xs: 12, md: 6 }}>
           <ParentCard
             sx={{
+              height: '100%',
               '& .MuiCardHeader-root': { pb: 0.5, pt: 1.5, px: 1.5 },
-              '& .MuiCardContent-root': { p: 1.5, '&:last-child': { pb: 1.5 } },
+              '& .MuiCardContent-root': {
+                p: 1.5,
+                '&:last-child': { pb: 1.5 },
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+              },
             }}
             title={
               <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -768,7 +776,7 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                     Add New Session
                   </Button>
                 </Box>
-                <TableContainer>
+                <TableContainer sx={{ flex: 1, overflow: 'auto' }}>
                   <Table size="small" sx={{ whiteSpace: 'nowrap' }} stickyHeader>
                     <TableHead>
                       <TableRow>
@@ -881,7 +889,7 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                     {loading ? 'Syncing...' : 'Sync Terms'}
                   </Button>
                 </Box>
-                <TableContainer>
+                <TableContainer sx={{ flex: 1, overflow: 'auto' }}>
                   <Table size="small" sx={{ whiteSpace: 'nowrap' }}>
                     <TableHead>
                       <TableRow>
@@ -1017,7 +1025,7 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                   </Box>
                 </Box>
 
-                <TableContainer>
+                <TableContainer sx={{ flex: 1, overflow: 'auto' }}>
                   <Table size="small" sx={{ whiteSpace: 'nowrap' }}>
                     <TableHead>
                       <TableRow>
@@ -1112,8 +1120,16 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
           <ParentCard
             id="generate-week-section"
             sx={{
+              height: '100%',
               '& .MuiCardHeader-root': { pb: 0.5, pt: 1.5, px: 1.5 },
-              '& .MuiCardContent-root': { p: 1.5, '&:last-child': { pb: 1.5 } },
+              '& .MuiCardContent-root': {
+                p: 1.5,
+                '&:last-child': { pb: 1.5 },
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+              },
             }}
             title={
               <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -1141,7 +1157,10 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
             }
           >
             {weeksLoading || activeSessionTermId ? (
-              <Box ref={paperRef} sx={{ position: 'relative' }}>
+              <Box
+                ref={paperRef}
+                sx={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+              >
                 <Box
                   sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}
                 >
@@ -1206,7 +1225,7 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                   />
                 )}
 
-                <TableContainer sx={{ maxHeight: 320, overflowY: 'auto' }}>
+                <TableContainer sx={{ flex: 1, maxHeight: 320, overflowY: 'auto' }}>
                   <Table size="small" stickyHeader sx={{ whiteSpace: 'nowrap' }}>
                     <TableHead>
                       <TableRow>

@@ -24,4 +24,7 @@ row above the card).
 - `src/pages/tenant/finance/payroll/PayrollProcessing/index.jsx` — already
   fixed; the 5-step wizard stepper now sits in the card header (bottom
   divider) the same way, with all 5 steps rendered inside that one card.
+- `src/pages/tenant/finance/payroll/Reports/index.jsx` — built using the
+  `ClassRegister` pattern from the start (Payroll Overview / Payment Report
+  & Advice / Staff Payslip Access tabs).
 - (others not yet surveyed)

@@ -30,6 +30,14 @@ const staffApi = {
     return response.data;
   },
 
+  // Read-only profile (contact info, emergency contact, this term's active
+  // class/subject allocations) — for the admin dashboard's global-search
+  // profile view. Distinct from getSingle(), which is the edit-form prefill.
+  getProfile: async (id) => {
+    const response = await tenantApi.get(`/school_setup/staff/${id}/profile`);
+    return response.data;
+  },
+
   create: async (data) => {
     const response = await tenantApi.post('/school_setup/staff/create_staff', data);
     return response.data;

@@ -64,9 +64,15 @@ const DashboardHeader = () => {
     }
   };
 
-  const handleResultClick = () => {
-    setSnackbar({ open: true, message: 'This page is currently under development.' });
+  const handleResultClick = (result) => {
+    if (!result.user_type) {
+      setSnackbar({ open: true, message: "Couldn't determine this user's profile type." });
+      setSearchResults(null);
+      return;
+    }
     setSearchResults(null);
+    setQuery('');
+    navigate(`/profile/${result.user_type}/${result.id}`);
   };
 
   const handleSwitchRole = (newRole) => {
@@ -175,19 +181,20 @@ const DashboardHeader = () => {
                         result.full_name ||
                         `${result.fname || ''} ${result.lname || ''}`.trim() ||
                         'Unknown';
-                      const className = result.class_name || '';
-                      const idTag = result.admission_no || result.staff_id || '';
-                      const userType = result.user_type || 'student';
-                      const userTypeLabel = result.user_type_label || 'Student';
+                      const idTag = result.admission_no || '';
+                      const userType = result.user_type || null;
+                      const userTypeLabel = result.user_type_label || 'User';
                       const tagColor =
                         userType === 'staff'
                           ? { bg: '#FEF3C7', color: '#92400E' }
-                          : { bg: '#EEF2FF', color: '#4338CA' };
+                          : userType === 'parent'
+                            ? { bg: '#DCFCE7', color: '#166534' }
+                            : { bg: '#EEF2FF', color: '#4338CA' };
 
                       return (
                         <Box
                           key={result.id || i}
-                          onClick={handleResultClick}
+                          onClick={() => handleResultClick(result)}
                           sx={{
                             px: 1.5,
                             py: 1,
@@ -220,13 +227,6 @@ const DashboardHeader = () => {
                                 size="small"
                                 sx={{ height: 16, fontSize: '0.55rem', bgcolor: tagColor.bg, color: tagColor.color }}
                               />
-                              {className && (
-                                <Chip
-                                  label={className}
-                                  size="small"
-                                  sx={{ height: 16, fontSize: '0.55rem', bgcolor: '#DCFCE7', color: '#166534' }}
-                                />
-                              )}
                             </Stack>
                             {idTag && (
                               <Typography sx={{ fontSize: '0.62rem', color: '#6B7280' }}>

@@ -87,6 +87,7 @@ const EResourcesApproval = Loadable(
 
 const CalendarPage = Loadable(lazy(() => import('@/pages/tenant/school-setup/CalendarPage')));
 const AccountSetting = Loadable(lazy(() => import('@/pages/tenant/profile/AccountSetting')));
+const UserProfilePage = Loadable(lazy(() => import('@/pages/tenant/profile/UserProfilePage')));
 const StaffManager = Loadable(lazy(() => import('@/pages/tenant/staff-manager/StaffManager')));
 const TeachingAllocations = Loadable(
   lazy(() => import('@/pages/tenant/teaching-allocations/TeachingAllocations')),
@@ -442,6 +443,14 @@ const TenantRoutes = [
         element: (
           <TenantProtectedRoute anyOf={['dashboard.profile.view', 'dashboard.profile.edit']}>
             <AccountSetting />
+          </TenantProtectedRoute>
+        ),
+      },
+      {
+        path: 'profile/:type/:id',
+        element: (
+          <TenantProtectedRoute anyOf={['learner.setup.index', 'staff.setup.index', 'parent.setup.index']}>
+            <UserProfilePage />
           </TenantProtectedRoute>
         ),
       },

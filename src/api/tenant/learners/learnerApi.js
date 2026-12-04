@@ -5,6 +5,15 @@ const learnerApi = {
   getOverviewStats: (params = {}) => tenantApi.get('/learners/overview-stats', { params }),
   getClassArms: (params = {}) => tenantApi.get('/learners/class-arms', { params }),
   getAll: (params = {}) => tenantApi.get('/learners', { params }),
+  // Read-only profile — contact info, enrolment status, current class and
+  // linked guardians — for the admin dashboard's global-search profile view.
+  getProfile: (id) => tenantApi.get(`/learners/${id}/profile`),
+  // Fees owed/paid summary + recent invoices/transactions for one learner —
+  // reuses the Bursary dashboard's existing per-student breakdown.
+  getFinancialSummary: (userId, sessionTermId) =>
+    tenantApi.get('/dashboard/bursary/student-detail', {
+      params: { user_id: userId, session_term_id: sessionTermId || undefined },
+    }),
   update: (id, data) => tenantApi.put(`/learners/${id}`, data),
   updatePhoto: (id, file) => {
     const formData = new FormData();

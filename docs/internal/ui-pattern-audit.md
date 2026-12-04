@@ -27,4 +27,7 @@ row above the card).
 - `src/pages/tenant/finance/payroll/Reports/index.jsx` — built using the
   `ClassRegister` pattern from the start (Payroll Overview / Payment Report
   & Advice / Staff Payslip Access tabs).
+- `src/pages/tenant/school-setup/CalendarPage.jsx` — already fixed when the
+  new "Weekly Activity & Roster" tab was added (Calendar Setup / Holiday
+  Setup / Weekly Activity & Roster).
 - (others not yet surveyed)

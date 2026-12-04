@@ -1,8 +1,10 @@
 import { useState, useRef } from 'react';
 import { Box, Tab, Tabs } from '@mui/material';
 import Breadcrumb from '@/layouts/landlord/shared/breadcrumb/Breadcrumb';
+import ParentCard from '@/components/shared/ParentCard';
 import SetCalendarTab from './components/SetCalendarTab';
 import HolidaySection from './components/HolidaySection';
+import WeeklyActivityRoster from './components/WeeklyActivityRoster';
 
 import ShowTourGuideButton from '@/components/shared/ShowTourGuideButton';
 
@@ -25,37 +27,55 @@ const CalendarPage = () => {
     <Box>
       <Breadcrumb title="Calendar" items={BCrumb} />
 
-      <Box
+      <ParentCard
         sx={{
-          borderBottom: 1,
-          borderColor: 'divider',
-          mb: 1.5,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 1,
+          '& .MuiCardHeader-root': { pb: 0.5, pt: 1.5, px: 1.75 },
+          '& .MuiCardContent-root': { p: 1.75, '&:last-child': { pb: 1.5 } },
         }}
-      >
-        <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)}>
-          <Tab label="Calendar Setup" />
-          <Tab label="Holiday Setup" />
-        </Tabs>
-        {/* Only Holiday Setup has a guided tour right now — showing this on
-            Calendar Setup would just be a dead button. */}
-        {activeTab === 1 && (
-          <Box sx={{ ml: 'auto' }}>
-            <ShowTourGuideButton
-              data-tour="calendar-tour"
-              onClick={() => holidayTourRef.current?.startTour()}
-            />
+        title={
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: 1,
+              borderColor: 'divider',
+              width: '100%',
+            }}
+          >
+            <Tabs
+              value={activeTab}
+              onChange={(_, v) => setActiveTab(v)}
+              variant="scrollable"
+              scrollButtons="auto"
+              sx={{
+                '& .MuiTab-root': {
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  fontSize: '15px',
+                  py: 1.5,
+                },
+              }}
+            >
+              <Tab label="Calendar Setup" />
+              <Tab label="Holiday Setup" />
+              <Tab label="Weekly Activity & Roster" />
+            </Tabs>
+            {/* Only Holiday Setup has a guided tour right now — showing this on
+                other tabs would just be a dead button. */}
+            {activeTab === 1 && (
+              <ShowTourGuideButton
+                data-tour="calendar-tour"
+                onClick={() => holidayTourRef.current?.startTour()}
+              />
+            )}
           </Box>
-        )}
-      </Box>
-
-      {activeTab === 0 && <SetCalendarTab onUpdate={handleCalendarUpdate} />}
-
-      {activeTab === 1 && <HolidaySection ref={holidayTourRef} refreshKey={refreshKey} />}
+        }
+      >
+        {activeTab === 0 && <SetCalendarTab onUpdate={handleCalendarUpdate} />}
+        {activeTab === 1 && <HolidaySection ref={holidayTourRef} refreshKey={refreshKey} />}
+        {activeTab === 2 && <WeeklyActivityRoster />}
+      </ParentCard>
     </Box>
   );
 };

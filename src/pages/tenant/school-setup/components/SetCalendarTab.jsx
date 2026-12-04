@@ -54,7 +54,6 @@ import {
 import { fetchHolidays } from '@/api/tenant/holidays/holidayApi';
 import { fetchCalendarOverview } from '@/api/tenant/calendar/calendarAnalyticsApi';
 import CalendarIntelligence from './CalendarIntelligence';
-import WeeklyActivityModal from './WeeklyActivityModal';
 import TermCalendarCard from '@/pages/tenant/school-dashboard/AdminDashboard/components/TermCalendarCard';
 import { SchoolCalendarModal } from '@/pages/tenant/staff-manager/non-teaching-dashboard/components/School-calendar';
 
@@ -647,19 +646,6 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
     }
   };
 
-  const [activityModalWeek, setActivityModalWeek] = useState(null);
-  const [weekMenuAnchor, setWeekMenuAnchor] = useState(null);
-  const [selectedWeekItem, setSelectedWeekItem] = useState(null);
-
-  const handleWeekMenuOpen = (event, item) => {
-    setWeekMenuAnchor(event.currentTarget);
-    setSelectedWeekItem(item);
-  };
-  const handleWeekMenuClose = () => {
-    setWeekMenuAnchor(null);
-    setSelectedWeekItem(null);
-  };
-
   const handleToggleWeekStatus = async (id) => {
     try {
       const response = await toggleWeekStatus(id);
@@ -1232,11 +1218,7 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                         <TableCell sx={{ fontWeight: 'bold' }}>Week</TableCell>
                         <TableCell sx={{ fontWeight: 'bold' }}>Start Date</TableCell>
                         <TableCell sx={{ fontWeight: 'bold' }}>End Date</TableCell>
-                        {/* <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell> */}
-                        <TableCell sx={{ fontWeight: 'bold' }}>Weekly Activity</TableCell>
-                        <TableCell align="center" sx={{ fontWeight: 'bold' }}>
-                          Action
-                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
                         <TableCell sx={{ fontWeight: 'bold', width: 48 }} />
                       </TableRow>
                     </TableHead>
@@ -1261,14 +1243,6 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                                 sx={{ borderRadius: '12px' }}
                               />
                             </TableCell>
-                            <TableCell>
-                              <Skeleton
-                                variant="rounded"
-                                width={70}
-                                height={22}
-                                sx={{ borderRadius: '12px' }}
-                              />
-                            </TableCell>
                             <TableCell />
                           </TableRow>
                         ))
@@ -1280,7 +1254,7 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                               <TableCell sx={{ fontWeight: 500 }}>{item.week_name}</TableCell>
                               <TableCell>{item.start_date || 'N/A'}</TableCell>
                               <TableCell>{item.end_date || 'N/A'}</TableCell>
-                              {/* <TableCell>
+                              <TableCell>
                                 <Chip
                                   label={item.status}
                                   size="small"
@@ -1291,32 +1265,26 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
                                     color: item.status === 'active' ? '#166534' : '#991b1b',
                                   }}
                                 />
-                              </TableCell> */}
-                              <TableCell>
-                                <Chip
-                                  label={item.has_activity ? 'Posted' : 'Not posted'}
-                                  size="small"
-                                  sx={{
-                                    bgcolor: item.has_activity ? '#dcfce7' : '#fef3c7',
-                                    color: item.has_activity ? '#166534' : '#92400e',
-                                    fontWeight: 500,
-                                  }}
-                                />
                               </TableCell>
                               <TableCell align="center">
-                                <IconButton
-                                  size="small"
-                                  onClick={(e) => handleWeekMenuOpen(e, item)}
-                                >
-                                  <MoreVertIcon size={18} />
-                                </IconButton>
+                                {isLast && (
+                                  <IconButton
+                                    size="small"
+                                    color="error"
+                                    onClick={() => setConfirmDeleteWeek(true)}
+                                    disabled={loading}
+                                    title="Remove last week"
+                                  >
+                                    <IconTrash size={15} />
+                                  </IconButton>
+                                )}
                               </TableCell>
                             </TableRow>
                           );
                         })
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
+                          <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
                             <Typography color="textSecondary">
                               No weeks generated yet for this term.
                             </Typography>
@@ -1673,55 +1641,6 @@ const SetCalendarTab = ({ onSaveAndContinue, onUpdate, onReadyChange }) => {
           {selectedMapping?.status === 'active' ? 'Deactivate' : 'Activate'}
         </MenuItem>
       </Menu>
-
-      {/* ── Week Row Action Menu ── */}
-      <Menu
-        anchorEl={weekMenuAnchor}
-        open={Boolean(weekMenuAnchor)}
-        onClose={handleWeekMenuClose}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        <MenuItem
-          onClick={() => {
-            setActivityModalWeek(selectedWeekItem);
-            handleWeekMenuClose();
-          }}
-        >
-          <IconEdit size={14} style={{ marginRight: 8 }} />
-          {selectedWeekItem?.has_activity ? 'Edit Weekly Activity' : 'Post Weekly Activity'}
-        </MenuItem>
-        {selectedWeekItem && weeks[weeks.length - 1]?.wk_id === selectedWeekItem.wk_id && (
-          <MenuItem
-            onClick={() => {
-              setConfirmDeleteWeek(true);
-              handleWeekMenuClose();
-            }}
-            sx={{ color: 'error.main' }}
-          >
-            <IconTrash size={14} style={{ marginRight: 8 }} />
-            Remove Last Week
-          </MenuItem>
-        )}
-      </Menu>
-
-      <WeeklyActivityModal
-        open={Boolean(activityModalWeek)}
-        weekTerm={activityModalWeek}
-        onClose={() => setActivityModalWeek(null)}
-        onSaved={() => {
-          showSnackbar(
-            activityModalWeek?.has_activity
-              ? 'Weekly activity updated successfully'
-              : 'Weekly activity posted successfully',
-            'success',
-          );
-          loadWeeksData(activeSessionTermId);
-        }}
-        onError={() =>
-          showSnackbar('Could not save this weekly activity. Please try again.', 'error')
-        }
-      />
     </Box>
   );
 };

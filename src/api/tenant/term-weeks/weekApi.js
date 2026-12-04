@@ -30,27 +30,77 @@ export const toggleWeekStatus = async (id) => {
   return response.data;
 };
 
-// List weekly activities posted for a given week (week_terms id), most recent first
-export const fetchWeekActivities = async (weekTermId) => {
-  const response = await api.get(`/weeks/${weekTermId}/activities`);
+// Save manually edited weeks
+export const saveWeeks = async (sessionTermId, weeks) => {
+  const response = await api.post(`/weeks/save/${sessionTermId}`, { weeks });
   return response.data;
 };
 
-// Post a new weekly activity for a week
-export const postWeekActivity = async (weekTermId, data) => {
+// Full term plan — every week for the term, merged with its latest posted
+// plan (title/key activities/coordinator/roster), for the Weekly Activity &
+// Roster tab. `search`/`page`/`per_page` are handled entirely server-side —
+// the frontend never filters or paginates a fully-fetched list itself.
+export const fetchTermPlan = async (sessionTermId, { search = '', page = 1, perPage = 5 } = {}) => {
+  const response = await api.get(`/weeks/term-plan/${sessionTermId}`, {
+    params: { search: search || undefined, page, per_page: perPage },
+  });
+  return response.data;
+};
+
+// Fairly auto-assigns a coordinator + duty roster to every planned week
+// (one with a title already set) that's still missing one or the other.
+export const autoFillRoster = async (sessionTermId) => {
+  const response = await api.post(`/weeks/term-plan/${sessionTermId}/auto-fill-roster`);
+  return response.data;
+};
+
+// Wipes every posted plan for the term so it can be planned from scratch.
+export const resetTermPlan = async (sessionTermId) => {
+  const response = await api.post(`/weeks/term-plan/${sessionTermId}/reset`);
+  return response.data;
+};
+
+// Server-rendered PDF of the full term plan — used for Preview, Print and
+// Download PDF alike, so all three always reflect the exact same data.
+export const downloadTermPlanPdf = async (sessionTermId) => {
+  const response = await api.get(`/weeks/term-plan/${sessionTermId}/pdf`, { responseType: 'blob' });
+  return response.data;
+};
+
+// Create or update a week's plan (title, key activities, coordinator, duty roster)
+export const postWeekPlan = async (weekTermId, data) => {
   const response = await api.post(`/weeks/${weekTermId}/activities`, data);
   return response.data;
 };
 
-// Update an existing weekly activity post
-export const updateWeekActivity = async (id, data) => {
+export const updateWeekPlan = async (id, data) => {
   const response = await api.patch(`/weeks/activities/${id}`, data);
   return response.data;
 };
 
-// Save manually edited weeks
-export const saveWeeks = async (sessionTermId, weeks) => {
-  const response = await api.post(`/weeks/save/${sessionTermId}`, { weeks });
+// Clears a week's posted plan entirely, reverting it back to unplanned.
+export const deleteWeekPlan = async (id) => {
+  const response = await api.delete(`/weeks/activities/${id}`);
+  return response.data;
+};
+
+// Real Top 5 Staff / Key Insights / Suggestions for the "Intelligent
+// Insight" panel — this term vs the previous term in the same session.
+export const fetchTermPlanInsights = async (sessionTermId) => {
+  const response = await api.get(`/weeks/term-plan/${sessionTermId}/insights`);
+  return response.data;
+};
+
+// Email the coordinator + roster staff their schedule for the week
+export const sendWeekSchedule = async (id) => {
+  const response = await api.post(`/weeks/activities/${id}/send-schedule`);
+  return response.data;
+};
+
+// Email every assigned week's coordinator + roster staff their schedule for
+// the whole term plan (server-side — not limited to the table's current page).
+export const sendAllSchedules = async (sessionTermId) => {
+  const response = await api.post(`/weeks/term-plan/${sessionTermId}/send-all-schedules`);
   return response.data;
 };
 

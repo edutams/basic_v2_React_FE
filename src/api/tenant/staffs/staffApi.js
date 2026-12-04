@@ -6,6 +6,13 @@ const staffApi = {
     return response.data;
   },
 
+  // Lightweight {id, name} list of active staff, for assignment pickers
+  // (e.g. Weekly Activity & Roster's coordinator/duty-roster selects).
+  getOptions: async () => {
+    const response = await tenantApi.get('/school_setup/staff/options');
+    return response.data;
+  },
+
   // School-wide staff counts for the stat cards — independent of whichever
   // tab/page/filter is currently being viewed.
   getCounts: async () => {

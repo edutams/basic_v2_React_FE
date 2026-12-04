@@ -28,3 +28,4 @@ export const migrateClassTeacherAllocations = migrate('class-teacher-allocations
 export const migrateSubjectTeacherAllocations = migrate('subject-teacher-allocations');
 export const migrateBursarySchedules = migrate('bursary-schedules');
 export const migrateTimetable = migrate('timetable');
+export const migrateWeeklyPlans = migrate('weekly-plans');

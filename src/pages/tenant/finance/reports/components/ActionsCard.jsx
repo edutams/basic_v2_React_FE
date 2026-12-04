@@ -1,21 +1,36 @@
 import React from 'react';
 import { Box, Typography, useTheme } from '@mui/material';
 import ParentCard from '@/components/shared/ParentCard';
-import { IconTarget, IconChevronRight, IconDatabase, IconChartBar, IconCalendar } from '@tabler/icons';
+import {
+  IconTarget,
+  IconChevronRight,
+  IconDatabase,
+  IconChartBar,
+  IconCalendar,
+  IconUsers,
+  IconStack2,
+} from '@tabler/icons';
 
-const ICONS = { database: IconDatabase, chart: IconChartBar, calendar: IconCalendar };
+const ICONS = {
+  database: IconDatabase,
+  chart: IconChartBar,
+  calendar: IconCalendar,
+  users: IconUsers,
+  layers: IconStack2,
+};
 
 // Account Summary tab's "Actions & Next Steps" card — a clickable punch
 // list, visually distinct from InsightsCard (purple header, chevron rows)
-// since it reads as actionable rather than informational.
-const ActionsCard = ({ items, onItemClick }) => {
+// since it reads as actionable rather than informational. `title` defaults
+// to the original copy so every existing caller is unaffected.
+const ActionsCard = ({ title = 'Actions & Next Steps', items, onItemClick }) => {
   const theme = useTheme();
   return (
     <ParentCard
       title={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <IconTarget size={18} color="#7C3AED" />
-          <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Actions &amp; Next Steps</Typography>
+          <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>{title}</Typography>
         </Box>
       }
       sx={{

@@ -187,6 +187,9 @@ const PostIncome = Loadable(lazy(() => import('@/pages/tenant/finance/income/Pos
 const VendorProfile = Loadable(
   lazy(() => import('@/pages/tenant/finance/vendor-management/VendorProfile')),
 );
+const SalaryStructure = Loadable(
+  lazy(() => import('@/pages/tenant/finance/payroll/SalaryStructure')),
+);
 const PostExpenditure = Loadable(
   lazy(() => import('@/pages/tenant/finance/expenditure/PostExpenditure')),
 );
@@ -870,6 +873,14 @@ const TenantRoutes = [
         element: (
           <TenantProtectedRoute permission="bursary_manager.setup.index">
             <BursarySetup />
+          </TenantProtectedRoute>
+        ),
+      },
+      {
+        path: 'payroll/salary-structure',
+        element: (
+          <TenantProtectedRoute permission="payroll_manager.salary_structure.index">
+            <SalaryStructure />
           </TenantProtectedRoute>
         ),
       },

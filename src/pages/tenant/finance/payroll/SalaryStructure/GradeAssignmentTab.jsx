@@ -1,0 +1,744 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Box,
+  Typography,
+  Grid,
+  Button,
+  TextField,
+  InputAdornment,
+  Select,
+  MenuItem,
+  FormControl,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Chip,
+  IconButton,
+  Checkbox,
+  Menu,
+  Avatar,
+  Pagination,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  ToggleButtonGroup,
+  ToggleButton,
+  useTheme,
+} from '@mui/material';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import {
+  IconSearch,
+  IconUserPlus,
+  IconChevronDown,
+  IconEye,
+  IconReplace,
+  IconReportMoney,
+  IconHistory,
+  IconEdit,
+  IconUsers,
+  IconChalkboard,
+  IconUserCheck,
+  IconUserX,
+  IconList,
+  IconLayoutGrid,
+} from '@tabler/icons';
+import ParentCard from '@/components/shared/ParentCard';
+import StatCard, { StatSubtitleParts, STAT_SUBTITLE_COLORS } from '@/components/shared/StatCard';
+import ReusableDonutChart from '@/components/shared/charts/ReusableDonutChart';
+import { LegendItem } from '@/pages/tenant/school-dashboard/AdminDashboard/common';
+import InsightsCard from '@/pages/tenant/finance/reports/components/InsightsCard';
+import ActionsCard from '@/pages/tenant/finance/reports/components/ActionsCard';
+import { useNotification } from 'src/hooks/useNotification';
+import { INITIAL_GRADES, INITIAL_STAFF, CATEGORY_META, GRADE_DISTRIBUTION_COLORS } from './mockData';
+
+const thCell = { fontWeight: 700, py: 0.75, px: 1.25 };
+const tdCell = { py: 0.5, px: 1.25 };
+const nf = new Intl.NumberFormat('en-NG');
+const ROWS_PER_PAGE = 8;
+
+const GradeAssignmentTab = () => {
+  const theme = useTheme();
+  const notify = useNotification();
+  const isDark = theme.palette.mode === 'dark';
+
+  const [staff, setStaff] = useState(INITIAL_STAFF);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [gradeFilter, setGradeFilter] = useState('All');
+  const [page, setPage] = useState(1);
+  const [viewMode, setViewMode] = useState('list');
+
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [menuRow, setMenuRow] = useState(null);
+
+  const [detailStaff, setDetailStaff] = useState(null);
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [assignTargetIds, setAssignTargetIds] = useState([]);
+  const [assignGradeId, setAssignGradeId] = useState('');
+
+  const filteredStaff = useMemo(
+    () =>
+      staff.filter((s) => {
+        const matchesSearch =
+          s.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+          s.staffId.toLowerCase().includes(searchQuery.trim().toLowerCase());
+        const matchesCategory = categoryFilter === 'All' || s.category === categoryFilter;
+        const matchesGrade = gradeFilter === 'All' || s.gradeId === gradeFilter;
+        return matchesSearch && matchesCategory && matchesGrade;
+      }),
+    [staff, searchQuery, categoryFilter, gradeFilter],
+  );
+
+  const pageCount = Math.max(1, Math.ceil(filteredStaff.length / ROWS_PER_PAGE));
+  const safePage = Math.min(page, pageCount);
+  const pagedStaff = filteredStaff.slice((safePage - 1) * ROWS_PER_PAGE, safePage * ROWS_PER_PAGE);
+
+  // Radio-style preselect: default to the first visible row whenever the
+  // page loads or a filter/search drops the previous selection out of view
+  // — same convention as StaffManager's detailPanelStaff auto-select.
+  useEffect(() => {
+    if (pagedStaff.length === 0) return;
+    const stillVisible = [...selectedIds].some((id) => pagedStaff.some((s) => s.id === id));
+    if (!stillVisible) {
+      setSelectedIds(new Set([pagedStaff[0].id]));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pagedStaff]);
+
+  const assignedCount = staff.filter((s) => s.gradeId).length;
+  const unassignedCount = staff.length - assignedCount;
+  const teachingCount = staff.filter((s) => s.category === 'Teaching').length;
+  const nonTeachingCount = staff.length - teachingCount;
+
+  const gradeCounts = useMemo(() => {
+    const counts = Object.fromEntries(INITIAL_GRADES.map((g) => [g.id, 0]));
+    staff.forEach((s) => {
+      if (s.gradeId && counts[s.gradeId] !== undefined) counts[s.gradeId] += 1;
+    });
+    return counts;
+  }, [staff]);
+
+  const topGrade = useMemo(
+    () => INITIAL_GRADES.reduce((top, g) => (gradeCounts[g.id] > (gradeCounts[top.id] || 0) ? g : top), INITIAL_GRADES[0]),
+    [gradeCounts],
+  );
+
+  const estimatedMonthlyPayroll = useMemo(() => staff.reduce((sum, s) => sum + (s.netPay || 0), 0), [staff]);
+
+  const donutData = INITIAL_GRADES.map((g) => ({
+    name: g.gradeLevel,
+    value: gradeCounts[g.id] || 0,
+    color: GRADE_DISTRIBUTION_COLORS[g.id],
+  }));
+
+  const teachingPct = staff.length ? ((teachingCount / staff.length) * 100).toFixed(1) : '0.0';
+  const nonTeachingPct = staff.length ? ((nonTeachingCount / staff.length) * 100).toFixed(1) : '0.0';
+
+  const statCards = [
+    {
+      label: 'Total Staff',
+      value: staff.length,
+      subtitle: (
+        <StatSubtitleParts
+          parts={[
+            { count: teachingCount, label: 'Teaching', color: STAT_SUBTITLE_COLORS.blue },
+            { count: nonTeachingCount, label: 'Non-Teaching', color: STAT_SUBTITLE_COLORS.muted },
+          ]}
+        />
+      ),
+      icon: IconUsers,
+      colorIndex: 0,
+    },
+    { label: 'Teaching', value: teachingCount, subtitle: `${teachingPct}% of staff`, icon: IconChalkboard, colorIndex: 1 },
+    { label: 'Non-Teaching', value: nonTeachingCount, subtitle: `${nonTeachingPct}% of staff`, icon: IconUsers, colorIndex: 2 },
+    {
+      label: 'Assigned Grade',
+      value: assignedCount,
+      subtitle: `${((assignedCount / staff.length) * 100).toFixed(1)}% of staff`,
+      icon: IconUserCheck,
+      colorIndex: 1,
+    },
+    {
+      label: 'Not Assigned',
+      value: unassignedCount,
+      subtitle: `${((unassignedCount / staff.length) * 100).toFixed(1)}% of staff`,
+      icon: IconUserX,
+      colorIndex: 4,
+    },
+  ];
+
+  const insightItems = [
+    { text: `${((assignedCount / staff.length) * 100).toFixed(1)}% of staff (${assignedCount}) have an assigned grade.` },
+    {
+      text: `${unassignedCount} staff are not assigned to any grade.`,
+      tone: 'warning',
+      action: { label: 'View', onClick: () => setGradeFilter('All') },
+    },
+    { text: `${topGrade.gradeLevel} has the highest staff count (${gradeCounts[topGrade.id]}).` },
+    { text: `Estimated monthly payroll: ₦${nf.format(estimatedMonthlyPayroll)}.` },
+  ];
+
+  const actionItems = [
+    {
+      title: `Assign grade to ${unassignedCount} unassigned staff`,
+      icon: 'users',
+      onClick: () => setGradeFilter('All'),
+    },
+    { title: 'Review and update grade structure', icon: 'layers' },
+  ];
+
+  const handleMenuOpen = (event, row) => {
+    event.stopPropagation();
+    setAnchorEl(event.currentTarget);
+    setMenuRow(row);
+  };
+  const handleMenuClose = () => setAnchorEl(null);
+
+  const toggleRow = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const openAssignDialog = (ids) => {
+    setAssignTargetIds(ids);
+    setAssignGradeId('');
+    setAssignDialogOpen(true);
+  };
+
+  const applyGradeAssignment = () => {
+    const grade = INITIAL_GRADES.find((g) => g.id === assignGradeId);
+    if (!grade) return;
+    setStaff((prev) =>
+      prev.map((s) =>
+        assignTargetIds.includes(s.id)
+          ? {
+              ...s,
+              gradeId: grade.id,
+              gradeLevel: grade.gradeLevel,
+              grossEarnings: grade.totalEarnings,
+              deductions: grade.totalDeductions,
+              netPay: grade.netPay,
+            }
+          : s,
+      ),
+    );
+    notify.success(
+      assignTargetIds.length > 1
+        ? `${assignTargetIds.length} staff assigned to ${grade.gradeLevel}.`
+        : `Assigned to ${grade.gradeLevel}.`,
+    );
+    setAssignDialogOpen(false);
+  };
+
+  return (
+    <Grid container spacing={2}>
+      <Grid size={12}>
+        <Grid container spacing={1.5}>
+          {statCards.map(({ label, value, subtitle, icon, colorIndex }) => (
+            <Grid key={label} size={{ xs: 6, sm: 4, md: 2.4 }}>
+              <StatCard
+                align="left"
+                label={label}
+                count={value}
+                subtitle={subtitle}
+                icon={icon}
+                colorIndex={colorIndex}
+              />
+            </Grid>
+          ))}
+        </Grid>
+      </Grid>
+
+      <Grid size={{ xs: 12, lg: 8 }}>
+        <Box
+          sx={{
+            border: '1px solid',
+            borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#E2E8F0',
+            borderRadius: '14px',
+            p: 1.75,
+          }}
+        >
+          <Grid container spacing={1.5} sx={{ mb: 2 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 5 }}>
+              <TextField
+                fullWidth
+                size="small"
+                placeholder="Search staff by name or staff ID..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <IconSearch size={18} />
+                    </InputAdornment>
+                  ),
+                  sx: { borderRadius: '8px' },
+                }}
+              />
+            </Grid>
+            <Grid size={{ xs: 6, sm: 3, md: 2.25 }}>
+              <FormControl fullWidth size="small">
+                <Select
+                  value={categoryFilter}
+                  onChange={(e) => {
+                    setCategoryFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  sx={{ borderRadius: '8px' }}
+                >
+                  <MenuItem value="All">Category: All</MenuItem>
+                  <MenuItem value="Teaching">Teaching</MenuItem>
+                  <MenuItem value="Non-Teaching">Non-Teaching</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid size={{ xs: 6, sm: 3, md: 2.25 }}>
+              <FormControl fullWidth size="small">
+                <Select
+                  value={gradeFilter}
+                  onChange={(e) => {
+                    setGradeFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  sx={{ borderRadius: '8px' }}
+                >
+                  <MenuItem value="All">Grade: All</MenuItem>
+                  {INITIAL_GRADES.map((g) => (
+                    <MenuItem key={g.id} value={g.id}>
+                      {g.gradeLevel}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid size={{ xs: 12, md: 2.5 }}>
+              <Box sx={{ display: 'flex', gap: 1, justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
+                <ToggleButtonGroup
+                  value={viewMode}
+                  exclusive
+                  size="small"
+                  onChange={(_, val) => val && setViewMode(val)}
+                  sx={{
+                    flexShrink: 0,
+                    '& .MuiToggleButton-root': { borderRadius: '8px !important', border: `1px solid ${theme.palette.divider}`, px: 1 },
+                  }}
+                >
+                  <ToggleButton value="list" aria-label="list view">
+                    <IconList size={17} />
+                  </ToggleButton>
+                  <ToggleButton value="grid" aria-label="grid view">
+                    <IconLayoutGrid size={17} />
+                  </ToggleButton>
+                </ToggleButtonGroup>
+                <Button
+                  variant="contained"
+                  disabled={selectedIds.size === 0}
+                  onClick={() => openAssignDialog([...selectedIds])}
+                  startIcon={<IconUserPlus size={17} />}
+                  endIcon={<IconChevronDown size={15} />}
+                  sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
+                >
+                  Assign Grade
+                </Button>
+              </Box>
+            </Grid>
+          </Grid>
+
+          {viewMode === 'list' ? (
+          <TableContainer>
+            <Table size="small" sx={{ minWidth: 900 }}>
+              <TableHead
+                sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover }}
+              >
+                <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
+                  <TableCell sx={thCell} padding="checkbox" />
+                  <TableCell sx={thCell}>Staff ID</TableCell>
+                  <TableCell sx={thCell}>Staff Name</TableCell>
+                  <TableCell sx={thCell}>Category</TableCell>
+                  <TableCell sx={thCell}>Grade</TableCell>
+                  <TableCell sx={thCell}>Gross Earnings (₦)</TableCell>
+                  <TableCell sx={thCell}>Deductions (₦)</TableCell>
+                  <TableCell sx={thCell}>Net Pay (₦)</TableCell>
+                  <TableCell sx={thCell} align="center">
+                    Action
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {pagedStaff.length > 0 ? (
+                  pagedStaff.map((row) => {
+                    const meta = CATEGORY_META[row.category];
+                    const checked = selectedIds.has(row.id);
+                    return (
+                      <TableRow
+                        key={row.id}
+                        hover
+                        selected={checked}
+                        onClick={() => toggleRow(row.id)}
+                        sx={{ cursor: 'pointer' }}
+                      >
+                        <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
+                          <Checkbox checked={checked} onChange={() => toggleRow(row.id)} />
+                        </TableCell>
+                        <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
+                        <TableCell sx={tdCell}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Avatar
+                              sx={{
+                                width: 28,
+                                height: 28,
+                                fontSize: 12.5,
+                                bgcolor: `${['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626'][row.avatarColorIndex]}22`,
+                                color: ['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626'][row.avatarColorIndex],
+                              }}
+                            >
+                              {row.fullName?.split(' ')[1]?.[0] || row.name.split(' ')[1]?.[0]}
+                            </Avatar>
+                            <Typography sx={{ fontWeight: 600, fontSize: 13 }}>{row.name}</Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={tdCell}>
+                          <Chip
+                            label={row.category}
+                            size="small"
+                            sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 11 }}
+                          />
+                        </TableCell>
+                        <TableCell sx={tdCell}>
+                          {row.gradeLevel || (
+                            <Typography sx={{ fontSize: 12, color: 'warning.main', fontWeight: 700 }}>
+                              Unassigned
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell sx={tdCell}>{row.gradeId ? nf.format(row.grossEarnings) : '—'}</TableCell>
+                        <TableCell sx={tdCell}>{row.gradeId ? nf.format(row.deductions) : '—'}</TableCell>
+                        <TableCell sx={{ ...tdCell, fontWeight: 700, color: row.gradeId ? '#15803D' : 'text.secondary' }}>
+                          {row.gradeId ? nf.format(row.netPay) : '—'}
+                        </TableCell>
+                        <TableCell sx={tdCell} align="center">
+                          <IconButton size="small" onClick={(e) => handleMenuOpen(e, row)}>
+                            <MoreVertIcon fontSize="small" />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={9} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                      No staff match the current search.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          ) : (
+          <Grid container spacing={1.5}>
+            {pagedStaff.length > 0 ? (
+              pagedStaff.map((row) => {
+                const meta = CATEGORY_META[row.category];
+                const checked = selectedIds.has(row.id);
+                return (
+                  <Grid key={row.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                    <Box
+                      onClick={() => toggleRow(row.id)}
+                      sx={{
+                        border: '1px solid',
+                        borderColor: checked ? theme.palette.primary.main : theme.palette.divider,
+                        bgcolor: checked ? (isDark ? 'rgba(99,102,241,0.08)' : 'primary.lighter') : 'transparent',
+                        borderRadius: '12px',
+                        p: 1.5,
+                        cursor: 'pointer',
+                        position: 'relative',
+                      }}
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onChange={() => toggleRow(row.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        size="small"
+                        sx={{ position: 'absolute', top: 4, right: 4, p: 0.5 }}
+                      />
+                      <IconButton
+                        size="small"
+                        onClick={(e) => handleMenuOpen(e, row)}
+                        sx={{ position: 'absolute', top: 4, right: 36 }}
+                      >
+                        <MoreVertIcon fontSize="small" />
+                      </IconButton>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, pr: 5 }}>
+                        <Avatar
+                          sx={{
+                            width: 34,
+                            height: 34,
+                            fontSize: 13.5,
+                            bgcolor: `${['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626'][row.avatarColorIndex]}22`,
+                            color: ['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626'][row.avatarColorIndex],
+                          }}
+                        >
+                          {row.fullName?.split(' ')[1]?.[0] || row.name.split(' ')[1]?.[0]}
+                        </Avatar>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography sx={{ fontWeight: 700, fontSize: 13, lineHeight: 1.3 }} noWrap>
+                            {row.name}
+                          </Typography>
+                          <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{row.staffId}</Typography>
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.75 }}>
+                        <Chip
+                          label={row.category}
+                          size="small"
+                          sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 10.5 }}
+                        />
+                        {row.gradeLevel ? (
+                          <Typography sx={{ fontSize: 12, fontWeight: 700 }}>{row.gradeLevel}</Typography>
+                        ) : (
+                          <Typography sx={{ fontSize: 11.5, color: 'warning.main', fontWeight: 700 }}>Unassigned</Typography>
+                        )}
+                      </Box>
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          pt: 0.75,
+                          borderTop: `1px dashed ${theme.palette.divider}`,
+                        }}
+                      >
+                        <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>Net Pay</Typography>
+                        <Typography sx={{ fontSize: 13, fontWeight: 800, color: row.gradeId ? '#15803D' : 'text.secondary' }}>
+                          {row.gradeId ? `₦${nf.format(row.netPay)}` : '—'}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Grid>
+                );
+              })
+            ) : (
+              <Grid size={12}>
+                <Typography align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                  No staff match the current search.
+                </Typography>
+              </Grid>
+            )}
+          </Grid>
+          )}
+
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1.5,
+              px: 1,
+              pt: 1.5,
+            }}
+          >
+            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+              Showing {(safePage - 1) * ROWS_PER_PAGE + 1} – {Math.min(safePage * ROWS_PER_PAGE, filteredStaff.length)} of{' '}
+              {filteredStaff.length} staff
+            </Typography>
+            <Pagination
+              count={pageCount}
+              page={safePage}
+              onChange={(_, val) => setPage(val)}
+              shape="rounded"
+              color="primary"
+              size="small"
+            />
+          </Box>
+        </Box>
+      </Grid>
+
+      <Grid size={{ xs: 12, lg: 4 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <InsightsCard title="Intelligent Insight" badge="AI" items={insightItems} />
+
+          <ParentCard
+            title={<Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Staff Distribution by Grades</Typography>}
+            sx={{ '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 }, '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } } }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{ width: 118, flexShrink: 0 }}>
+                <ReusableDonutChart
+                  data={donutData}
+                  height={118}
+                  innerRadius={34}
+                  outerRadius={54}
+                  centerValue={staff.length}
+                  centerTitle="Staff"
+                  valueFontSize={15}
+                  valueFormatter={(v) => v}
+                  tooltipFormatter={(value, name) => [`${value} staff`, name]}
+                />
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.6, flex: 1, minWidth: 0 }}>
+                {donutData.map((d) => (
+                  <LegendItem
+                    key={d.name}
+                    color={d.color}
+                    label={`${d.name} (${staff.length ? ((d.value / staff.length) * 100).toFixed(1) : 0}%)`}
+                    value={d.value}
+                  />
+                ))}
+              </Box>
+            </Box>
+          </ParentCard>
+
+          <ActionsCard title="Recommended Actions" items={actionItems} onItemClick={(action) => action.onClick?.()} />
+        </Box>
+      </Grid>
+
+      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
+        <MenuItem
+          onClick={() => {
+            setDetailStaff(menuRow);
+            handleMenuClose();
+          }}
+        >
+          <IconEye size={16} style={{ marginRight: 8 }} />
+          View Details
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            openAssignDialog([menuRow.id]);
+            handleMenuClose();
+          }}
+        >
+          <IconReplace size={16} style={{ marginRight: 8 }} />
+          Change Grade
+        </MenuItem>
+        <MenuItem onClick={() => notify.info('Salary Breakdown feature coming soon')}>
+          <IconReportMoney size={16} style={{ marginRight: 8 }} />
+          Salary Breakdown
+        </MenuItem>
+        <MenuItem onClick={() => notify.info('Salary History feature coming soon')}>
+          <IconHistory size={16} style={{ marginRight: 8 }} />
+          Salary History
+        </MenuItem>
+        <MenuItem onClick={() => notify.info('Edit Salary (Override) feature coming soon')}>
+          <IconEdit size={16} style={{ marginRight: 8 }} />
+          Edit Salary (Override)
+        </MenuItem>
+      </Menu>
+
+      {/* View Details */}
+      <Dialog open={Boolean(detailStaff)} onClose={() => setDetailStaff(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '16px' } }}>
+        {detailStaff && (
+          <>
+            <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Avatar sx={{ width: 40, height: 40, bgcolor: theme.palette.primary.light, color: theme.palette.primary.main }}>
+                {detailStaff.name.split(' ')[1]?.[0]}
+              </Avatar>
+              <Box>
+                <Typography sx={{ fontWeight: 700, fontSize: 16 }}>{detailStaff.name}</Typography>
+                <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>{detailStaff.staffId}</Typography>
+              </Box>
+            </DialogTitle>
+            <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Category</Typography>
+                <Chip
+                  label={detailStaff.category}
+                  size="small"
+                  sx={{
+                    bgcolor: CATEGORY_META[detailStaff.category].bg,
+                    color: CATEGORY_META[detailStaff.category].color,
+                    fontWeight: 700,
+                  }}
+                />
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Grade</Typography>
+                <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{detailStaff.gradeLevel || 'Unassigned'}</Typography>
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Gross Earnings</Typography>
+                <Typography sx={{ fontSize: 13, fontWeight: 700 }}>₦{nf.format(detailStaff.grossEarnings || 0)}</Typography>
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Deductions</Typography>
+                <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#B91C1C' }}>
+                  ₦{nf.format(detailStaff.deductions || 0)}
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1, borderTop: `1px dashed ${theme.palette.divider}` }}>
+                <Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>Net Pay</Typography>
+                <Typography sx={{ fontSize: 15, fontWeight: 800, color: '#15803D' }}>
+                  ₦{nf.format(detailStaff.netPay || 0)}
+                </Typography>
+              </Box>
+            </DialogContent>
+            <DialogActions sx={{ px: 3, pb: 2.5 }}>
+              <Button variant="outlined" color="inherit" onClick={() => setDetailStaff(null)} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                Close
+              </Button>
+              <Button
+                variant="contained"
+                onClick={() => {
+                  openAssignDialog([detailStaff.id]);
+                  setDetailStaff(null);
+                }}
+                sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px' }}
+              >
+                Change Grade
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+
+      {/* Assign / Change grade */}
+      <Dialog open={assignDialogOpen} onClose={() => setAssignDialogOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '16px' } }}>
+        <DialogTitle>
+          {assignTargetIds.length > 1 ? `Assign Grade to ${assignTargetIds.length} Staff` : 'Change Grade'}
+        </DialogTitle>
+        <DialogContent>
+          <Typography sx={{ fontWeight: 600, fontSize: 13.5, mb: 0.75, mt: 0.5 }}>Grade Level</Typography>
+          <FormControl fullWidth size="small">
+            <Select displayEmpty value={assignGradeId} onChange={(e) => setAssignGradeId(e.target.value)}>
+              <MenuItem value="" disabled>
+                Select a grade
+              </MenuItem>
+              {INITIAL_GRADES.map((g) => (
+                <MenuItem key={g.id} value={g.id}>
+                  {g.gradeLevel} — {g.category} (₦{nf.format(g.netPay)}/mo net)
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button variant="outlined" color="inherit" onClick={() => setAssignDialogOpen(false)} sx={{ textTransform: 'none', fontWeight: 600 }}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            disabled={!assignGradeId}
+            onClick={applyGradeAssignment}
+            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px' }}
+          >
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Grid>
+  );
+};
+
+export default GradeAssignmentTab;

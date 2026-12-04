@@ -51,6 +51,7 @@ import {
   IconLayersIntersect,
   IconCashBanknote,
   IconStack2,
+  IconReportMoney,
 } from '@tabler/icons-react';
 
 const iconMapper = {
@@ -104,6 +105,7 @@ const iconMapper = {
   LayersIntersect: IconLayersIntersect,
   CashBanknote: IconCashBanknote,
   Stack2: IconStack2,
+  ReportMoney: IconReportMoney,
 };
 
 const SchoolSidebarItems = () => {

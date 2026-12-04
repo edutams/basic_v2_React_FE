@@ -190,6 +190,9 @@ const VendorProfile = Loadable(
 const SalaryStructure = Loadable(
   lazy(() => import('@/pages/tenant/finance/payroll/SalaryStructure')),
 );
+const PayrollProcessing = Loadable(
+  lazy(() => import('@/pages/tenant/finance/payroll/PayrollProcessing')),
+);
 const PostExpenditure = Loadable(
   lazy(() => import('@/pages/tenant/finance/expenditure/PostExpenditure')),
 );
@@ -881,6 +884,14 @@ const TenantRoutes = [
         element: (
           <TenantProtectedRoute permission="payroll_manager.salary_structure.index">
             <SalaryStructure />
+          </TenantProtectedRoute>
+        ),
+      },
+      {
+        path: 'payroll/payroll-processing',
+        element: (
+          <TenantProtectedRoute permission="payroll_manager.payroll_processing.index">
+            <PayrollProcessing />
           </TenantProtectedRoute>
         ),
       },

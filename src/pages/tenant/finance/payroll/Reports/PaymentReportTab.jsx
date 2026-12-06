@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -9,7 +9,6 @@ import {
   Select,
   MenuItem,
   FormControl,
-  Checkbox,
   Chip,
   Table,
   TableBody,
@@ -18,6 +17,7 @@ import {
   TableHead,
   TableRow,
   Pagination,
+  Skeleton,
   useTheme,
 } from '@mui/material';
 import {
@@ -32,66 +32,122 @@ import ParentCard from '@/components/shared/ParentCard';
 import StatCard from '@/components/shared/StatCard';
 import InsightsCard from '@/pages/tenant/finance/reports/components/InsightsCard';
 import { useNotification } from 'src/hooks/useNotification';
-import { PAYROLL_STAFF, CATEGORY_META, REPORT_TOTALS, PAYMENT_ADVICE_INSIGHTS } from './mockData';
+import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
+import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
+import { CATEGORY_META } from '../SalaryStructure/mockData';
+import { formatPeriodLabel } from '../PayrollProcessing/runStatusMeta';
 
 const thCell = { fontWeight: 700, py: 0.75, px: 1.25 };
 const tdCell = { py: 0.5, px: 1.25 };
 const nf = new Intl.NumberFormat('en-NG');
+const ROWS_PER_PAGE = 5;
 
 const TABLE_HEAD_BG = (isDark) => (isDark ? 'rgba(99,102,241,0.16)' : '#E0E7FF');
+const periodKey = (periodMonth, payrollType) => `${periodMonth}|${payrollType}`;
 
 const PaymentReportTab = () => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const notify = useNotification();
 
+  const [periods, setPeriods] = useState([]);
+  const [selectedKey, setSelectedKey] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [gradeFilter, setGradeFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [grades, setGrades] = useState([]);
   const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(5);
-  const [selectedIds, setSelectedIds] = useState(new Set(PAYROLL_STAFF.map((s) => s.id)));
 
-  const filteredStaff = useMemo(
-    () =>
-      PAYROLL_STAFF.filter(
-        (s) =>
-          s.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
-          s.staffId.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-      ),
-    [searchQuery],
-  );
-  const pageCount = Math.max(1, Math.ceil(filteredStaff.length / rowsPerPage));
-  const pagedStaff = filteredStaff.slice((page - 1) * rowsPerPage, page * rowsPerPage);
+  const [run, setRun] = useState(null);
+  const [payslips, setPayslips] = useState([]);
+  const [payslipsMeta, setPayslipsMeta] = useState({ total: 0, lastPage: 1 });
+  const [loadingPayslips, setLoadingPayslips] = useState(false);
 
-  const toggleRow = (id) =>
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+  useEffect(() => {
+    salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
+    payrollReportsApi
+      .getPeriods()
+      .then((list) => {
+        setPeriods(list);
+        if (list.length > 0) setSelectedKey(periodKey(list[0].periodMonth, list[0].payrollType));
+      })
+      .catch(() => notify.error('Failed to load payroll periods.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery), 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const [selectedPeriodMonth, selectedPayrollType] = selectedKey ? selectedKey.split('|') : [null, null];
+
+  useEffect(() => {
+    if (!selectedPeriodMonth || !selectedPayrollType) return;
+    payrollReportsApi
+      .getOverview({ periodMonth: selectedPeriodMonth, payrollType: selectedPayrollType })
+      .then(({ run: r }) => setRun(r))
+      .catch(() => notify.error('Failed to load payroll totals.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPeriodMonth, selectedPayrollType]);
+
+  useEffect(() => {
+    if (!selectedPeriodMonth || !selectedPayrollType) return;
+    setLoadingPayslips(true);
+    payrollReportsApi
+      .getPayslips({
+        periodMonth: selectedPeriodMonth,
+        payrollType: selectedPayrollType,
+        search: debouncedSearchQuery,
+        category: categoryFilter,
+        gradeId: gradeFilter,
+        paymentStatus: statusFilter === 'Paid' ? 'paid' : statusFilter === 'Pending' ? 'pending' : undefined,
+        page,
+        perPage: ROWS_PER_PAGE,
+      })
+      .then(({ data, meta }) => {
+        setPayslips(data);
+        setPayslipsMeta({ total: meta.total, lastPage: meta.last_page });
+      })
+      .catch(() => notify.error('Failed to load payment report.'))
+      .finally(() => setLoadingPayslips(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPeriodMonth, selectedPayrollType, debouncedSearchQuery, categoryFilter, gradeFilter, statusFilter, page]);
+
+  const periodLabel = run ? formatPeriodLabel(run.periodMonth) : '—';
+
+  const insights = useMemo(() => {
+    if (!run) return [];
+    const deductionsPct = run.totalGross > 0 ? ((run.totalDeductions / run.totalGross) * 100).toFixed(1) : '0.0';
+    return [
+      { text: `Payroll cost is ₦${nf.format(run.totalNet)} (net) for ${periodLabel}.` },
+      { text: `${run.staffCount} staff were paid${run.paymentAdviceNo ? ' successfully' : ''}.` },
+      { text: `Deductions account for ${deductionsPct}% of total earnings (₦${nf.format(run.totalDeductions)}).` },
+    ];
+  }, [run, periodLabel]);
 
   return (
     <>
       <Grid container spacing={1.5} alignItems="flex-end" sx={{ mb: 2 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 2.5 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Report Period</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="nov2026">
-              <MenuItem value="nov2026">Nov 2026</MenuItem>
+            <Select value={selectedKey} onChange={(e) => { setSelectedKey(e.target.value); setPage(1); }} displayEmpty>
+              {periods.length === 0 && <MenuItem value="">No payroll generated yet</MenuItem>}
+              {periods.map((p) => (
+                <MenuItem key={periodKey(p.periodMonth, p.payrollType)} value={periodKey(p.periodMonth, p.payrollType)}>
+                  {p.label}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3.5 }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>or Custom Range</Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <TextField size="small" type="month" defaultValue="2026-10" sx={{ flex: 1 }} />
-            <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>To</Typography>
-            <TextField size="small" type="month" defaultValue="2026-11" sx={{ flex: 1 }} />
-          </Box>
         </Grid>
         <Grid size={{ xs: 6, sm: 3, md: 2 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Staff Category</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="All">
+            <Select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}>
               <MenuItem value="All">All Staff</MenuItem>
               <MenuItem value="Teaching">Teaching</MenuItem>
               <MenuItem value="Non-Teaching">Non-Teaching</MenuItem>
@@ -101,9 +157,10 @@ const PaymentReportTab = () => {
         <Grid size={{ xs: 6, sm: 3, md: 2 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Payment Status</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="All">
+            <Select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
               <MenuItem value="All">All Status</MenuItem>
               <MenuItem value="Paid">Paid</MenuItem>
+              <MenuItem value="Pending">Pending</MenuItem>
             </Select>
           </FormControl>
         </Grid>
@@ -122,13 +179,13 @@ const PaymentReportTab = () => {
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {[
-          { label: 'Staff in Payroll', value: REPORT_TOTALS.totalStaff, colorIndex: 0 },
-          { label: 'Total Earnings (Gross)', value: `₦${nf.format(REPORT_TOTALS.totalEarnings)}`, colorIndex: 1 },
-          { label: 'Total Deductions', value: `₦${nf.format(REPORT_TOTALS.totalDeductions)}`, colorIndex: 4 },
-          { label: 'Total Payment (Net Pay)', value: `₦${nf.format(REPORT_TOTALS.netPay)}`, colorIndex: 1 },
+          { label: 'Staff in Payroll', value: run?.staffCount ?? 0 },
+          { label: 'Total Earnings (Gross)', value: `₦${nf.format(run?.totalGross ?? 0)}` },
+          { label: 'Total Deductions', value: `₦${nf.format(run?.totalDeductions ?? 0)}` },
+          { label: 'Total Payment (Net Pay)', value: `₦${nf.format(run?.totalNet ?? 0)}` },
         ].map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
-            <StatCard align="left" accent hideIcon label={c.label} count={c.value} icon={IconBuildingBank} colorIndex={c.colorIndex} />
+            <StatCard align="left" accent hideIcon label={c.label} count={c.value} icon={IconBuildingBank} colorIndex={0} />
           </Grid>
         ))}
       </Grid>
@@ -155,19 +212,14 @@ const PaymentReportTab = () => {
               }}
               sx={{ flex: '1 1 200px', minWidth: 160 }}
             />
-            <FormControl size="small" sx={{ width: 120 }}>
-              <Select defaultValue="All">
+            <FormControl size="small" sx={{ width: 130 }}>
+              <Select value={gradeFilter} onChange={(e) => { setGradeFilter(e.target.value); setPage(1); }}>
                 <MenuItem value="All">Grade: All</MenuItem>
-              </Select>
-            </FormControl>
-            <FormControl size="small" sx={{ width: 140 }}>
-              <Select defaultValue="All">
-                <MenuItem value="All">Category: All</MenuItem>
-              </Select>
-            </FormControl>
-            <FormControl size="small" sx={{ width: 120 }}>
-              <Select defaultValue="All">
-                <MenuItem value="All">Status: All</MenuItem>
+                {grades.map((g) => (
+                  <MenuItem key={g.id} value={g.id}>
+                    {g.gradeLevel}
+                  </MenuItem>
+                ))}
               </Select>
             </FormControl>
             <Button
@@ -185,7 +237,6 @@ const PaymentReportTab = () => {
             <Table size="small" sx={{ minWidth: 900 }}>
               <TableHead sx={{ bgcolor: TABLE_HEAD_BG(isDark) }}>
                 <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
-                  <TableCell sx={thCell} padding="checkbox" />
                   <TableCell sx={thCell}>#</TableCell>
                   <TableCell sx={thCell}>Staff ID</TableCell>
                   <TableCell sx={thCell}>Staff Name</TableCell>
@@ -198,34 +249,43 @@ const PaymentReportTab = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {pagedStaff.map((row, idx) => {
-                  const meta = CATEGORY_META[row.category];
-                  return (
-                    <TableRow key={row.id} hover>
-                      <TableCell padding="checkbox">
-                        <Checkbox size="small" checked={selectedIds.has(row.id)} onChange={() => toggleRow(row.id)} />
-                      </TableCell>
-                      <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{(page - 1) * rowsPerPage + idx + 1}</TableCell>
-                      <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                      <TableCell sx={tdCell}>
-                        <Chip label={row.category} size="small" sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 11 }} />
-                      </TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
-                      <TableCell sx={tdCell}>{row.bank}</TableCell>
-                      <TableCell sx={tdCell}>{row.accountNumber}</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>{nf.format(row.netPay)}</TableCell>
-                      <TableCell sx={tdCell}>
-                        <Chip
-                          icon={<IconCircleCheck size={13} />}
-                          label="Paid"
-                          size="small"
-                          sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: 11 }}
-                        />
-                      </TableCell>
+                {loadingPayslips ? (
+                  Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
+                    <TableRow key={i}>
+                      {Array.from({ length: 9 }).map((__, j) => (
+                        <TableCell key={j} sx={tdCell}>
+                          <Skeleton variant="text" />
+                        </TableCell>
+                      ))}
                     </TableRow>
-                  );
-                })}
+                  ))
+                ) : (
+                  payslips.map((row, idx) => {
+                    const meta = CATEGORY_META[row.category];
+                    return (
+                      <TableRow key={row.id} hover>
+                        <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{(page - 1) * ROWS_PER_PAGE + idx + 1}</TableCell>
+                        <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
+                        <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
+                        <TableCell sx={tdCell}>
+                          <Chip label={row.category} size="small" sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 11 }} />
+                        </TableCell>
+                        <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
+                        <TableCell sx={tdCell}>{row.bank}</TableCell>
+                        <TableCell sx={tdCell}>{row.accountNumber}</TableCell>
+                        <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>{nf.format(row.netPay)}</TableCell>
+                        <TableCell sx={tdCell}>
+                          <Chip
+                            icon={<IconCircleCheck size={13} />}
+                            label={row.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                            size="small"
+                            sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: 11 }}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
               </TableBody>
             </Table>
           </TableContainer>
@@ -242,31 +302,10 @@ const PaymentReportTab = () => {
             }}
           >
             <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-              Showing {(page - 1) * rowsPerPage + 1} – {Math.min(page * rowsPerPage, filteredStaff.length)} of{' '}
-              {filteredStaff.length} staff
+              Showing {payslipsMeta.total === 0 ? 0 : (page - 1) * ROWS_PER_PAGE + 1} –{' '}
+              {Math.min(page * ROWS_PER_PAGE, payslipsMeta.total)} of {payslipsMeta.total} staff
             </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Pagination count={pageCount} page={page} onChange={(_, v) => setPage(v)} shape="rounded" color="primary" size="small" />
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>Rows per page</Typography>
-                <FormControl size="small">
-                  <Select
-                    value={rowsPerPage}
-                    onChange={(e) => {
-                      setRowsPerPage(e.target.value);
-                      setPage(1);
-                    }}
-                    sx={{ minWidth: 64 }}
-                  >
-                    {[5, 10, 25].map((n) => (
-                      <MenuItem key={n} value={n}>
-                        {n}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Box>
-            </Box>
+            <Pagination count={payslipsMeta.lastPage} page={page} onChange={(_, v) => setPage(v)} shape="rounded" color="primary" size="small" />
           </Box>
         </Grid>
 
@@ -277,12 +316,13 @@ const PaymentReportTab = () => {
               sx={{ '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 }, '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } } }}
             >
               <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mb: 1.5 }}>
-                Generate an official payment advice (mandate letter) to the bank for the selected payroll period.
+                The official payment advice (mandate letter) sent to the bank for this payroll period.
               </Typography>
               {[
-                ['Payroll Period:', 'November 2026'],
-                ['No. of Staff:', REPORT_TOTALS.totalStaff],
-                ['Total Payment (Net Pay):', `₦${nf.format(REPORT_TOTALS.netPay)}`],
+                ['Payroll Period:', periodLabel],
+                ['No. of Staff:', run?.staffCount ?? 0],
+                ['Advice No.:', run?.paymentAdviceNo || 'Not yet generated'],
+                ['Total Payment (Net Pay):', `₦${nf.format(run?.totalNet ?? 0)}`],
               ].map(([k, v]) => (
                 <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                   <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>{k}</Typography>
@@ -291,21 +331,11 @@ const PaymentReportTab = () => {
               ))}
               <Button
                 fullWidth
-                variant="contained"
-                color="success"
-                startIcon={<IconBuildingBank size={16} />}
-                onClick={() => notify.success('Payment advice generated.')}
-                sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, py: 1, mt: 1.5, mb: 1 }}
-              >
-                Generate Payment Advice
-              </Button>
-              <Button
-                fullWidth
                 variant="outlined"
                 color="inherit"
                 startIcon={<IconEye size={16} />}
                 onClick={() => notify.info('Preview Advice coming soon')}
-                sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, mb: 1 }}
+                sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, mt: 1.5, mb: 1 }}
               >
                 Preview Advice
               </Button>
@@ -321,7 +351,7 @@ const PaymentReportTab = () => {
               </Button>
             </ParentCard>
 
-            <InsightsCard title="Intelligent Insight" badge="AI" items={PAYMENT_ADVICE_INSIGHTS} />
+            <InsightsCard title="Payment Insights" items={insights} />
           </Box>
         </Grid>
       </Grid>

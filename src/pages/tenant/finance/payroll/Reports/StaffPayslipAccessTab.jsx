@@ -19,87 +19,141 @@ import {
   TableHead,
   TableRow,
   Pagination,
+  Skeleton,
   useTheme,
 } from '@mui/material';
-import {
-  IconSearch,
-  IconEye,
-  IconPrinter,
-  IconFileDownload,
-  IconMail,
-  IconUsers,
-  IconFileText,
-} from '@tabler/icons';
+import { IconSearch, IconEye, IconPrinter, IconFileDownload, IconMail, IconUsers, IconFileText } from '@tabler/icons';
 import ParentCard from '@/components/shared/ParentCard';
 import InsightsCard from '@/pages/tenant/finance/reports/components/InsightsCard';
 import { useNotification } from 'src/hooks/useNotification';
-import { PAYROLL_STAFF, CATEGORY_META, REPORT_TOTALS, PAYSLIP_ACCESS_INSIGHTS } from './mockData';
+import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
+import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
+import { CATEGORY_META } from '../SalaryStructure/mockData';
+import { formatPeriodLabel } from '../PayrollProcessing/runStatusMeta';
 
 const thCell = { fontWeight: 700, py: 0.6, px: 1, fontSize: 12 };
 const tdCell = { py: 0.5, px: 1, fontSize: 12.5 };
 const nf = new Intl.NumberFormat('en-NG');
 const ROWS_PER_PAGE = 5;
-
-const DEPARTMENTS_TEACHING = ['Mathematics', 'English Language', 'Basic Science', 'Social Studies'];
-const DEPARTMENTS_NON_TEACHING = ['Administration', 'Accounts', 'Facilities'];
-const departmentFor = (staff) =>
-  staff.category === 'Teaching'
-    ? DEPARTMENTS_TEACHING[staff.id % DEPARTMENTS_TEACHING.length]
-    : DEPARTMENTS_NON_TEACHING[staff.id % DEPARTMENTS_NON_TEACHING.length];
+const AVATAR_PALETTE = ['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626'];
+const periodKey = (periodMonth, payrollType) => `${periodMonth}|${payrollType}`;
 
 const StaffPayslipAccessTab = () => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const notify = useNotification();
 
+  const [periods, setPeriods] = useState([]);
+  const [selectedKey, setSelectedKey] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [gradeFilter, setGradeFilter] = useState('All');
+  const [grades, setGrades] = useState([]);
   const [page, setPage] = useState(1);
   const [selectedStaff, setSelectedStaff] = useState(null);
 
-  const filteredStaff = useMemo(
-    () =>
-      PAYROLL_STAFF.filter(
-        (s) =>
-          s.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
-          s.staffId.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-      ),
-    [searchQuery],
-  );
-  const pageCount = Math.max(1, Math.ceil(filteredStaff.length / ROWS_PER_PAGE));
-  const pagedStaff = filteredStaff.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE);
+  const [run, setRun] = useState(null);
+  const [payslips, setPayslips] = useState([]);
+  const [payslipsMeta, setPayslipsMeta] = useState({ total: 0, lastPage: 1 });
+  const [loadingPayslips, setLoadingPayslips] = useState(false);
 
-  // Radio-style preselect: default to the first visible row, same
-  // convention as Salary Structure's Grade Assignment staff table.
   useEffect(() => {
-    if (pagedStaff.length === 0) return;
-    const stillVisible = selectedStaff && pagedStaff.some((s) => s.id === selectedStaff.id);
-    if (!stillVisible) setSelectedStaff(pagedStaff[0]);
+    salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
+    payrollReportsApi
+      .getPeriods()
+      .then((list) => {
+        setPeriods(list);
+        if (list.length > 0) setSelectedKey(periodKey(list[0].periodMonth, list[0].payrollType));
+      })
+      .catch(() => notify.error('Failed to load payroll periods.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pagedStaff]);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery), 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const [selectedPeriodMonth, selectedPayrollType] = selectedKey ? selectedKey.split('|') : [null, null];
+
+  useEffect(() => {
+    if (!selectedPeriodMonth || !selectedPayrollType) return;
+    payrollReportsApi
+      .getOverview({ periodMonth: selectedPeriodMonth, payrollType: selectedPayrollType })
+      .then(({ run: r }) => setRun(r))
+      .catch(() => notify.error('Failed to load payroll totals.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPeriodMonth, selectedPayrollType]);
+
+  useEffect(() => {
+    if (!selectedPeriodMonth || !selectedPayrollType) return;
+    setLoadingPayslips(true);
+    payrollReportsApi
+      .getPayslips({
+        periodMonth: selectedPeriodMonth,
+        payrollType: selectedPayrollType,
+        search: debouncedSearchQuery,
+        category: categoryFilter,
+        gradeId: gradeFilter,
+        page,
+        perPage: ROWS_PER_PAGE,
+      })
+      .then(({ data, meta }) => {
+        setPayslips(data);
+        setPayslipsMeta({ total: meta.total, lastPage: meta.last_page });
+      })
+      .catch(() => notify.error('Failed to load staff payslips.'))
+      .finally(() => setLoadingPayslips(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPeriodMonth, selectedPayrollType, debouncedSearchQuery, categoryFilter, gradeFilter, page]);
+
+  // Default to the first visible row, same convention as Salary Structure's
+  // Grade Assignment staff table.
+  useEffect(() => {
+    if (payslips.length === 0) {
+      setSelectedStaff(null);
+      return;
+    }
+    const stillVisible = selectedStaff && payslips.some((s) => s.id === selectedStaff.id);
+    if (!stillVisible) setSelectedStaff(payslips[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payslips]);
+
+  const periodLabel = run ? formatPeriodLabel(run.periodMonth) : '—';
+  const publishedCount = payslips.filter((p) => p.publishedAt).length;
+
+  const insights = useMemo(() => {
+    if (!run) return [];
+    const publishedPct = run.staffCount > 0 ? Math.round((publishedCount / Math.max(payslips.length, 1)) * 100) : 0;
+    const avgNet = run.staffCount > 0 ? run.totalNet / run.staffCount : 0;
+    return [
+      { text: `${run.staffCount} staff have payslips for ${periodLabel}.` },
+      { text: `Average net pay per staff: ₦${nf.format(Math.round(avgNet))}.` },
+      { text: `Total payroll (net): ₦${nf.format(run.totalNet)}.` },
+    ];
+  }, [run, periodLabel, publishedCount, payslips.length]);
 
   return (
     <>
       <Grid container spacing={1.5} alignItems="flex-end" sx={{ mb: 2 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 2.5 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Report Period</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="nov2026">
-              <MenuItem value="nov2026">Nov 2026</MenuItem>
+            <Select value={selectedKey} onChange={(e) => { setSelectedKey(e.target.value); setPage(1); }} displayEmpty>
+              {periods.length === 0 && <MenuItem value="">No payroll generated yet</MenuItem>}
+              {periods.map((p) => (
+                <MenuItem key={periodKey(p.periodMonth, p.payrollType)} value={periodKey(p.periodMonth, p.payrollType)}>
+                  {p.label}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3.5 }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>or Custom Range</Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <TextField size="small" type="month" defaultValue="2026-10" sx={{ flex: 1 }} />
-            <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>To</Typography>
-            <TextField size="small" type="month" defaultValue="2026-11" sx={{ flex: 1 }} />
-          </Box>
         </Grid>
         <Grid size={{ xs: 6, sm: 3, md: 2 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Staff Category</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="All">
+            <Select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}>
               <MenuItem value="All">All Staff</MenuItem>
               <MenuItem value="Teaching">Teaching</MenuItem>
               <MenuItem value="Non-Teaching">Non-Teaching</MenuItem>
@@ -109,28 +163,22 @@ const StaffPayslipAccessTab = () => {
         <Grid size={{ xs: 6, sm: 3, md: 2 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Grade</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="All">
+            <Select value={gradeFilter} onChange={(e) => { setGradeFilter(e.target.value); setPage(1); }}>
               <MenuItem value="All">All Grades</MenuItem>
+              {grades.map((g) => (
+                <MenuItem key={g.id} value={g.id}>
+                  {g.gradeLevel}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
-        </Grid>
-        <Grid size={{ xs: 12, md: 2 }}>
-          <Button
-            fullWidth
-            variant="contained"
-            startIcon={<IconSearch size={16} />}
-            onClick={() => notify.success('Search applied.')}
-            sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-          >
-            Search
-          </Button>
         </Grid>
       </Grid>
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 4 }}>
           <ParentCard
-            title={<Typography sx={{ fontWeight: 700, fontSize: 15 }}>Staff List ({filteredStaff.length})</Typography>}
+            title={<Typography sx={{ fontWeight: 700, fontSize: 15 }}>Staff List ({payslipsMeta.total})</Typography>}
             sx={{ '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 }, '& .MuiCardContent-root': { p: 1.5, '&:last-child': { pb: 1.5 } } }}
           >
             <TextField
@@ -165,36 +213,42 @@ const StaffPayslipAccessTab = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {pagedStaff.map((row, idx) => {
-                    const meta = CATEGORY_META[row.category];
-                    const active = selectedStaff?.id === row.id;
-                    return (
-                      <TableRow
-                        key={row.id}
-                        hover
-                        selected={active}
-                        onClick={() => setSelectedStaff(row)}
-                        sx={{ cursor: 'pointer' }}
-                      >
-                        <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{(page - 1) * ROWS_PER_PAGE + idx + 1}</TableCell>
-                        <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                        <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
-                        <TableCell sx={tdCell}>
-                          <Chip label={row.category} size="small" sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 10.5 }} />
-                        </TableCell>
-                        <TableCell sx={tdCell} align="center">
-                          <IconButton size="small" onClick={(e) => { e.stopPropagation(); setSelectedStaff(row); }}>
-                            <IconEye size={16} />
-                          </IconButton>
-                        </TableCell>
+                  {loadingPayslips ? (
+                    Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
+                      <TableRow key={i}>
+                        {Array.from({ length: 5 }).map((__, j) => (
+                          <TableCell key={j} sx={tdCell}>
+                            <Skeleton variant="text" />
+                          </TableCell>
+                        ))}
                       </TableRow>
-                    );
-                  })}
+                    ))
+                  ) : (
+                    payslips.map((row, idx) => {
+                      const meta = CATEGORY_META[row.category];
+                      const active = selectedStaff?.id === row.id;
+                      return (
+                        <TableRow key={row.id} hover selected={active} onClick={() => setSelectedStaff(row)} sx={{ cursor: 'pointer' }}>
+                          <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{(page - 1) * ROWS_PER_PAGE + idx + 1}</TableCell>
+                          <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
+                          <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
+                          <TableCell sx={tdCell}>
+                            <Chip label={row.category} size="small" sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 10.5 }} />
+                          </TableCell>
+                          <TableCell sx={tdCell} align="center">
+                            <IconButton size="small" onClick={(e) => { e.stopPropagation(); setSelectedStaff(row); }}>
+                              <IconEye size={16} />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
                 </TableBody>
               </Table>
             </TableContainer>
             <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1.5 }}>
-              <Pagination count={pageCount} page={page} onChange={(_, v) => setPage(v)} shape="rounded" color="primary" size="small" />
+              <Pagination count={payslipsMeta.lastPage} page={page} onChange={(_, v) => setPage(v)} shape="rounded" color="primary" size="small" />
             </Box>
           </ParentCard>
         </Grid>
@@ -203,7 +257,11 @@ const StaffPayslipAccessTab = () => {
           <ParentCard
             title={<Typography sx={{ fontWeight: 700, fontSize: 15 }}>Staff Payslip</Typography>}
             codeModel={
-              <Chip label="Published" size="small" icon={<IconFileText size={13} />} sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700 }} />
+              selectedStaff?.publishedAt ? (
+                <Chip label="Published" size="small" icon={<IconFileText size={13} />} sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700 }} />
+              ) : (
+                <Chip label="Not Published" size="small" icon={<IconFileText size={13} />} sx={{ bgcolor: theme.palette.action.hover, color: 'text.secondary', fontWeight: 700 }} />
+              )
             }
             sx={{ '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 }, '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } } }}
           >
@@ -215,23 +273,23 @@ const StaffPayslipAccessTab = () => {
                       sx={{
                         width: 44,
                         height: 44,
-                        bgcolor: `${['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626'][selectedStaff.avatarColorIndex]}22`,
-                        color: ['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626'][selectedStaff.avatarColorIndex],
+                        bgcolor: `${AVATAR_PALETTE[selectedStaff.id % AVATAR_PALETTE.length]}22`,
+                        color: AVATAR_PALETTE[selectedStaff.id % AVATAR_PALETTE.length],
                       }}
                     >
-                      {selectedStaff.name.split(' ')[1]?.[0]}
+                      {selectedStaff.name.split(' ')[1]?.[0] || selectedStaff.name[0]}
                     </Avatar>
                     <Box>
                       <Typography sx={{ fontWeight: 700, fontSize: 14.5 }}>{selectedStaff.name}</Typography>
                       <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
                         Staff ID: {selectedStaff.staffId} &nbsp;|&nbsp; Grade: {selectedStaff.gradeLevel} &nbsp;|&nbsp; Category:{' '}
-                        {selectedStaff.category} &nbsp;|&nbsp; Department: {departmentFor(selectedStaff)}
+                        {selectedStaff.category}
                       </Typography>
                     </Box>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
                     <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>Payslip for</Typography>
-                    <Typography sx={{ fontWeight: 700, fontSize: 12.5 }}>November 2026</Typography>
+                    <Typography sx={{ fontWeight: 700, fontSize: 12.5 }}>{periodLabel}</Typography>
                   </Box>
                 </Box>
 
@@ -255,7 +313,8 @@ const StaffPayslipAccessTab = () => {
                           ['Basic Salary', selectedStaff.basicSalary],
                           ['Housing Allowance', selectedStaff.housingAllowance],
                           ['Transport Allowance', selectedStaff.transportAllowance],
-                          ['Other Allowance', selectedStaff.otherEarnings],
+                          ['Responsibility Allow.', selectedStaff.responsibilityAllowance],
+                          ['Other Earnings', selectedStaff.otherEarnings],
                         ].map(([k, v]) => (
                           <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.4 }}>
                             <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{k}</Typography>
@@ -368,9 +427,8 @@ const StaffPayslipAccessTab = () => {
                 Search and view the payslip of any staff for a selected payroll period.
               </Typography>
               {[
-                ['Selected Period:', 'November 2026'],
-                ['Total Staff:', REPORT_TOTALS.totalStaff],
-                ['Published Payslips:', `${REPORT_TOTALS.totalStaff} (100%)`],
+                ['Selected Period:', periodLabel],
+                ['Total Staff:', run?.staffCount ?? 0],
               ].map(([k, v]) => (
                 <Box key={k} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
                   <IconUsers size={14} color="#4338CA" />
@@ -380,7 +438,7 @@ const StaffPayslipAccessTab = () => {
               ))}
             </ParentCard>
 
-            <InsightsCard title="Intelligent Insight" badge="AI" items={PAYSLIP_ACCESS_INSIGHTS} />
+            <InsightsCard title="Payslip Access Insights" items={insights} />
           </Box>
         </Grid>
       </Grid>

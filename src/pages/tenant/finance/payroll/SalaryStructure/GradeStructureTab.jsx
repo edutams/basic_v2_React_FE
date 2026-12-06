@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -17,6 +17,7 @@ import {
   Chip,
   IconButton,
   Menu,
+  Skeleton,
   useTheme,
 } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -32,20 +33,23 @@ import {
   IconCoins,
 } from '@tabler/icons';
 import { useNotification } from 'src/hooks/useNotification';
+import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import AddGradeModal from './AddGradeModal';
-import { INITIAL_GRADES, CATEGORY_META, computeTotals } from './mockData';
+import { CATEGORY_META, computeTotals } from './mockData';
+import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 
 const thCell = { fontWeight: 700, py: 0.75, px: 1 };
 const tdCell = { py: 0.5, px: 1 };
 const nf = new Intl.NumberFormat('en-NG');
 
-const CellInput = ({ value, onChange }) => (
+const CellInput = ({ value, onChange, onCommit }) => (
   <TextField
     size="small"
     variant="outlined"
     type="number"
     value={value}
     onChange={(e) => onChange(Number(e.target.value) || 0)}
+    onBlur={onCommit}
     sx={{
       width: 92,
       '& .MuiOutlinedInput-input': { py: 0.6, px: 1, fontSize: 12.5 },
@@ -60,7 +64,8 @@ const GradeStructureTab = () => {
 
   const fixedColBg = isDark ? 'rgba(255,255,255,0.04)' : '#EEF2FF';
 
-  const [grades, setGrades] = useState(INITIAL_GRADES);
+  const [grades, setGrades] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [anchorEl, setAnchorEl] = useState(null);
@@ -68,6 +73,22 @@ const GradeStructureTab = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState('create');
   const [gradeToEdit, setGradeToEdit] = useState(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [gradeToDelete, setGradeToDelete] = useState(null);
+
+  const loadGrades = () => {
+    setLoading(true);
+    salaryStructureApi
+      .getGrades()
+      .then(setGrades)
+      .catch(() => notify.error('Failed to load salary grades'))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadGrades();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const filteredGrades = useMemo(
     () =>
@@ -120,6 +141,14 @@ const GradeStructureTab = () => {
     setGrades((prev) => prev.map((g) => (g.id === id ? computeTotals({ ...g, [field]: value }) : g)));
   };
 
+  // Commits on blur, not on every keystroke — the field's already been
+  // updated optimistically in local state by updateGradeField above.
+  const commitGradeField = (id) => {
+    const row = grades.find((g) => g.id === id);
+    if (!row) return;
+    salaryStructureApi.updateGrade(id, row).catch(() => notify.error(`Failed to save changes to ${row.gradeLevel}.`));
+  };
+
   const handleMenuOpen = (event, row) => {
     event.stopPropagation();
     setAnchorEl(event.currentTarget);
@@ -140,24 +169,41 @@ const GradeStructureTab = () => {
     handleMenuClose();
   };
 
-  const handleDeleteGrade = (row) => {
-    setGrades((prev) => prev.filter((g) => g.id !== row.id));
-    notify.success(`${row.gradeLevel} removed.`);
+  const requestDeleteGrade = (row) => {
+    setGradeToDelete(row);
+    setDeleteConfirmOpen(true);
     handleMenuClose();
   };
 
+  const handleDeleteGrade = () => {
+    const row = gradeToDelete;
+    if (!row) return;
+    salaryStructureApi
+      .deleteGrade(row.id)
+      .then(() => {
+        setGrades((prev) => prev.filter((g) => g.id !== row.id));
+        notify.success(`${row.gradeLevel} removed.`);
+      })
+      .catch((err) => notify.error(err.response?.data?.message || `Failed to remove ${row.gradeLevel}.`));
+  };
+
   const handleModalSubmit = (values) => {
-    if (modalMode === 'edit' && gradeToEdit) {
-      setGrades((prev) =>
-        prev.map((g) => (g.id === gradeToEdit.id ? computeTotals({ ...g, ...values }) : g)),
-      );
-      notify.success(`${values.gradeLevel} updated.`);
-    } else {
-      const id = values.gradeLevel.replace(/\s+/g, '').toUpperCase();
-      setGrades((prev) => [...prev, computeTotals({ id, ...values })]);
-      notify.success(`${values.gradeLevel} added.`);
-    }
-    setModalOpen(false);
+    const request =
+      modalMode === 'edit' && gradeToEdit
+        ? salaryStructureApi.updateGrade(gradeToEdit.id, values)
+        : salaryStructureApi.createGrade(values);
+
+    request
+      .then((saved) => {
+        setGrades((prev) =>
+          modalMode === 'edit' && gradeToEdit
+            ? prev.map((g) => (g.id === gradeToEdit.id ? saved : g))
+            : [...prev, saved],
+        );
+        notify.success(`${values.gradeLevel} ${modalMode === 'edit' ? 'updated' : 'added'}.`);
+        setModalOpen(false);
+      })
+      .catch((err) => notify.error(err.response?.data?.message || 'Failed to save grade.'));
   };
 
   return (
@@ -302,7 +348,17 @@ const GradeStructureTab = () => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {filteredGrades.length > 0 ? (
+            {loading ? (
+              Array.from({ length: 4 }).map((_, idx) => (
+                <TableRow key={idx}>
+                  {Array.from({ length: 17 }).map((__, col) => (
+                    <TableCell key={col} sx={tdCell}>
+                      <Skeleton variant="text" height={24} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : filteredGrades.length > 0 ? (
               filteredGrades.map((row, idx) => {
                 const meta = CATEGORY_META[row.category];
                 return (
@@ -317,38 +373,67 @@ const GradeStructureTab = () => {
                       />
                     </TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.basicSalary} onChange={(v) => updateGradeField(row.id, 'basicSalary', v)} />
+                      <CellInput
+                        value={row.basicSalary}
+                        onChange={(v) => updateGradeField(row.id, 'basicSalary', v)}
+                        onCommit={() => commitGradeField(row.id)}
+                      />
                     </TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.housingAllowance} onChange={(v) => updateGradeField(row.id, 'housingAllowance', v)} />
+                      <CellInput
+                        value={row.housingAllowance}
+                        onChange={(v) => updateGradeField(row.id, 'housingAllowance', v)}
+                        onCommit={() => commitGradeField(row.id)}
+                      />
                     </TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.transportAllowance} onChange={(v) => updateGradeField(row.id, 'transportAllowance', v)} />
+                      <CellInput
+                        value={row.transportAllowance}
+                        onChange={(v) => updateGradeField(row.id, 'transportAllowance', v)}
+                        onCommit={() => commitGradeField(row.id)}
+                      />
                     </TableCell>
                     <TableCell sx={tdCell}>
                       <CellInput
                         value={row.responsibilityAllowance}
                         onChange={(v) => updateGradeField(row.id, 'responsibilityAllowance', v)}
+                        onCommit={() => commitGradeField(row.id)}
                       />
                     </TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.otherEarnings} onChange={(v) => updateGradeField(row.id, 'otherEarnings', v)} />
+                      <CellInput
+                        value={row.otherEarnings}
+                        onChange={(v) => updateGradeField(row.id, 'otherEarnings', v)}
+                        onCommit={() => commitGradeField(row.id)}
+                      />
                     </TableCell>
                     <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>{nf.format(row.totalEarnings)}</TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.paye} onChange={(v) => updateGradeField(row.id, 'paye', v)} />
+                      <CellInput value={row.paye} onChange={(v) => updateGradeField(row.id, 'paye', v)} onCommit={() => commitGradeField(row.id)} />
                     </TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.pension} onChange={(v) => updateGradeField(row.id, 'pension', v)} />
+                      <CellInput
+                        value={row.pension}
+                        onChange={(v) => updateGradeField(row.id, 'pension', v)}
+                        onCommit={() => commitGradeField(row.id)}
+                      />
                     </TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.nhis} onChange={(v) => updateGradeField(row.id, 'nhis', v)} />
+                      <CellInput value={row.nhis} onChange={(v) => updateGradeField(row.id, 'nhis', v)} onCommit={() => commitGradeField(row.id)} />
                     </TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.unionDues} onChange={(v) => updateGradeField(row.id, 'unionDues', v)} />
+                      <CellInput
+                        value={row.unionDues}
+                        onChange={(v) => updateGradeField(row.id, 'unionDues', v)}
+                        onCommit={() => commitGradeField(row.id)}
+                      />
                     </TableCell>
                     <TableCell sx={tdCell}>
-                      <CellInput value={row.otherDeductions} onChange={(v) => updateGradeField(row.id, 'otherDeductions', v)} />
+                      <CellInput
+                        value={row.otherDeductions}
+                        onChange={(v) => updateGradeField(row.id, 'otherDeductions', v)}
+                        onCommit={() => commitGradeField(row.id)}
+                      />
                     </TableCell>
                     <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>{nf.format(row.totalDeductions)}</TableCell>
                     <TableCell sx={{ ...tdCell, fontWeight: 800, color: theme.palette.primary.main }}>
@@ -408,7 +493,7 @@ const GradeStructureTab = () => {
           <IconCoinOff size={16} style={{ marginRight: 8 }} />
           Add Component
         </MenuItem>
-        <MenuItem onClick={() => handleDeleteGrade(menuRow)} sx={{ color: 'error.main' }}>
+        <MenuItem onClick={() => requestDeleteGrade(menuRow)} sx={{ color: 'error.main' }}>
           <IconTrash size={16} style={{ marginRight: 8 }} />
           Delete Grade
         </MenuItem>
@@ -420,6 +505,20 @@ const GradeStructureTab = () => {
         onSubmit={handleModalSubmit}
         mode={modalMode}
         grade={gradeToEdit}
+      />
+
+      <ConfirmationDialog
+        open={deleteConfirmOpen}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleDeleteGrade}
+        title="Delete Grade"
+        message={
+          gradeToDelete
+            ? `Delete ${gradeToDelete.gradeLevel}? This cannot be undone.`
+            : 'Delete this grade? This cannot be undone.'
+        }
+        severity="error"
+        confirmText="Delete"
       />
     </>
   );

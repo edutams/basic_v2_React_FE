@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Typography, useTheme } from '@mui/material';
 import { IconReportMoney } from '@tabler/icons';
 import PageContainer from '@/components/container/PageContainer';
 import ParentCard from '@/components/shared/ParentCard';
+import payrollProcessingApi from '@/api/tenant/payroll/payrollProcessingApi';
 import PayrollStepper from './PayrollStepper';
-import SelectPeriod from './steps/SelectPeriod';
 import GeneratePayroll from './steps/GeneratePayroll';
 import ReviewApprove from './steps/ReviewApprove';
 import ProcessPayment from './steps/ProcessPayment';
@@ -14,12 +14,33 @@ const PayrollProcessing = () => {
   const theme = useTheme();
   const [activeStep, setActiveStep] = useState(0);
   const [maxStep, setMaxStep] = useState(0);
+  const [periodMonth, setPeriodMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [payrollType, setPayrollType] = useState('Regular Payroll');
+  const [run, setRun] = useState(null);
 
   const goTo = (step) => {
     setActiveStep(step);
     setMaxStep((prev) => Math.max(prev, step));
   };
-  const advance = () => goTo(Math.min(activeStep + 1, 4));
+  const advance = () => goTo(Math.min(activeStep + 1, 3));
+
+  // Changing the period/type while on Generate Payroll re-checks for an
+  // existing run for that combination — no separate "Select Period" step
+  // to click through first, the user lands directly on Generate Payroll.
+  useEffect(() => {
+    let cancelled = false;
+    payrollProcessingApi
+      .getRun({ periodMonth, payrollType })
+      .then((existingRun) => {
+        if (!cancelled) setRun(existingRun);
+      })
+      .catch(() => {
+        if (!cancelled) setRun(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [periodMonth, payrollType]);
 
   return (
     <PageContainer
@@ -62,11 +83,20 @@ const PayrollProcessing = () => {
             </Box>
           }
         >
-          {activeStep === 0 && <SelectPeriod onAdvance={advance} />}
-          {activeStep === 1 && <GeneratePayroll onAdvance={advance} />}
-          {activeStep === 2 && <ReviewApprove onAdvance={advance} />}
-          {activeStep === 3 && <ProcessPayment onBack={() => goTo(2)} onAdvance={advance} />}
-          {activeStep === 4 && <PublishPayslips />}
+          {activeStep === 0 && (
+            <GeneratePayroll
+              periodMonth={periodMonth}
+              payrollType={payrollType}
+              onChangePeriodMonth={setPeriodMonth}
+              onChangePayrollType={setPayrollType}
+              run={run}
+              setRun={setRun}
+              onAdvance={advance}
+            />
+          )}
+          {activeStep === 1 && <ReviewApprove run={run} setRun={setRun} onAdvance={advance} />}
+          {activeStep === 2 && <ProcessPayment run={run} setRun={setRun} onBack={() => goTo(1)} onAdvance={advance} />}
+          {activeStep === 3 && <PublishPayslips run={run} setRun={setRun} onBack={() => goTo(2)} />}
         </ParentCard>
       </Box>
     </PageContainer>

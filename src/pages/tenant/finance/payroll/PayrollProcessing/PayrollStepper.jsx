@@ -2,7 +2,13 @@ import React from 'react';
 import { Box, Typography, useTheme } from '@mui/material';
 import { IconCheck, IconChevronDown } from '@tabler/icons';
 
-const STEPS = ['Select Period', 'Generate Payroll', 'Review & Approve', 'Process Payment', 'Publish Payslips'];
+// "Select Period" has no content screen of its own — its fields live inline
+// at the top of "Generate Payroll" (the period is chosen *as part of*
+// generating payroll, not as a separate click-through step) — but the
+// design still shows both pills highlighted together while the user is on
+// that screen, so `activeStep`/`maxStep`/`onStepChange` stay 0-indexed over
+// the 4 real content steps and idx 0/1 both map to content step 0 here.
+const DISPLAY_STEPS = ['Select Period', 'Generate Payroll', 'Review & Approve', 'Process Payment', 'Publish Payslips'];
 
 // Mirrors the CEO design's connected-circle wizard header — reused as-is
 // across every step of Payroll Processing. `maxStep` is the furthest step
@@ -13,15 +19,16 @@ const PayrollStepper = ({ activeStep, maxStep, onStepChange }) => {
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', overflowX: 'auto', py: 0.5 }}>
-      {STEPS.map((label, idx) => {
-        const isDone = idx < activeStep;
-        const isActive = idx === activeStep;
-        const isClickable = idx <= maxStep;
+      {DISPLAY_STEPS.map((label, idx) => {
+        const contentStep = idx <= 1 ? 0 : idx - 1;
+        const isDone = idx <= 1 ? activeStep > 0 : contentStep < activeStep;
+        const isActive = idx <= 1 ? activeStep === 0 : contentStep === activeStep;
+        const isClickable = contentStep <= maxStep;
 
         return (
           <React.Fragment key={label}>
             <Box
-              onClick={() => isClickable && onStepChange(idx)}
+              onClick={() => isClickable && onStepChange(contentStep)}
               sx={{
                 display: 'flex',
                 alignItems: 'center',
@@ -63,7 +70,7 @@ const PayrollStepper = ({ activeStep, maxStep, onStepChange }) => {
               </Typography>
               {isActive && <IconChevronDown size={15} color="#fff" />}
             </Box>
-            {idx < STEPS.length - 1 && (
+            {idx < DISPLAY_STEPS.length - 1 && (
               <Box sx={{ width: 28, height: 2, bgcolor: isDone ? '#16A34A' : theme.palette.divider, flexShrink: 0, mx: 0.5 }} />
             )}
           </React.Fragment>

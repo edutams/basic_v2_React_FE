@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   TextField,
@@ -17,6 +17,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { IMaskInput } from 'react-imask';
 import dayjs from 'dayjs';
 import StaffAllocationFields from './components/StaffAllocationFields';
+import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 
 // Phone mask component
 const PhoneMaskCustom = React.forwardRef(function PhoneMaskCustom(props, ref) {
@@ -65,6 +66,12 @@ const validationSchema = Yup.object({
 });
 
 const StaffForm = ({ initialValues, onSubmit, onCancel, isLoading, mode }) => {
+  const [salaryGrades, setSalaryGrades] = useState([]);
+
+  useEffect(() => {
+    salaryStructureApi.getGrades().then(setSalaryGrades).catch(() => setSalaryGrades([]));
+  }, []);
+
   const validateAllocations = (values) => {
     const errors = {};
 
@@ -161,6 +168,7 @@ const StaffForm = ({ initialValues, onSubmit, onCancel, isLoading, mode }) => {
           : null,
         status: values.status,
         staff_type: 'teaching', // Since this is for teaching staff
+        salary_grade_id: values.salary_grade_id || null,
 
         // Include allocation data with IDs - send all allocations, let backend handle empty ones
         classAllocations: values.classAllocations || [],
@@ -234,6 +242,7 @@ const StaffForm = ({ initialValues, onSubmit, onCancel, isLoading, mode }) => {
           email: initialValues?.email || '',
           date_of_appointment: initialValues?.date_of_appointment || null,
           status: initialValues?.status || 'active',
+          salary_grade_id: initialValues?.salary_grade_id || '',
           // Allocation fields - now arrays
           classAllocations: initialValues?.classAllocations || [
             {
@@ -401,6 +410,27 @@ const StaffForm = ({ initialValues, onSubmit, onCancel, isLoading, mode }) => {
                       >
                         <MenuItem value="active">Active</MenuItem>
                         <MenuItem value="inactive">Inactive</MenuItem>
+                      </TextField>
+                    </Grid>
+                    <Grid size={{ xs: 12 }}>
+                      <TextField
+                        fullWidth
+                        select
+                        label="Salary Grade"
+                        name="salary_grade_id"
+                        value={values.salary_grade_id}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        error={touched.salary_grade_id && Boolean(errors.salary_grade_id)}
+                        helperText={touched.salary_grade_id && errors.salary_grade_id}
+                        disabled={isLoading}
+                      >
+                        <MenuItem value="">Unassigned</MenuItem>
+                        {salaryGrades.map((grade) => (
+                          <MenuItem key={grade.id} value={grade.id}>
+                            {grade.gradeLevel}
+                          </MenuItem>
+                        ))}
                       </TextField>
                     </Grid>
                   </Grid>

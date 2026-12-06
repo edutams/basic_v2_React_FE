@@ -5,6 +5,7 @@ import * as yup from 'yup';
 import { IMaskInput } from 'react-imask';
 import PropTypes from 'prop-types';
 import aclApi from '@/api/tenant/acl/aclApi';
+import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 
 const PhoneMaskCustom = React.forwardRef(function PhoneMaskCustom(props, ref) {
   const { onChange, ...other } = props;
@@ -43,6 +44,7 @@ const NonTeachingStaffForm = ({
     email: '',
     status: 'active',
     role: '',
+    salary_grade_id: '',
   },
   onSubmit,
   onCancel,
@@ -57,6 +59,7 @@ const NonTeachingStaffForm = ({
   });
 
   const [roles, setRoles] = useState([]);
+  const [salaryGrades, setSalaryGrades] = useState([]);
 
   useEffect(() => {
     const getRoles = async () => {
@@ -73,6 +76,10 @@ const NonTeachingStaffForm = ({
     };
 
     getRoles();
+  }, []);
+
+  useEffect(() => {
+    salaryStructureApi.getGrades().then(setSalaryGrades).catch(() => setSalaryGrades([]));
   }, []);
 
   return (
@@ -233,6 +240,26 @@ const NonTeachingStaffForm = ({
               {formik.errors.role}
             </Box>
           )}
+        </FormControl>
+      </Box>
+
+      <Box sx={{ mb: 3 }}>
+        <FormControl fullWidth>
+          <InputLabel>Salary Grade</InputLabel>
+          <Select
+            name="salary_grade_id"
+            value={formik.values.salary_grade_id || ''}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            label="Salary Grade"
+          >
+            <MenuItem value="">Unassigned</MenuItem>
+            {salaryGrades.map((grade) => (
+              <MenuItem key={grade.id} value={grade.id}>
+                {grade.gradeLevel}
+              </MenuItem>
+            ))}
+          </Select>
         </FormControl>
       </Box>
 

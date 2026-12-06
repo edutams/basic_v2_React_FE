@@ -383,6 +383,7 @@ const StaffManager = () => {
       date_of_appointment: null,
       status: 'active',
       role: activeTab === 'non-teaching' ? '' : undefined,
+      salary_grade_id: '',
     });
     setAddModalOpen(true);
   };
@@ -452,6 +453,7 @@ const StaffManager = () => {
             : null,
           status: staffData.status || 'active',
           role: activeTab === 'non-teaching' ? staffData.role || '' : undefined,
+          salary_grade_id: staffData.salary_grade_id || '',
 
           // New allocation arrays
           classAllocations: classAllocations,
@@ -583,6 +585,7 @@ const StaffManager = () => {
         subject_curriculum_id: values.subject_curriculum_id,
         subject_id: values.subject_id,
         subject_class_arm_id: values.subject_class_arm_id,
+        salary_grade_id: values.salary_grade_id || null,
       };
 
       // Add role for non-teaching staff
@@ -639,6 +642,7 @@ const StaffManager = () => {
         subject_class_arm_id: values.subject_class_arm_id,
         subject_curriculum_id: values.subject_curriculum_id,
         subject_id: values.subject_id,
+        salary_grade_id: values.salary_grade_id || null,
       };
 
       // Add role for non-teaching staff

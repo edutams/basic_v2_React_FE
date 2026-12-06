@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, Typography, Button, useTheme } from '@mui/material';
 import ParentCard from '@/components/shared/ParentCard';
 import {
   IconTarget,
@@ -23,7 +23,7 @@ const ICONS = {
 // list, visually distinct from InsightsCard (purple header, chevron rows)
 // since it reads as actionable rather than informational. `title` defaults
 // to the original copy so every existing caller is unaffected.
-const ActionsCard = ({ title = 'Actions & Next Steps', items, onItemClick }) => {
+const ActionsCard = ({ title = 'Actions & Next Steps', items, onItemClick, primaryAction }) => {
   const theme = useTheme();
   return (
     <ParentCard
@@ -38,6 +38,17 @@ const ActionsCard = ({ title = 'Actions & Next Steps', items, onItemClick }) => 
         '& .MuiCardContent-root': { p: 1, '&:last-child': { pb: 1 } },
       }}
     >
+      {primaryAction && (
+        <Button
+          fullWidth
+          variant="contained"
+          disabled={primaryAction.disabled}
+          onClick={primaryAction.onClick}
+          sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px', mb: 1 }}
+        >
+          {primaryAction.label}
+        </Button>
+      )}
       {items.length === 0 ? (
         <Box sx={{ minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>Nothing to show yet.</Typography>

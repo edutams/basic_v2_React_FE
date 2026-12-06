@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Box, Typography, Grid, Button, TextField, Select, MenuItem, FormControl, Table, TableBody, TableCell, TableRow, useTheme } from '@mui/material';
 import {
   IconPlayerPlay,
@@ -16,11 +16,14 @@ import ReusableDonutChart from '@/components/shared/charts/ReusableDonutChart';
 import { LegendItem } from '@/pages/tenant/school-dashboard/AdminDashboard/common';
 import InsightsCard from '@/pages/tenant/finance/reports/components/InsightsCard';
 import { useNotification } from 'src/hooks/useNotification';
+import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
+import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
 import PayrollTrendChart from './PayrollTrendChart';
-import { REPORT_TOTALS, MONTHLY_TREND, CATEGORY_BREAKDOWN, PAYROLL_BY_GRADE, PAYROLL_OVERVIEW_INSIGHTS } from './mockData';
+import { formatPeriodLabel } from '../PayrollProcessing/runStatusMeta';
 
 const nf = new Intl.NumberFormat('en-NG');
 const tdCell = { py: 0.6, px: 1, fontSize: 12.5 };
+const CATEGORY_COLORS = { Teaching: '#2563EB', 'Non-Teaching': '#9333EA' };
 
 const cardSx = (theme) => ({
   height: '100%',
@@ -38,35 +41,116 @@ const sectionTitle = (icon, label) => {
   );
 };
 
+const periodKey = (periodMonth, payrollType) => `${periodMonth}|${payrollType}`;
+
 const PayrollOverviewTab = ({ onNavigateTab }) => {
   const theme = useTheme();
   const notify = useNotification();
-  const [payslipSearch, setPayslipSearch] = useState('');
+
+  const [periods, setPeriods] = useState([]);
+  const [selectedKey, setSelectedKey] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [gradeFilter, setGradeFilter] = useState('All');
+  const [grades, setGrades] = useState([]);
+  const [trendFrom, setTrendFrom] = useState('');
+  const [trendTo, setTrendTo] = useState('');
+
+  const [run, setRun] = useState(null);
+  const [categoryBreakdown, setCategoryBreakdown] = useState([]);
+  const [payrollByGrade, setPayrollByGrade] = useState([]);
+  const [trendData, setTrendData] = useState([]);
+
+  useEffect(() => {
+    salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
+    payrollReportsApi
+      .getPeriods()
+      .then((list) => {
+        setPeriods(list);
+        if (list.length > 0) {
+          const [year, month] = list[0].periodMonth.split('-');
+          setSelectedKey(periodKey(list[0].periodMonth, list[0].payrollType));
+          setTrendFrom(`${year}-01`);
+          setTrendTo(`${year}-${month}`);
+        }
+      })
+      .catch(() => notify.error('Failed to load payroll periods.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [selectedPeriodMonth, selectedPayrollType] = selectedKey ? selectedKey.split('|') : [null, null];
+
+  useEffect(() => {
+    if (!selectedPeriodMonth || !selectedPayrollType) return;
+    payrollReportsApi
+      .getOverview({ periodMonth: selectedPeriodMonth, payrollType: selectedPayrollType, category: categoryFilter, gradeId: gradeFilter })
+      .then(({ run: r, categoryBreakdown: cb, payrollByGrade: pbg }) => {
+        setRun(r);
+        setCategoryBreakdown(cb);
+        setPayrollByGrade(pbg);
+      })
+      .catch(() => notify.error('Failed to load payroll overview.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPeriodMonth, selectedPayrollType, categoryFilter, gradeFilter]);
+
+  useEffect(() => {
+    if (!trendFrom || !trendTo || !selectedPayrollType) return;
+    payrollReportsApi
+      .getTrend({ from: trendFrom, to: trendTo, payrollType: selectedPayrollType })
+      .then(setTrendData)
+      .catch(() => notify.error('Failed to load payroll trend.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trendFrom, trendTo, selectedPayrollType]);
+
+  const donutData = useMemo(
+    () => categoryBreakdown.map((c) => ({ name: c.name, value: c.percentage, amount: c.amount, color: CATEGORY_COLORS[c.name] || '#64748B' })),
+    [categoryBreakdown],
+  );
+
+  const insights = useMemo(() => {
+    if (!run) return [];
+    const items = [];
+    const deductionsPct = run.totalGross > 0 ? ((run.totalDeductions / run.totalGross) * 100).toFixed(1) : '0.0';
+    items.push({ text: `Payroll cost for ${formatPeriodLabel(run.periodMonth)} is ₦${nf.format(run.totalGross)} across ${run.staffCount} staff.` });
+    items.push({ text: `Deductions account for ${deductionsPct}% of total earnings (₦${nf.format(run.totalDeductions)}).` });
+    if (payrollByGrade.length > 0) {
+      const top = payrollByGrade[0];
+      const pct = run.totalNet > 0 ? ((top.netPay / run.totalNet) * 100).toFixed(1) : '0.0';
+      items.push({ text: `Grade ${top.gradeLevel} has the highest payroll cost (₦${nf.format(top.netPay)}, ${pct}%).` });
+    }
+    return items;
+  }, [run, payrollByGrade]);
+
+  const periodLabel = run ? formatPeriodLabel(run.periodMonth) : '—';
+  const trendLabel = trendFrom && trendTo ? `${formatPeriodLabel(trendFrom)} – ${formatPeriodLabel(trendTo)}` : '';
 
   return (
     <>
       <Grid container spacing={1.5} alignItems="flex-end" sx={{ mb: 2 }}>
-        <Grid size={{ xs: 12, sm: 6, md: 2.5 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Period</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="2026">
-              <MenuItem value="2026">Current Year (2026)</MenuItem>
-              <MenuItem value="2025">Previous Year (2025)</MenuItem>
+            <Select value={selectedKey} onChange={(e) => setSelectedKey(e.target.value)} displayEmpty>
+              {periods.length === 0 && <MenuItem value="">No payroll generated yet</MenuItem>}
+              {periods.map((p) => (
+                <MenuItem key={periodKey(p.periodMonth, p.payrollType)} value={periodKey(p.periodMonth, p.payrollType)}>
+                  {p.label}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 3.5 }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>or Custom Range</Typography>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+          <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Trend Range</Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <TextField size="small" type="month" defaultValue="2026-01" sx={{ flex: 1 }} />
+            <TextField size="small" type="month" value={trendFrom} onChange={(e) => setTrendFrom(e.target.value)} sx={{ flex: 1 }} />
             <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>To</Typography>
-            <TextField size="small" type="month" defaultValue="2026-11" sx={{ flex: 1 }} />
+            <TextField size="small" type="month" value={trendTo} onChange={(e) => setTrendTo(e.target.value)} sx={{ flex: 1 }} />
           </Box>
         </Grid>
         <Grid size={{ xs: 6, sm: 3, md: 2 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Category</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="All">
+            <Select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
               <MenuItem value="All">All Staff</MenuItem>
               <MenuItem value="Teaching">Teaching</MenuItem>
               <MenuItem value="Non-Teaching">Non-Teaching</MenuItem>
@@ -76,8 +160,13 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
         <Grid size={{ xs: 6, sm: 3, md: 2 }}>
           <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Grade</Typography>
           <FormControl fullWidth size="small">
-            <Select defaultValue="All">
+            <Select value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)}>
               <MenuItem value="All">All Grades</MenuItem>
+              {grades.map((g) => (
+                <MenuItem key={g.id} value={g.id}>
+                  {g.gradeLevel}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
         </Grid>
@@ -96,10 +185,10 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {[
-          { label: 'Total Staff', value: REPORT_TOTALS.totalStaff, icon: IconStack2, colorIndex: 0 },
-          { label: 'Total Earnings (Gross)', value: `₦${nf.format(REPORT_TOTALS.totalEarnings)}`, icon: IconTrendingUp, colorIndex: 1 },
-          { label: 'Total Deductions', value: `₦${nf.format(REPORT_TOTALS.totalDeductions)}`, icon: IconTrendingUp, colorIndex: 4 },
-          { label: 'Total Net Pay', value: `₦${nf.format(REPORT_TOTALS.netPay)}`, icon: IconTrendingUp, colorIndex: 1 },
+          { label: 'Total Staff', value: run?.staffCount ?? 0, icon: IconStack2, colorIndex: 0 },
+          { label: 'Total Earnings (Gross)', value: `₦${nf.format(run?.totalGross ?? 0)}`, icon: IconTrendingUp, colorIndex: 1 },
+          { label: 'Total Deductions', value: `₦${nf.format(run?.totalDeductions ?? 0)}`, icon: IconTrendingUp, colorIndex: 4 },
+          { label: 'Total Net Pay', value: `₦${nf.format(run?.totalNet ?? 0)}`, icon: IconTrendingUp, colorIndex: 1 },
         ].map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
             <StatCard align="left" accent label={c.label} count={c.value} icon={c.icon} colorIndex={c.colorIndex} />
@@ -111,38 +200,38 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
         <Grid size={{ xs: 12, lg: 8 }}>
           <Grid container spacing={1.5} alignItems="stretch">
             <Grid size={{ xs: 12, md: 6 }} sx={{ display: 'flex' }}>
-              <ParentCard title={sectionTitle(IconTrendingUp, 'Payroll Trend (Jan – Nov 2026)')} sx={cardSx(theme)}>
+              <ParentCard title={sectionTitle(IconTrendingUp, `Payroll Trend (${trendLabel})`)} sx={cardSx(theme)}>
                 <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                  <PayrollTrendChart data={MONTHLY_TREND} height={260} />
+                  <PayrollTrendChart data={trendData} height={260} />
                 </Box>
               </ParentCard>
             </Grid>
             <Grid size={{ xs: 12, md: 6 }} sx={{ display: 'flex' }}>
-              <ParentCard title={sectionTitle(IconChartDonut3, 'Payroll Distribution (Jan – Nov 2026)')} sx={cardSx(theme)}>
+              <ParentCard title={sectionTitle(IconChartDonut3, `Payroll Distribution (${periodLabel})`)} sx={cardSx(theme)}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
                   <Box sx={{ width: 180, flexShrink: 0 }}>
                     <ReusableDonutChart
-                      data={CATEGORY_BREAKDOWN}
+                      data={donutData}
                       dataKey="value"
                       height={180}
                       innerRadius={55}
                       outerRadius={84}
-                      centerValue={`₦${(REPORT_TOTALS.netPay / 1000000).toFixed(2)}M`}
+                      centerValue={`₦${((run?.totalNet ?? 0) / 1000000).toFixed(2)}M`}
                       centerTitle="Net Pay"
                       valueFormatter={(v) => `${v}%`}
                       tooltipFormatter={(value, name) => [`${value}%`, name]}
                     />
                   </Box>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flex: 1, minWidth: 0 }}>
-                    {CATEGORY_BREAKDOWN.map((d) => (
-                      <LegendItem key={d.name} color={d.color} label={`${d.name}`} value={`${d.value}%`} />
+                    {donutData.map((d) => (
+                      <LegendItem key={d.name} color={d.color} label={d.name} value={`${d.value}%`} />
                     ))}
                   </Box>
                 </Box>
               </ParentCard>
             </Grid>
             <Grid size={{ xs: 12, md: 6 }} sx={{ display: 'flex' }}>
-              <ParentCard title={sectionTitle(IconStack2, 'Payroll by Grade (Jan – Nov 2026)')} sx={cardSx(theme)}>
+              <ParentCard title={sectionTitle(IconStack2, `Payroll by Grade (${periodLabel})`)} sx={cardSx(theme)}>
                 <Table size="small" sx={{ flex: 1 }}>
                   <TableBody>
                     <TableRow sx={{ '& th': { fontWeight: 700, color: 'text.secondary' } }}>
@@ -152,9 +241,9 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
                         </TableCell>
                       ))}
                     </TableRow>
-                    {PAYROLL_BY_GRADE.map((row) => (
-                      <TableRow key={row.grade}>
-                        <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.grade}</TableCell>
+                    {payrollByGrade.map((row) => (
+                      <TableRow key={row.gradeId ?? row.gradeLevel}>
+                        <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
                         <TableCell sx={tdCell}>{row.staffCount}</TableCell>
                         <TableCell sx={tdCell}>{nf.format(row.totalEarnings)}</TableCell>
                         <TableCell sx={tdCell}>{nf.format(row.deductions)}</TableCell>
@@ -163,19 +252,19 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
                     ))}
                     <TableRow sx={{ bgcolor: '#DCFCE7' }}>
                       <TableCell sx={{ ...tdCell, fontWeight: 800 }}>Total</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 800 }}>{REPORT_TOTALS.totalStaff}</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 800 }}>₦{nf.format(REPORT_TOTALS.totalEarnings)}</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 800 }}>₦{nf.format(REPORT_TOTALS.totalDeductions)}</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>₦{nf.format(REPORT_TOTALS.netPay)}</TableCell>
+                      <TableCell sx={{ ...tdCell, fontWeight: 800 }}>{run?.staffCount ?? 0}</TableCell>
+                      <TableCell sx={{ ...tdCell, fontWeight: 800 }}>₦{nf.format(run?.totalGross ?? 0)}</TableCell>
+                      <TableCell sx={{ ...tdCell, fontWeight: 800 }}>₦{nf.format(run?.totalDeductions ?? 0)}</TableCell>
+                      <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>₦{nf.format(run?.totalNet ?? 0)}</TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
               </ParentCard>
             </Grid>
             <Grid size={{ xs: 12, md: 6 }} sx={{ display: 'flex' }}>
-              <ParentCard title={sectionTitle(IconChartBar, 'Payroll Cost by Category (Jan – Nov 2026)')} sx={cardSx(theme)}>
+              <ParentCard title={sectionTitle(IconChartBar, `Payroll Cost by Category (${periodLabel})`)} sx={cardSx(theme)}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, flex: 1, justifyContent: 'center' }}>
-                  {CATEGORY_BREAKDOWN.map((c) => (
+                  {donutData.map((c) => (
                     <Box key={c.name}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
                         <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{c.name}</Typography>
@@ -196,7 +285,7 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
 
         <Grid size={{ xs: 12, lg: 4 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <InsightsCard title="AI Payroll Insights" badge="AI" items={PAYROLL_OVERVIEW_INSIGHTS} />
+            <InsightsCard title="Payroll Insights" items={insights} />
 
             <ParentCard
               title={<Typography sx={{ fontWeight: 700, fontSize: 15 }}>Payment Report & Advice</Typography>}
@@ -204,8 +293,12 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
             >
               <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Report Period</Typography>
               <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>
-                <Select defaultValue="nov2026">
-                  <MenuItem value="nov2026">Nov 2026</MenuItem>
+                <Select value={selectedKey} onChange={(e) => setSelectedKey(e.target.value)} displayEmpty>
+                  {periods.map((p) => (
+                    <MenuItem key={periodKey(p.periodMonth, p.payrollType)} value={periodKey(p.periodMonth, p.payrollType)}>
+                      {p.label}
+                    </MenuItem>
+                  ))}
                 </Select>
               </FormControl>
               <Button
@@ -237,8 +330,6 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
                 fullWidth
                 size="small"
                 placeholder="Search by staff name or staff ID..."
-                value={payslipSearch}
-                onChange={(e) => setPayslipSearch(e.target.value)}
                 InputProps={{
                   startAdornment: <IconSearch size={16} style={{ marginRight: 6, flexShrink: 0 }} />,
                 }}
@@ -246,8 +337,12 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
               />
               <Typography sx={{ fontWeight: 600, fontSize: 12, mb: 0.5 }}>Payslip Period</Typography>
               <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>
-                <Select defaultValue="nov2026">
-                  <MenuItem value="nov2026">Nov 2026</MenuItem>
+                <Select value={selectedKey} onChange={(e) => setSelectedKey(e.target.value)} displayEmpty>
+                  {periods.map((p) => (
+                    <MenuItem key={periodKey(p.periodMonth, p.payrollType)} value={periodKey(p.periodMonth, p.payrollType)}>
+                      {p.label}
+                    </MenuItem>
+                  ))}
                 </Select>
               </FormControl>
               <Button

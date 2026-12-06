@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Typography,
@@ -20,6 +20,7 @@ import {
   TableRow,
   IconButton,
   Pagination,
+  Skeleton,
   useTheme,
 } from '@mui/material';
 import {
@@ -35,13 +36,16 @@ import {
   IconUsers,
   IconClipboardCheck,
 } from '@tabler/icons';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
 import StatCard from '@/components/shared/StatCard';
 import ParentCard from '@/components/shared/ParentCard';
+import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import { useNotification } from 'src/hooks/useNotification';
+import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
+import payrollProcessingApi from '@/api/tenant/payroll/payrollProcessingApi';
 import SubTabPills from '../SubTabPills';
 import PayrollInfoBar from '../PayrollInfoBar';
-import { PAYROLL_STAFF, CATEGORY_META } from '../mockData';
+import { RUN_STATUS_META, formatPeriodLabel, formatDateLabel } from '../runStatusMeta';
+import { CATEGORY_META } from '../../SalaryStructure/mockData';
 
 const TABLE_HEAD_BG = (isDark) => (isDark ? 'rgba(99,102,241,0.16)' : '#E0E7FF');
 
@@ -51,67 +55,97 @@ const nf = new Intl.NumberFormat('en-NG');
 const ROWS_PER_PAGE = 8;
 
 const SUB_TABS = [
-  { value: 'payslips', label: `Staff Payslips (${PAYROLL_STAFF.length})` },
+  { value: 'payslips', label: 'Staff Payslips' },
   { value: 'history', label: 'Publication History' },
   { value: 'notifications', label: 'Notification Log' },
 ];
 
-const PublishPayslips = () => {
+const PublishPayslips = ({ run, setRun, onBack }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const notify = useNotification();
 
-  const [published, setPublished] = useState(false);
   const [subTab, setSubTab] = useState('payslips');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [gradeFilter, setGradeFilter] = useState('All');
+  const [grades, setGrades] = useState([]);
   const [page, setPage] = useState(1);
-  const [selectedIds, setSelectedIds] = useState(new Set(PAYROLL_STAFF.map((s) => s.id)));
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [notifyInApp, setNotifyInApp] = useState(true);
+  const [publishing, setPublishing] = useState(false);
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
 
-  const previewStaff = PAYROLL_STAFF[0];
+  const [payslips, setPayslips] = useState([]);
+  const [payslipsMeta, setPayslipsMeta] = useState({ total: 0, lastPage: 1 });
+  const [loadingPayslips, setLoadingPayslips] = useState(false);
 
-  const filteredStaff = useMemo(
-    () =>
-      PAYROLL_STAFF.filter(
-        (s) =>
-          s.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
-          s.staffId.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-      ),
-    [searchQuery],
-  );
-  const pageCount = Math.max(1, Math.ceil(filteredStaff.length / ROWS_PER_PAGE));
-  const pagedStaff = filteredStaff.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE);
+  useEffect(() => {
+    salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
+  }, []);
 
-  const toggleRow = (id) =>
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery), 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  const handlePublish = () => {
-    setPublished(true);
-    notify.success(`Published payslips to ${selectedIds.size} staff.`);
+  useEffect(() => {
+    if (!run) return;
+    setLoadingPayslips(true);
+    payrollProcessingApi
+      .getPayslips(run.id, { search: debouncedSearchQuery, category: categoryFilter, gradeId: gradeFilter, page, perPage: ROWS_PER_PAGE })
+      .then(({ data, meta }) => {
+        setPayslips(data);
+        setPayslipsMeta({ total: meta.total, lastPage: meta.last_page });
+      })
+      .catch(() => notify.error('Failed to load payroll staff.'))
+      .finally(() => setLoadingPayslips(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run?.id, debouncedSearchQuery, categoryFilter, gradeFilter, page]);
+
+  if (!run) {
+    return (
+      <Box sx={{ py: 6, textAlign: 'center' }}>
+        <Typography sx={{ color: 'text.secondary' }}>Process payment for this period first.</Typography>
+      </Box>
+    );
+  }
+
+  const statusMeta = RUN_STATUS_META[run.status] || RUN_STATUS_META.draft;
+  const periodLabel = formatPeriodLabel(run.periodMonth);
+  const published = run.status === 'published';
+
+  const handlePublish = async () => {
+    setPublishing(true);
+    try {
+      const updatedRun = await payrollProcessingApi.publish(run.id, { notifyEmail, notifyInApp });
+      setRun(updatedRun);
+      notify.success(`Published payslips to ${run.staffCount} staff.`);
+    } catch (error) {
+      notify.error(error.response?.data?.message || 'Failed to publish payslips.');
+    } finally {
+      setPublishing(false);
+    }
   };
 
   return (
     <>
       <PayrollInfoBar
         items={[
-          { label: 'Payroll Period', value: 'November 2026', icon: IconCalendar },
-          { label: 'Payroll Type', value: 'Regular Payroll', icon: IconStack2 },
-          { label: 'Total Staff', value: PAYROLL_STAFF.length, icon: IconUsers },
-          { label: 'Payment Status', value: 'Completed', icon: IconClipboardCheck, isStatus: true, statusBg: '#DCFCE7', statusColor: '#15803D' },
-          { label: 'Payment Date', value: 'Nov 14, 2026', icon: IconCalendar },
+          { label: 'Payroll Period', value: periodLabel, icon: IconCalendar },
+          { label: 'Payroll Type', value: run.payrollType, icon: IconStack2 },
+          { label: 'Total Staff', value: run.staffCount, icon: IconUsers },
+          { label: 'Status', value: statusMeta.label, icon: IconClipboardCheck, isStatus: true, statusBg: statusMeta.bg, statusColor: statusMeta.color },
+          { label: 'Payment Date', value: formatDateLabel(run.paymentProcessedAt), icon: IconCalendar },
         ]}
       />
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {[
-          { label: 'Payslips to Publish', value: PAYROLL_STAFF.length, icon: IconFileText, colorIndex: 0 },
-          { label: 'Payment Successful', value: PAYROLL_STAFF.length, icon: IconCircleCheck, colorIndex: 1 },
-          { label: 'Payment Date', value: 'Nov 14, 2026', icon: IconFileText, colorIndex: 2 },
+          { label: 'Payslips to Publish', value: run.staffCount, icon: IconFileText, colorIndex: 0 },
+          { label: 'Payment Successful', value: run.staffCount, icon: IconCircleCheck, colorIndex: 1 },
+          { label: 'Payment Date', value: formatDateLabel(run.paymentProcessedAt), icon: IconFileText, colorIndex: 2 },
           { label: 'Published', value: published ? 'Published' : 'Not Yet Published', icon: IconEye, colorIndex: published ? 1 : 3 },
         ].map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
@@ -150,19 +184,33 @@ const PublishPayslips = () => {
                   }}
                   sx={{ flex: '1 1 220px', minWidth: 180 }}
                 />
-                <FormControl size="small" sx={{ width: 140 }}>
-                  <Select defaultValue="All">
+                <FormControl size="small" sx={{ width: 150 }}>
+                  <Select
+                    value={categoryFilter}
+                    onChange={(e) => {
+                      setCategoryFilter(e.target.value);
+                      setPage(1);
+                    }}
+                  >
                     <MenuItem value="All">Category: All</MenuItem>
+                    <MenuItem value="Teaching">Teaching</MenuItem>
+                    <MenuItem value="Non-Teaching">Non-Teaching</MenuItem>
                   </Select>
                 </FormControl>
                 <FormControl size="small" sx={{ width: 130 }}>
-                  <Select defaultValue="All">
+                  <Select
+                    value={gradeFilter}
+                    onChange={(e) => {
+                      setGradeFilter(e.target.value);
+                      setPage(1);
+                    }}
+                  >
                     <MenuItem value="All">Grade: All</MenuItem>
-                  </Select>
-                </FormControl>
-                <FormControl size="small" sx={{ width: 160 }}>
-                  <Select defaultValue="All">
-                    <MenuItem value="All">Publish Status: All</MenuItem>
+                    {grades.map((g) => (
+                      <MenuItem key={g.id} value={g.id}>
+                        {g.gradeLevel}
+                      </MenuItem>
+                    ))}
                   </Select>
                 </FormControl>
                 <Button
@@ -180,7 +228,6 @@ const PublishPayslips = () => {
                 <Table size="small" sx={{ minWidth: 950 }}>
                   <TableHead sx={{ bgcolor: TABLE_HEAD_BG(isDark) }}>
                     <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
-                      <TableCell sx={thCell} padding="checkbox" />
                       <TableCell sx={thCell}>Staff ID</TableCell>
                       <TableCell sx={thCell}>Staff Name</TableCell>
                       <TableCell sx={thCell}>Category</TableCell>
@@ -194,54 +241,59 @@ const PublishPayslips = () => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {pagedStaff.map((row) => {
-                      const meta = CATEGORY_META[row.category];
-                      const checked = selectedIds.has(row.id);
-                      return (
-                        <TableRow key={row.id} hover selected={checked}>
-                          <TableCell padding="checkbox">
-                            <Checkbox checked={checked} onChange={() => toggleRow(row.id)} size="small" />
-                          </TableCell>
-                          <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
-                          <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                          <TableCell sx={tdCell}>
-                            <Chip label={row.category} size="small" sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 11 }} />
-                          </TableCell>
-                          <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
-                          <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>{nf.format(row.netPay)}</TableCell>
-                          <TableCell sx={tdCell}>
-                            <Chip
-                              icon={<IconCircleCheck size={13} />}
-                              label="Paid"
-                              size="small"
-                              sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: 11 }}
-                            />
-                          </TableCell>
-                          <TableCell sx={tdCell}>
-                            <Chip
-                              label={published ? 'Published' : 'Not Published'}
-                              size="small"
-                              sx={{
-                                bgcolor: published ? '#DCFCE7' : theme.palette.action.hover,
-                                color: published ? '#15803D' : 'text.secondary',
-                                fontWeight: 700,
-                                fontSize: 11,
-                              }}
-                            />
-                          </TableCell>
-                          <TableCell sx={tdCell} align="center">
-                            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-                              <IconButton size="small" onClick={() => notify.info('Payslip preview coming soon')}>
-                                <IconEye size={16} />
-                              </IconButton>
-                              <IconButton size="small" onClick={() => notify.info('Row actions coming soon')}>
-                                <MoreVertIcon fontSize="small" />
-                              </IconButton>
-                            </Box>
-                          </TableCell>
+                    {loadingPayslips ? (
+                      Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
+                        <TableRow key={i}>
+                          {Array.from({ length: 8 }).map((__, j) => (
+                            <TableCell key={j} sx={tdCell}>
+                              <Skeleton variant="text" />
+                            </TableCell>
+                          ))}
                         </TableRow>
-                      );
-                    })}
+                      ))
+                    ) : (
+                      payslips.map((row) => {
+                        const meta = CATEGORY_META[row.category];
+                        return (
+                          <TableRow key={row.id} hover>
+                            <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
+                            <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
+                            <TableCell sx={tdCell}>
+                              <Chip label={row.category} size="small" sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 11 }} />
+                            </TableCell>
+                            <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
+                            <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>{nf.format(row.netPay)}</TableCell>
+                            <TableCell sx={tdCell}>
+                              <Chip
+                                icon={<IconCircleCheck size={13} />}
+                                label={row.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+                                size="small"
+                                sx={{ bgcolor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: 11 }}
+                              />
+                            </TableCell>
+                            <TableCell sx={tdCell}>
+                              <Chip
+                                label={row.publishedAt ? 'Published' : 'Not Published'}
+                                size="small"
+                                sx={{
+                                  bgcolor: row.publishedAt ? '#DCFCE7' : theme.palette.action.hover,
+                                  color: row.publishedAt ? '#15803D' : 'text.secondary',
+                                  fontWeight: 700,
+                                  fontSize: 11,
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell sx={tdCell} align="center">
+                              <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                                <IconButton size="small" onClick={() => notify.info('Payslip preview coming soon')}>
+                                  <IconEye size={16} />
+                                </IconButton>
+                              </Box>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
                   </TableBody>
                 </Table>
               </TableContainer>
@@ -258,10 +310,10 @@ const PublishPayslips = () => {
                 }}
               >
                 <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-                  Showing {(page - 1) * ROWS_PER_PAGE + 1} – {Math.min(page * ROWS_PER_PAGE, filteredStaff.length)} of{' '}
-                  {filteredStaff.length} staff
+                  Showing {payslipsMeta.total === 0 ? 0 : (page - 1) * ROWS_PER_PAGE + 1} –{' '}
+                  {Math.min(page * ROWS_PER_PAGE, payslipsMeta.total)} of {payslipsMeta.total} staff
                 </Typography>
-                <Pagination count={pageCount} page={page} onChange={(_, v) => setPage(v)} shape="rounded" color="primary" size="small" />
+                <Pagination count={payslipsMeta.lastPage} page={page} onChange={(_, v) => setPage(v)} shape="rounded" color="primary" size="small" />
               </Box>
             </>
           )}
@@ -274,17 +326,18 @@ const PublishPayslips = () => {
               sx={{ '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 }, '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } } }}
             >
               <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mb: 1.5 }}>
-                Make payslips available to staff on their portal for November 2026 payroll.
+                Make payslips available to all {run.staffCount} staff on their portal for {periodLabel} payroll.
               </Typography>
               <Button
                 fullWidth
                 variant="contained"
                 color="success"
                 startIcon={<IconSend size={16} />}
-                onClick={handlePublish}
+                disabled={publishing || published || run.status !== 'payment_processed'}
+                onClick={() => setPublishConfirmOpen(true)}
                 sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, py: 1, mb: 1 }}
               >
-                Publish to Staff ({selectedIds.size})
+                {publishing ? 'Publishing...' : published ? 'Already Published' : `Publish to Staff (${run.staffCount})`}
               </Button>
               <Button
                 fullWidth
@@ -304,75 +357,29 @@ const PublishPayslips = () => {
                 control={<Checkbox size="small" checked={notifyInApp} onChange={(e) => setNotifyInApp(e.target.checked)} />}
                 label={<Typography sx={{ fontSize: 12.5 }}>Notify staff by in-app notification</Typography>}
               />
-            </ParentCard>
-
-            <ParentCard
-              title={<Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Payslip Preview</Typography>}
-              sx={{ '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 }, '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } } }}
-            >
-              <Typography sx={{ fontSize: 11.5, color: 'text.secondary', mb: 1 }}>
-                View sample payslip for the selected period.
-              </Typography>
-              <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: '10px', p: 1.5 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: 12 }}>Metropolitan College Secondary School</Typography>
-                  <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>Staff Payslip — November</Typography>
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, mb: 1 }}>
-                  <Typography sx={{ fontSize: 11.5 }}>Name: {previewStaff.name}</Typography>
-                  <Typography sx={{ fontSize: 11.5 }}>Staff ID: {previewStaff.staffId}</Typography>
-                  <Typography sx={{ fontSize: 11.5 }}>Grade: {previewStaff.gradeLevel}</Typography>
-                  <Typography sx={{ fontSize: 11.5 }}>Category: {previewStaff.category}</Typography>
-                </Box>
-                <Grid container spacing={1}>
-                  <Grid size={6}>
-                    <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#15803D' }}>Earnings (₦)</Typography>
-                    {[
-                      ['Basic Salary', previewStaff.basicSalary],
-                      ['Housing Allowance', previewStaff.housingAllowance],
-                      ['Transport Allowance', previewStaff.transportAllowance],
-                      ['Responsibility Allow.', previewStaff.responsibilityAllowance],
-                      ['Other Earnings', previewStaff.otherEarnings],
-                    ].map(([k, v]) => (
-                      <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <Typography sx={{ fontSize: 10.5, color: 'text.secondary' }}>{k}</Typography>
-                        <Typography sx={{ fontSize: 10.5 }}>{nf.format(v)}</Typography>
-                      </Box>
-                    ))}
-                  </Grid>
-                  <Grid size={6}>
-                    <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#B91C1C' }}>Deductions (₦)</Typography>
-                    {[
-                      ['PAYE (10%)', previewStaff.paye],
-                      ['Pension (8%)', previewStaff.pension],
-                      ['NHIS (Fixed)', previewStaff.nhis],
-                      ['Union Dues', previewStaff.unionDues],
-                      ['Other Deductions', previewStaff.otherDeductions],
-                    ].map(([k, v]) => (
-                      <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <Typography sx={{ fontSize: 10.5, color: 'text.secondary' }}>{k}</Typography>
-                        <Typography sx={{ fontSize: 10.5 }}>{nf.format(v)}</Typography>
-                      </Box>
-                    ))}
-                  </Grid>
-                </Grid>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, pt: 0.75, borderTop: `1px dashed ${theme.palette.divider}` }}>
-                  <Typography sx={{ fontSize: 11, fontWeight: 700 }}>Total Earnings</Typography>
-                  <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#15803D' }}>{nf.format(previewStaff.totalEarnings)}</Typography>
-                </Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography sx={{ fontSize: 11, fontWeight: 700 }}>Total Deductions</Typography>
-                  <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#B91C1C' }}>{nf.format(previewStaff.totalDeductions)}</Typography>
-                </Box>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', bgcolor: '#ECFDF5', borderRadius: '6px', px: 1, py: 0.75, mt: 1 }}>
-                  <Typography sx={{ fontSize: 12, fontWeight: 800, color: '#15803D' }}>Net Pay:</Typography>
-                  <Typography sx={{ fontSize: 12, fontWeight: 800, color: '#15803D' }}>₦{nf.format(previewStaff.netPay)}</Typography>
-                </Box>
-              </Box>
+              <Button
+                fullWidth
+                variant="text"
+                color="inherit"
+                onClick={onBack}
+                sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, mt: 1 }}
+              >
+                Back to Payment
+              </Button>
             </ParentCard>
           </Box>
         </Grid>
       </Grid>
+
+      <ConfirmationDialog
+        open={publishConfirmOpen}
+        onClose={() => setPublishConfirmOpen(false)}
+        onConfirm={handlePublish}
+        title="Publish Payslips"
+        message={`Publish payslips to all ${run.staffCount} staff for ${periodLabel}? They'll be able to view them on their portal immediately.`}
+        severity="warning"
+        confirmText="Publish"
+      />
     </>
   );
 };

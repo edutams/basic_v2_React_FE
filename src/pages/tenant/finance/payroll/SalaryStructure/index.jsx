@@ -79,7 +79,11 @@ const SalaryStructure = () => {
             </Box>
           }
         >
-          {activeTab === 0 ? <GradeStructureTab /> : <GradeAssignmentTab />}
+          {activeTab === 0 ? (
+            <GradeStructureTab />
+          ) : (
+            <GradeAssignmentTab onNavigateToGradeStructure={() => setActiveTab(0)} />
+          )}
         </ParentCard>
       </Box>
     </PageContainer>

@@ -89,8 +89,53 @@ const payrollReportsApi = {
         per_page: perPage,
       },
     });
-    const { data, meta } = response.data;
-    return { data: data.map(mapPayslipFromApi), meta };
+    const { data, meta, totals } = response.data;
+    return {
+      data: data.map(mapPayslipFromApi),
+      meta,
+      totals: totals && {
+        totalEarnings: totals.total_earnings,
+        totalDeductions: totals.total_deductions,
+        netPay: totals.net_pay,
+      },
+    };
+  },
+
+  exportPayslips: async ({ periodMonth, payrollType, search, category, gradeId, paymentStatus, format } = {}) => {
+    const response = await tenantApi.get('/payroll/reports/export', {
+      params: {
+        period_month: periodMonth,
+        payroll_type: payrollType,
+        search: search || undefined,
+        category: category && category !== 'All' ? category : undefined,
+        grade_id: gradeId && gradeId !== 'All' ? gradeId : undefined,
+        payment_status: paymentStatus && paymentStatus !== 'All' ? paymentStatus : undefined,
+        format: format || 'csv',
+      },
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  getPaymentAdvicePdf: async ({ periodMonth, payrollType, mode }) => {
+    const response = await tenantApi.get('/payroll/reports/payment-advice', {
+      params: { period_month: periodMonth, payroll_type: payrollType, mode: mode || 'download' },
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  getPayslipPdf: async (payslipId, mode = 'inline') => {
+    const response = await tenantApi.get(`/payroll/reports/payslips/${payslipId}/pdf`, {
+      params: { mode },
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  emailPayslip: async (payslipId) => {
+    const response = await tenantApi.post(`/payroll/reports/payslips/${payslipId}/email`);
+    return response.data;
   },
 };
 

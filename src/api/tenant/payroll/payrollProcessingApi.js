@@ -30,6 +30,7 @@ export const mapPayslipFromApi = (p) => ({
   staffId: p.staff_id,
   name: p.name,
   fullName: p.name,
+  email: p.email,
   category: p.category,
   gradeId: p.grade_id,
   gradeLevel: p.grade_level,

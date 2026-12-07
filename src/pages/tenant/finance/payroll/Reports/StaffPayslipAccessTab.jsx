@@ -20,11 +20,13 @@ import {
   TableRow,
   Pagination,
   Skeleton,
+  Tooltip,
   useTheme,
 } from '@mui/material';
 import { IconSearch, IconEye, IconPrinter, IconFileDownload, IconMail, IconUsers, IconFileText } from '@tabler/icons';
 import ParentCard from '@/components/shared/ParentCard';
 import InsightsCard from '@/pages/tenant/finance/reports/components/InsightsCard';
+import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import { useNotification } from 'src/hooks/useNotification';
 import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
@@ -57,6 +59,11 @@ const StaffPayslipAccessTab = () => {
   const [payslips, setPayslips] = useState([]);
   const [payslipsMeta, setPayslipsMeta] = useState({ total: 0, lastPage: 1 });
   const [loadingPayslips, setLoadingPayslips] = useState(false);
+
+  const [printing, setPrinting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [emailConfirmOpen, setEmailConfirmOpen] = useState(false);
+  const [emailing, setEmailing] = useState(false);
 
   useEffect(() => {
     salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
@@ -122,6 +129,50 @@ const StaffPayslipAccessTab = () => {
 
   const periodLabel = run ? formatPeriodLabel(run.periodMonth) : '—';
   const publishedCount = payslips.filter((p) => p.publishedAt).length;
+
+  const handlePrint = async () => {
+    if (!selectedStaff) return;
+    setPrinting(true);
+    try {
+      const blob = await payrollReportsApi.getPayslipPdf(selectedStaff.id, 'inline');
+      window.open(URL.createObjectURL(blob), '_blank');
+    } catch (error) {
+      notify.error('Failed to load payslip.');
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!selectedStaff) return;
+    setDownloading(true);
+    try {
+      const blob = await payrollReportsApi.getPayslipPdf(selectedStaff.id, 'download');
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `payslip-${selectedStaff.staffId || selectedStaff.id}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      notify.error('Failed to download payslip.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleEmailPayslip = async () => {
+    if (!selectedStaff) return;
+    setEmailing(true);
+    try {
+      await payrollReportsApi.emailPayslip(selectedStaff.id);
+      notify.success(`Payslip emailed to ${selectedStaff.email}.`);
+    } catch (error) {
+      notify.error(error.response?.data?.message || 'Failed to email payslip.');
+    } finally {
+      setEmailing(false);
+    }
+  };
 
   const insights = useMemo(() => {
     if (!run) return [];
@@ -402,15 +453,42 @@ const StaffPayslipAccessTab = () => {
                 </Box>
 
                 <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button fullWidth variant="contained" startIcon={<IconPrinter size={16} />} onClick={() => window.print()} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700 }}>
-                    Print Payslip
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    startIcon={<IconPrinter size={16} />}
+                    disabled={printing}
+                    onClick={handlePrint}
+                    sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700 }}
+                  >
+                    {printing ? 'Loading...' : 'Print Payslip'}
                   </Button>
-                  <Button fullWidth variant="outlined" color="inherit" startIcon={<IconFileDownload size={16} />} onClick={() => notify.info('Download PDF coming soon')} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>
-                    Download PDF
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    color="inherit"
+                    startIcon={<IconFileDownload size={16} />}
+                    disabled={downloading}
+                    onClick={handleDownload}
+                    sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
+                  >
+                    {downloading ? 'Downloading...' : 'Download PDF'}
                   </Button>
-                  <Button fullWidth variant="outlined" color="inherit" startIcon={<IconMail size={16} />} onClick={() => notify.info('Email Payslip coming soon')} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>
-                    Email Payslip
-                  </Button>
+                  <Tooltip title={!selectedStaff.email ? 'Staff has no email on file.' : ''} disableHoverListener={Boolean(selectedStaff.email)}>
+                    <span style={{ width: '100%' }}>
+                      <Button
+                        fullWidth
+                        variant="outlined"
+                        color="inherit"
+                        startIcon={<IconMail size={16} />}
+                        disabled={!selectedStaff.email || emailing}
+                        onClick={() => setEmailConfirmOpen(true)}
+                        sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
+                      >
+                        Email Payslip
+                      </Button>
+                    </span>
+                  </Tooltip>
                 </Box>
               </>
             )}
@@ -442,6 +520,16 @@ const StaffPayslipAccessTab = () => {
           </Box>
         </Grid>
       </Grid>
+
+      <ConfirmationDialog
+        open={emailConfirmOpen}
+        onClose={() => setEmailConfirmOpen(false)}
+        onConfirm={handleEmailPayslip}
+        title="Email Payslip"
+        message={`Email this payslip to ${selectedStaff?.name ?? 'this staff member'} at ${selectedStaff?.email ?? '—'}?`}
+        severity="info"
+        confirmText="Send"
+      />
     </>
   );
 };

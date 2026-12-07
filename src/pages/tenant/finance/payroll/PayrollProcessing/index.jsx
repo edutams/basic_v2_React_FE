@@ -10,6 +10,17 @@ import ReviewApprove from './steps/ReviewApprove';
 import ProcessPayment from './steps/ProcessPayment';
 import PublishPayslips from './steps/PublishPayslips';
 
+// How far the stepper can be navigated is a fact about the run's real
+// backend status, not just this session's click history — otherwise a
+// page reload (or just revisiting an already-`reviewed`+ run) resets
+// `maxStep` to 0 and strands the user on Review & Approve with no way to
+// reach Process Payment / Publish Payslips even though the backend has
+// already moved past that stage. `generated` still lands the user back on
+// Generate Payroll (they explicitly click through via the sidebar action),
+// but its pill is already unlocked for anyone who wants to jump ahead.
+const STATUS_LANDING_STEP = { draft: 0, generated: 0, reviewed: 2, payment_processed: 3, published: 3 };
+const STATUS_MAX_STEP = { draft: 0, generated: 1, reviewed: 2, payment_processed: 3, published: 3 };
+
 const PayrollProcessing = () => {
   const theme = useTheme();
   const [activeStep, setActiveStep] = useState(0);
@@ -32,10 +43,18 @@ const PayrollProcessing = () => {
     payrollProcessingApi
       .getRun({ periodMonth, payrollType })
       .then((existingRun) => {
-        if (!cancelled) setRun(existingRun);
+        if (cancelled) return;
+        setRun(existingRun);
+        const status = existingRun?.status ?? 'draft';
+        setActiveStep(STATUS_LANDING_STEP[status] ?? 0);
+        setMaxStep(STATUS_MAX_STEP[status] ?? 0);
       })
       .catch(() => {
-        if (!cancelled) setRun(null);
+        if (!cancelled) {
+          setRun(null);
+          setActiveStep(0);
+          setMaxStep(0);
+        }
       });
     return () => {
       cancelled = true;

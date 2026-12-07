@@ -18,6 +18,10 @@ import {
   TableRow,
   Pagination,
   Skeleton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
   useTheme,
 } from '@mui/material';
 import {
@@ -27,10 +31,12 @@ import {
   IconBuildingBank,
   IconEye,
   IconCircleCheck,
+  IconDownload,
 } from '@tabler/icons';
 import ParentCard from '@/components/shared/ParentCard';
 import StatCard from '@/components/shared/StatCard';
 import InsightsCard from '@/pages/tenant/finance/reports/components/InsightsCard';
+import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import { useNotification } from 'src/hooks/useNotification';
 import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
@@ -44,6 +50,15 @@ const ROWS_PER_PAGE = 5;
 
 const TABLE_HEAD_BG = (isDark) => (isDark ? 'rgba(99,102,241,0.16)' : '#E0E7FF');
 const periodKey = (periodMonth, payrollType) => `${periodMonth}|${payrollType}`;
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 const PaymentReportTab = () => {
   const theme = useTheme();
@@ -64,6 +79,17 @@ const PaymentReportTab = () => {
   const [payslips, setPayslips] = useState([]);
   const [payslipsMeta, setPayslipsMeta] = useState({ total: 0, lastPage: 1 });
   const [loadingPayslips, setLoadingPayslips] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [generateConfirmOpen, setGenerateConfirmOpen] = useState(false);
+
+  const [exportPreviewOpen, setExportPreviewOpen] = useState(false);
+  const [exportRows, setExportRows] = useState([]);
+  const [exportLoading, setExportLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const [previewingAdvice, setPreviewingAdvice] = useState(false);
+  const [downloadingAdvice, setDownloadingAdvice] = useState(false);
 
   useEffect(() => {
     salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
@@ -91,7 +117,7 @@ const PaymentReportTab = () => {
       .then(({ run: r }) => setRun(r))
       .catch(() => notify.error('Failed to load payroll totals.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPeriodMonth, selectedPayrollType]);
+  }, [selectedPeriodMonth, selectedPayrollType, refreshKey]);
 
   useEffect(() => {
     if (!selectedPeriodMonth || !selectedPayrollType) return;
@@ -114,7 +140,78 @@ const PaymentReportTab = () => {
       .catch(() => notify.error('Failed to load payment report.'))
       .finally(() => setLoadingPayslips(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPeriodMonth, selectedPayrollType, debouncedSearchQuery, categoryFilter, gradeFilter, statusFilter, page]);
+  }, [selectedPeriodMonth, selectedPayrollType, debouncedSearchQuery, categoryFilter, gradeFilter, statusFilter, page, refreshKey]);
+
+  const currentFilters = {
+    periodMonth: selectedPeriodMonth,
+    payrollType: selectedPayrollType,
+    search: debouncedSearchQuery,
+    category: categoryFilter,
+    gradeId: gradeFilter,
+    paymentStatus: statusFilter === 'Paid' ? 'paid' : statusFilter === 'Pending' ? 'pending' : undefined,
+  };
+
+  const runGenerateReport = () => {
+    setRefreshKey((k) => k + 1);
+    notify.success('Report generated.');
+  };
+
+  const openExportPreview = () => {
+    if (!selectedPeriodMonth) return;
+    setExportPreviewOpen(true);
+    setExportLoading(true);
+    payrollReportsApi
+      .getPayslips({ ...currentFilters, page: 1, perPage: 500 })
+      .then(({ data }) => setExportRows(data))
+      .catch(() => notify.error('Failed to load export preview.'))
+      .finally(() => setExportLoading(false));
+  };
+
+  const handleExportDownload = async (format) => {
+    setExporting(true);
+    try {
+      const blob = await payrollReportsApi.exportPayslips({ ...currentFilters, format });
+      downloadBlob(blob, `payment-report-${selectedPeriodMonth}-${selectedPayrollType}.${format}`.replace(/\s+/g, '-').toLowerCase());
+    } catch (error) {
+      notify.error('Failed to export payment report.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handlePreviewAdvice = async () => {
+    if (!selectedPeriodMonth) return;
+    setPreviewingAdvice(true);
+    try {
+      const blob = await payrollReportsApi.getPaymentAdvicePdf({
+        periodMonth: selectedPeriodMonth,
+        payrollType: selectedPayrollType,
+        mode: 'inline',
+      });
+      window.open(URL.createObjectURL(blob), '_blank');
+    } catch (error) {
+      notify.error('Failed to load payment advice.');
+    } finally {
+      setPreviewingAdvice(false);
+    }
+  };
+
+  const handleDownloadAdvice = async () => {
+    if (!selectedPeriodMonth) return;
+    setDownloadingAdvice(true);
+    try {
+      const blob = await payrollReportsApi.getPaymentAdvicePdf({
+        periodMonth: selectedPeriodMonth,
+        payrollType: selectedPayrollType,
+        mode: 'download',
+      });
+      downloadBlob(blob, `payment-advice-${selectedPeriodMonth}-${selectedPayrollType}.pdf`.replace(/\s+/g, '-').toLowerCase());
+    } catch (error) {
+      notify.error('Failed to download payment advice.');
+    } finally {
+      setDownloadingAdvice(false);
+    }
+  };
 
   const periodLabel = run ? formatPeriodLabel(run.periodMonth) : '—';
 
@@ -169,7 +266,8 @@ const PaymentReportTab = () => {
             fullWidth
             variant="contained"
             startIcon={<IconPlayerPlay size={16} />}
-            onClick={() => notify.success('Report generated.')}
+            disabled={!selectedPeriodMonth}
+            onClick={() => setGenerateConfirmOpen(true)}
             sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
           >
             Generate Report
@@ -226,7 +324,8 @@ const PaymentReportTab = () => {
               variant="outlined"
               color="inherit"
               startIcon={<IconFileDownload size={16} />}
-              onClick={() => notify.info('Export coming soon')}
+              disabled={!selectedPeriodMonth}
+              onClick={openExportPreview}
               sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
             >
               Export
@@ -334,20 +433,22 @@ const PaymentReportTab = () => {
                 variant="outlined"
                 color="inherit"
                 startIcon={<IconEye size={16} />}
-                onClick={() => notify.info('Preview Advice coming soon')}
+                disabled={!selectedPeriodMonth || previewingAdvice}
+                onClick={handlePreviewAdvice}
                 sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, mt: 1.5, mb: 1 }}
               >
-                Preview Advice
+                {previewingAdvice ? 'Loading...' : 'Preview Advice'}
               </Button>
               <Button
                 fullWidth
                 variant="outlined"
                 color="inherit"
                 startIcon={<IconFileDownload size={16} />}
-                onClick={() => notify.info('Download PDF coming soon')}
+                disabled={!selectedPeriodMonth || downloadingAdvice}
+                onClick={handleDownloadAdvice}
                 sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
               >
-                Download PDF
+                {downloadingAdvice ? 'Downloading...' : 'Download PDF'}
               </Button>
             </ParentCard>
 
@@ -355,6 +456,87 @@ const PaymentReportTab = () => {
           </Box>
         </Grid>
       </Grid>
+
+      <ConfirmationDialog
+        open={generateConfirmOpen}
+        onClose={() => setGenerateConfirmOpen(false)}
+        onConfirm={runGenerateReport}
+        title="Generate Report"
+        message={`Generate the payment report for ${periodLabel}?`}
+        severity="info"
+        confirmText="Generate"
+      />
+
+      <Dialog open={exportPreviewOpen} onClose={() => setExportPreviewOpen(false)} maxWidth="md" fullWidth>
+        <DialogTitle>Export Preview — {periodLabel}</DialogTitle>
+        <DialogContent>
+          <TableContainer sx={{ maxHeight: 420 }}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={thCell}>Staff ID</TableCell>
+                  <TableCell sx={thCell}>Staff Name</TableCell>
+                  <TableCell sx={thCell}>Category</TableCell>
+                  <TableCell sx={thCell}>Grade</TableCell>
+                  <TableCell sx={thCell}>Net Pay (₦)</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {exportLoading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      {Array.from({ length: 5 }).map((__, j) => (
+                        <TableCell key={j} sx={tdCell}>
+                          <Skeleton variant="text" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : exportRows.length > 0 ? (
+                  exportRows.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell sx={tdCell}>{row.staffId}</TableCell>
+                      <TableCell sx={tdCell}>{row.name}</TableCell>
+                      <TableCell sx={tdCell}>{row.category}</TableCell>
+                      <TableCell sx={tdCell}>{row.gradeLevel}</TableCell>
+                      <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{nf.format(row.netPay)}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                      No staff match the current filters.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={() => setExportPreviewOpen(false)} color="inherit" sx={{ textTransform: 'none', fontWeight: 600 }}>
+            Close
+          </Button>
+          <Button
+            variant="outlined"
+            disabled={exporting}
+            startIcon={<IconDownload size={16} />}
+            onClick={() => handleExportDownload('csv')}
+            sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px' }}
+          >
+            Download CSV
+          </Button>
+          <Button
+            variant="contained"
+            disabled={exporting}
+            startIcon={<IconDownload size={16} />}
+            onClick={() => handleExportDownload('pdf')}
+            sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px' }}
+          >
+            Download PDF
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };

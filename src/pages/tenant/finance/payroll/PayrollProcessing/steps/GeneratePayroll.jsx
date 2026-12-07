@@ -19,6 +19,7 @@ import {
   MenuItem,
   Pagination,
   Skeleton,
+  Tooltip,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -151,6 +152,11 @@ const GeneratePayroll = ({
 
   const statusMeta = RUN_STATUS_META[run?.status] || RUN_STATUS_META.draft;
   const periodLabel = formatPeriodLabel(periodMonth);
+  // Once a run has moved past `generated` (reviewed/payment_processed/
+  // published), the backend rejects a re-generate outright — disable here
+  // too instead of letting the user hit that error after the fact.
+  const canGenerate = !run || run.status === 'draft' || run.status === 'generated';
+  const lockedReason = `This payroll run has already moved past the generation stage (${statusMeta.label}) and can no longer be regenerated.`;
 
   const insightItems = run
     ? [
@@ -205,26 +211,34 @@ const GeneratePayroll = ({
         </Grid>
         <Grid size={{ xs: 12, md: 4.5 }}>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
-            <Button
-              variant="contained"
-              disabled={generating}
-              onClick={requestGenerateConfirm}
-              startIcon={<IconPlayerPlay size={16} />}
-              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-            >
-              {run ? 'Regenerate Payroll' : 'Generate Payroll'}
-            </Button>
+            <Tooltip title={!canGenerate ? lockedReason : ''} disableHoverListener={canGenerate}>
+              <span>
+                <Button
+                  variant="contained"
+                  disabled={generating || !canGenerate}
+                  onClick={requestGenerateConfirm}
+                  startIcon={<IconPlayerPlay size={16} />}
+                  sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+                >
+                  {run ? 'Regenerate Payroll' : 'Generate Payroll'}
+                </Button>
+              </span>
+            </Tooltip>
             {run && (
-              <Button
-                variant="outlined"
-                color="inherit"
-                disabled={generating}
-                onClick={requestGenerateConfirm}
-                startIcon={<IconRefresh size={16} />}
-                sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
-              >
-                Refresh
-              </Button>
+              <Tooltip title={!canGenerate ? lockedReason : ''} disableHoverListener={canGenerate}>
+                <span>
+                  <Button
+                    variant="outlined"
+                    color="inherit"
+                    disabled={generating || !canGenerate}
+                    onClick={requestGenerateConfirm}
+                    startIcon={<IconRefresh size={16} />}
+                    sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
+                  >
+                    Refresh
+                  </Button>
+                </span>
+              </Tooltip>
             )}
           </Box>
         </Grid>

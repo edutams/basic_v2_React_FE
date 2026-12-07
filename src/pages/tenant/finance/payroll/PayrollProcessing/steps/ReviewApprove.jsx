@@ -89,7 +89,11 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
 
   const [payslips, setPayslips] = useState([]);
   const [payslipsMeta, setPayslipsMeta] = useState({ total: 0, lastPage: 1 });
-  const [payslipsTotals, setPayslipsTotals] = useState({ totalEarnings: 0, totalDeductions: 0, netPay: 0 });
+  const [payslipsTotals, setPayslipsTotals] = useState({
+    totalEarnings: 0,
+    totalDeductions: 0,
+    netPay: 0,
+  });
   const [loadingPayslips, setLoadingPayslips] = useState(false);
 
   const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
@@ -100,7 +104,10 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
-    salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
+    salaryStructureApi
+      .getGrades()
+      .then(setGrades)
+      .catch(() => setGrades([]));
   }, []);
 
   useEffect(() => {
@@ -112,7 +119,13 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
     if (!run) return;
     setLoadingPayslips(true);
     payrollProcessingApi
-      .getPayslips(run.id, { search: debouncedSearchQuery, category: categoryFilter, gradeId: gradeFilter, page, perPage: ROWS_PER_PAGE })
+      .getPayslips(run.id, {
+        search: debouncedSearchQuery,
+        category: categoryFilter,
+        gradeId: gradeFilter,
+        page,
+        perPage: ROWS_PER_PAGE,
+      })
       .then(({ data, meta, totals }) => {
         setPayslips(data);
         setPayslipsMeta({ total: meta.total, lastPage: meta.last_page });
@@ -126,7 +139,9 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
   if (!run) {
     return (
       <Box sx={{ py: 6, textAlign: 'center' }}>
-        <Typography sx={{ color: 'text.secondary' }}>Generate payroll for this period first.</Typography>
+        <Typography sx={{ color: 'text.secondary' }}>
+          Generate payroll for this period first.
+        </Typography>
       </Box>
     );
   }
@@ -135,7 +150,9 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
   const periodLabel = formatPeriodLabel(run.periodMonth);
   const hasPrevious = run.previousPeriodNetPay != null;
   const variance = hasPrevious ? run.totalNet - run.previousPeriodNetPay : 0;
-  const variancePct = hasPrevious ? ((variance / run.previousPeriodNetPay) * 100).toFixed(1) : '0.0';
+  const variancePct = hasPrevious
+    ? ((variance / run.previousPeriodNetPay) * 100).toFixed(1)
+    : '0.0';
 
   const checklist = [
     `Payroll period is valid (${periodLabel})`,
@@ -146,7 +163,10 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
   const handleApprove = async () => {
     setApproving(true);
     try {
-      const updatedRun = await payrollProcessingApi.approve(run.id, { remarks, managementApproved });
+      const updatedRun = await payrollProcessingApi.approve(run.id, {
+        remarks,
+        managementApproved,
+      });
       setRun(updatedRun);
       onAdvance();
     } catch (error) {
@@ -156,13 +176,17 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
     }
   };
 
-  const currentFilters = { search: debouncedSearchQuery, category: categoryFilter, gradeId: gradeFilter };
+  const currentFilters = {
+    search: debouncedSearchQuery,
+    category: categoryFilter,
+    gradeId: gradeFilter,
+  };
 
   const openExportPreview = () => {
     setExportPreviewOpen(true);
     setExportLoading(true);
     payrollProcessingApi
-      .getPayslips(run.id, { ...currentFilters, page: 1, perPage: 500 })
+      .getPayslips(run.id, { ...currentFilters, page: 1, perPage: ROWS_PER_PAGE })
       .then(({ data }) => setExportRows(data))
       .catch(() => notify.error('Failed to load export preview.'))
       .finally(() => setExportLoading(false));
@@ -172,7 +196,12 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
     setExporting(true);
     try {
       const blob = await payrollProcessingApi.exportPayslips(run.id, { ...currentFilters, format });
-      downloadBlob(blob, `payroll-${run.periodMonth}-${run.payrollType}.${format}`.replace(/\s+/g, '-').toLowerCase());
+      downloadBlob(
+        blob,
+        `payroll-${run.periodMonth}-${run.payrollType}.${format}`
+          .replace(/\s+/g, '-')
+          .toLowerCase(),
+      );
     } catch (error) {
       notify.error('Failed to export payslips.');
     } finally {
@@ -183,7 +212,11 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
   const handlePrint = async () => {
     let rows = exportRows;
     try {
-      const result = await payrollProcessingApi.getPayslips(run.id, { ...currentFilters, page: 1, perPage: 500 });
+      const result = await payrollProcessingApi.getPayslips(run.id, {
+        ...currentFilters,
+        page: 1,
+        perPage: ROWS_PER_PAGE,
+      });
       rows = result.data;
     } catch (error) {
       notify.error('Failed to load data to print.');
@@ -255,19 +288,49 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
           { label: 'Payroll Period', value: periodLabel, icon: IconCalendar },
           { label: 'Payroll Type', value: run.payrollType, icon: IconStack2 },
           { label: 'Payroll Staff', value: run.staffCount, icon: IconUsers },
-          { label: 'Status', value: statusMeta.label, icon: IconClipboardCheck, isStatus: true, statusBg: statusMeta.bg, statusColor: statusMeta.color },
+          {
+            label: 'Status',
+            value: statusMeta.label,
+            icon: IconClipboardCheck,
+            isStatus: true,
+            statusBg: statusMeta.bg,
+            statusColor: statusMeta.color,
+          },
         ]}
       />
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {[
-          { label: 'Total Earnings (Gross)', value: `₦${nf.format(run.totalGross)}`, icon: IconTrendingUp, colorIndex: 1 },
-          { label: 'Total Deductions', value: `₦${nf.format(run.totalDeductions)}`, icon: IconTrendingUp, colorIndex: 4 },
+          {
+            label: 'Total Earnings (Gross)',
+            value: `₦${nf.format(run.totalGross)}`,
+            icon: IconTrendingUp,
+            colorIndex: 1,
+          },
+          {
+            label: 'Total Deductions',
+            value: `₦${nf.format(run.totalDeductions)}`,
+            icon: IconTrendingUp,
+            colorIndex: 4,
+          },
           { label: 'Staff in Payroll', value: run.staffCount, icon: IconTrendingUp, colorIndex: 0 },
-          { label: 'Total Net Pay', value: `₦${nf.format(run.totalNet)}`, icon: IconTrendingUp, colorIndex: 1 },
+          {
+            label: 'Total Net Pay',
+            value: `₦${nf.format(run.totalNet)}`,
+            icon: IconTrendingUp,
+            colorIndex: 1,
+          },
         ].map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
-            <StatCard align="left" accent hideIcon label={c.label} count={c.value} icon={c.icon} colorIndex={c.colorIndex} />
+            <StatCard
+              align="left"
+              accent
+              hideIcon
+              label={c.label}
+              count={c.value}
+              icon={c.icon}
+              colorIndex={c.colorIndex}
+            />
           </Grid>
         ))}
       </Grid>
@@ -280,7 +343,13 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
             <TableContainer>
               <Table size="small" sx={{ minWidth: 700 }}>
                 <TableHead sx={{ bgcolor: TABLE_HEAD_BG(isDark) }}>
-                  <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
+                  <TableRow
+                    sx={{
+                      '& .MuiTableCell-root': {
+                        borderBottom: `2px solid ${theme.palette.divider}`,
+                      },
+                    }}
+                  >
                     <TableCell sx={thCell}>Staff ID</TableCell>
                     <TableCell sx={thCell}>Staff Name</TableCell>
                     {subTab === 'earnings' ? (
@@ -305,47 +374,49 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {loadingPayslips ? (
-                    Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
-                      <TableRow key={i}>
-                        {Array.from({ length: 8 }).map((__, j) => (
-                          <TableCell key={j} sx={tdCell}>
-                            <Skeleton variant="text" />
+                  {loadingPayslips
+                    ? Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
+                        <TableRow key={i}>
+                          {Array.from({ length: 8 }).map((__, j) => (
+                            <TableCell key={j} sx={tdCell}>
+                              <Skeleton variant="text" />
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      ))
+                    : payslips.map((row) => (
+                        <TableRow key={row.id} hover>
+                          <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
+                            {row.staffId}
                           </TableCell>
-                        ))}
-                      </TableRow>
-                    ))
-                  ) : (
-                    payslips.map((row) => (
-                      <TableRow key={row.id} hover>
-                        <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
-                        <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                        {subTab === 'earnings' ? (
-                          <>
-                            <TableCell sx={tdCell}>{nf.format(row.basicSalary)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.housingAllowance)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.transportAllowance)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.responsibilityAllowance)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.otherEarnings)}</TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
-                              {nf.format(row.totalEarnings)}
-                            </TableCell>
-                          </>
-                        ) : (
-                          <>
-                            <TableCell sx={tdCell}>{nf.format(row.paye)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.pension)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.nhis)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.unionDues)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.otherDeductions)}</TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
-                              {nf.format(row.totalDeductions)}
-                            </TableCell>
-                          </>
-                        )}
-                      </TableRow>
-                    ))
-                  )}
+                          <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
+                          {subTab === 'earnings' ? (
+                            <>
+                              <TableCell sx={tdCell}>{nf.format(row.basicSalary)}</TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.housingAllowance)}</TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.transportAllowance)}</TableCell>
+                              <TableCell sx={tdCell}>
+                                {nf.format(row.responsibilityAllowance)}
+                              </TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.otherEarnings)}</TableCell>
+                              <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
+                                {nf.format(row.totalEarnings)}
+                              </TableCell>
+                            </>
+                          ) : (
+                            <>
+                              <TableCell sx={tdCell}>{nf.format(row.paye)}</TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.pension)}</TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.nhis)}</TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.unionDues)}</TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.otherDeductions)}</TableCell>
+                              <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
+                                {nf.format(row.totalDeductions)}
+                              </TableCell>
+                            </>
+                          )}
+                        </TableRow>
+                      ))}
                 </TableBody>
               </Table>
             </TableContainer>
@@ -421,7 +492,13 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
               <TableContainer>
                 <Table size="small" sx={{ minWidth: 900 }}>
                   <TableHead sx={{ bgcolor: TABLE_HEAD_BG(isDark) }}>
-                    <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
+                    <TableRow
+                      sx={{
+                        '& .MuiTableCell-root': {
+                          borderBottom: `2px solid ${theme.palette.divider}`,
+                        },
+                      }}
+                    >
                       <TableCell sx={thCell}>Staff ID</TableCell>
                       <TableCell sx={thCell}>Staff Name</TableCell>
                       <TableCell sx={thCell}>Category</TableCell>
@@ -432,49 +509,63 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {loadingPayslips ? (
-                      Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
-                        <TableRow key={i}>
-                          {Array.from({ length: 7 }).map((__, j) => (
-                            <TableCell key={j} sx={tdCell}>
-                              <Skeleton variant="text" />
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      ))
-                    ) : (
-                      payslips.map((row) => {
-                        const meta = CATEGORY_META[row.category];
-                        return (
-                          <TableRow key={row.id} hover>
-                            <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                            <TableCell sx={tdCell}>
-                              <Chip
-                                label={row.category}
-                                size="small"
-                                sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 11 }}
-                              />
-                            </TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.totalEarnings)}</TableCell>
-                            <TableCell sx={tdCell}>{nf.format(row.totalDeductions)}</TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
-                              {nf.format(row.netPay)}
-                            </TableCell>
+                    {loadingPayslips
+                      ? Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
+                          <TableRow key={i}>
+                            {Array.from({ length: 7 }).map((__, j) => (
+                              <TableCell key={j} sx={tdCell}>
+                                <Skeleton variant="text" />
+                              </TableCell>
+                            ))}
                           </TableRow>
-                        );
-                      })
-                    )}
+                        ))
+                      : payslips.map((row) => {
+                          const meta = CATEGORY_META[row.category];
+                          return (
+                            <TableRow key={row.id} hover>
+                              <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
+                                {row.staffId}
+                              </TableCell>
+                              <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
+                              <TableCell sx={tdCell}>
+                                <Chip
+                                  label={row.category}
+                                  size="small"
+                                  sx={{
+                                    bgcolor: meta.bg,
+                                    color: meta.color,
+                                    fontWeight: 700,
+                                    borderRadius: '8px',
+                                    fontSize: 11,
+                                  }}
+                                />
+                              </TableCell>
+                              <TableCell sx={{ ...tdCell, fontWeight: 700 }}>
+                                {row.gradeLevel}
+                              </TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.totalEarnings)}</TableCell>
+                              <TableCell sx={tdCell}>{nf.format(row.totalDeductions)}</TableCell>
+                              <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
+                                {nf.format(row.netPay)}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
                   </TableBody>
                   <TableBody>
                     <TableRow sx={{ bgcolor: TABLE_HEAD_BG(isDark) }}>
                       <TableCell sx={{ ...tdCell, fontWeight: 800 }} colSpan={4}>
                         Total ({payslipsMeta.total} Staff)
                       </TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(payslipsTotals.totalEarnings)}</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(payslipsTotals.totalDeductions)}</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 800, color: theme.palette.primary.main }}>
+                      <TableCell sx={{ ...tdCell, fontWeight: 700 }}>
+                        ₦{nf.format(payslipsTotals.totalEarnings)}
+                      </TableCell>
+                      <TableCell sx={{ ...tdCell, fontWeight: 700 }}>
+                        ₦{nf.format(payslipsTotals.totalDeductions)}
+                      </TableCell>
+                      <TableCell
+                        sx={{ ...tdCell, fontWeight: 800, color: theme.palette.primary.main }}
+                      >
                         ₦{nf.format(payslipsTotals.netPay)}
                       </TableCell>
                     </TableRow>
@@ -497,7 +588,14 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                   Showing {payslipsMeta.total === 0 ? 0 : (page - 1) * ROWS_PER_PAGE + 1} –{' '}
                   {Math.min(page * ROWS_PER_PAGE, payslipsMeta.total)} of {payslipsMeta.total} staff
                 </Typography>
-                <Pagination count={payslipsMeta.lastPage} page={page} onChange={(_, v) => setPage(v)} shape="rounded" color="primary" size="small" />
+                <Pagination
+                  count={payslipsMeta.lastPage}
+                  page={page}
+                  onChange={(_, v) => setPage(v)}
+                  shape="rounded"
+                  color="primary"
+                  size="small"
+                />
               </Box>
             </>
           )}
@@ -506,8 +604,13 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
         <Grid size={{ xs: 12, lg: 4 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <ParentCard
-              title={<Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Approval Checklist</Typography>}
-              sx={{ '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 }, '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } } }}
+              title={
+                <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Approval Checklist</Typography>
+              }
+              sx={{
+                '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 },
+                '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } },
+              }}
             >
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {checklist.map((item) => (
@@ -536,23 +639,49 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
 
             {hasPrevious && (
               <ParentCard
-                title={<Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Payroll Comparison</Typography>}
-                sx={{ '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 }, '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } } }}
+                title={
+                  <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>
+                    Payroll Comparison
+                  </Typography>
+                }
+                sx={{
+                  '& .MuiCardHeader-root': { pb: 0.5, pt: 1.75, px: 2 },
+                  '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } },
+                }}
               >
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                     <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
                       Previous Period ({formatPeriodLabel(run.previousPeriodMonth)})
                     </Typography>
-                    <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>₦{nf.format(run.previousPeriodNetPay)}</Typography>
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>
+                      ₦{nf.format(run.previousPeriodNetPay)}
+                    </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>Current Period ({periodLabel})</Typography>
-                    <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>₦{nf.format(run.totalNet)}</Typography>
+                    <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
+                      Current Period ({periodLabel})
+                    </Typography>
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>
+                      ₦{nf.format(run.totalNet)}
+                    </Typography>
                   </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 0.75, borderTop: `1px dashed ${theme.palette.divider}` }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      pt: 0.75,
+                      borderTop: `1px dashed ${theme.palette.divider}`,
+                    }}
+                  >
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>Variance</Typography>
-                    <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: variance >= 0 ? '#16A34A' : '#DC2626' }}>
+                    <Typography
+                      sx={{
+                        fontSize: 12.5,
+                        fontWeight: 800,
+                        color: variance >= 0 ? '#16A34A' : '#DC2626',
+                      }}
+                    >
                       {variance >= 0 ? '+' : ''}₦{nf.format(variance)} ({variance >= 0 ? '+' : ''}
                       {variancePct}%)
                     </Typography>
@@ -562,7 +691,9 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
             )}
 
             <ParentCard sx={{ '& .MuiCardContent-root': { p: 2, '&:last-child': { pb: 2 } } }}>
-              <Typography sx={{ fontWeight: 700, fontSize: 13.5, mb: 1 }}>Remarks (Optional)</Typography>
+              <Typography sx={{ fontWeight: 700, fontSize: 13.5, mb: 1 }}>
+                Remarks (Optional)
+              </Typography>
               <TextField
                 fullWidth
                 multiline
@@ -573,17 +704,29 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                 sx={{ mb: 1.5 }}
               />
               <Tooltip
-                title={!managementApproved ? "Check \"Management approval required\" above before approving." : ''}
-                disableHoverListener={managementApproved}
+                title={
+                  run.status !== 'generated'
+                    ? `This run is already ${(RUN_STATUS_META[run.status] || RUN_STATUS_META.draft).label} and can't be approved again.`
+                    : !managementApproved
+                      ? 'Check "Management approval required" above before approving.'
+                      : ''
+                }
+                disableHoverListener={run.status === 'generated' && managementApproved}
               >
                 <span style={{ display: 'block' }}>
                   <Button
                     fullWidth
                     variant="contained"
                     color="success"
-                    disabled={!managementApproved || approving}
+                    disabled={!managementApproved || approving || run.status !== 'generated'}
                     onClick={() => setApproveConfirmOpen(true)}
-                    sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, py: 1, mb: 1 }}
+                    sx={{
+                      borderRadius: '8px',
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      py: 1,
+                      mb: 1,
+                    }}
                   >
                     {approving ? 'Approving...' : 'Approve Payroll'}
                   </Button>
@@ -613,7 +756,12 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
         confirmText="Approve"
       />
 
-      <Dialog open={exportPreviewOpen} onClose={() => setExportPreviewOpen(false)} maxWidth="md" fullWidth>
+      <Dialog
+        open={exportPreviewOpen}
+        onClose={() => setExportPreviewOpen(false)}
+        maxWidth="md"
+        fullWidth
+      >
         <DialogTitle>Export Preview — {periodLabel}</DialogTitle>
         <DialogContent>
           <TableContainer sx={{ maxHeight: 420 }}>
@@ -649,7 +797,9 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                       <TableCell sx={tdCell}>{row.gradeLevel}</TableCell>
                       <TableCell sx={tdCell}>{nf.format(row.totalEarnings)}</TableCell>
                       <TableCell sx={tdCell}>{nf.format(row.totalDeductions)}</TableCell>
-                      <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{nf.format(row.netPay)}</TableCell>
+                      <TableCell sx={{ ...tdCell, fontWeight: 700 }}>
+                        {nf.format(row.netPay)}
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
@@ -664,7 +814,11 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
           </TableContainer>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={() => setExportPreviewOpen(false)} color="inherit" sx={{ textTransform: 'none', fontWeight: 600 }}>
+          <Button
+            onClick={() => setExportPreviewOpen(false)}
+            color="inherit"
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          >
             Close
           </Button>
           <Button

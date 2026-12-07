@@ -15,6 +15,7 @@ import StatCard from '@/components/shared/StatCard';
 import ReusableDonutChart from '@/components/shared/charts/ReusableDonutChart';
 import { LegendItem } from '@/pages/tenant/school-dashboard/AdminDashboard/common';
 import InsightsCard from '@/pages/tenant/finance/reports/components/InsightsCard';
+import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import { useNotification } from 'src/hooks/useNotification';
 import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
@@ -59,6 +60,8 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
   const [categoryBreakdown, setCategoryBreakdown] = useState([]);
   const [payrollByGrade, setPayrollByGrade] = useState([]);
   const [trendData, setTrendData] = useState([]);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [generateConfirmOpen, setGenerateConfirmOpen] = useState(false);
 
   useEffect(() => {
     salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
@@ -90,7 +93,12 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
       })
       .catch(() => notify.error('Failed to load payroll overview.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPeriodMonth, selectedPayrollType, categoryFilter, gradeFilter]);
+  }, [selectedPeriodMonth, selectedPayrollType, categoryFilter, gradeFilter, refreshKey]);
+
+  const runGenerateReport = () => {
+    setRefreshKey((k) => k + 1);
+    notify.success('Report generated.');
+  };
 
   useEffect(() => {
     if (!trendFrom || !trendTo || !selectedPayrollType) return;
@@ -175,7 +183,8 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
             fullWidth
             variant="contained"
             startIcon={<IconPlayerPlay size={16} />}
-            onClick={() => notify.success('Report generated.')}
+            disabled={!selectedPeriodMonth}
+            onClick={() => setGenerateConfirmOpen(true)}
             sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
           >
             Generate Report
@@ -358,6 +367,16 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
           </Box>
         </Grid>
       </Grid>
+
+      <ConfirmationDialog
+        open={generateConfirmOpen}
+        onClose={() => setGenerateConfirmOpen(false)}
+        onConfirm={runGenerateReport}
+        title="Generate Report"
+        message={`Generate the payroll overview report for ${periodLabel}?`}
+        severity="info"
+        confirmText="Generate"
+      />
     </>
   );
 };

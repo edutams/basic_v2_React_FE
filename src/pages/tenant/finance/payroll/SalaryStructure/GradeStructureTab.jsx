@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Typography,
@@ -35,27 +35,57 @@ import {
 import { useNotification } from 'src/hooks/useNotification';
 import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import AddGradeModal from './AddGradeModal';
-import { CATEGORY_META, computeTotals } from './mockData';
+import ManageComponentsModal from './ManageComponentsModal';
+import { CATEGORY_META } from './mockData';
 import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 
 const thCell = { fontWeight: 700, py: 0.75, px: 1 };
 const tdCell = { py: 0.5, px: 1 };
 const nf = new Intl.NumberFormat('en-NG');
 
-const CellInput = ({ value, onChange, onCommit }) => (
-  <TextField
-    size="small"
-    variant="outlined"
-    type="number"
-    value={value}
-    onChange={(e) => onChange(Number(e.target.value) || 0)}
-    onBlur={onCommit}
-    sx={{
-      width: 92,
-      '& .MuiOutlinedInput-input': { py: 0.6, px: 1, fontSize: 12.5 },
-    }}
-  />
-);
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+// Shows a comma-formatted value at rest, a plain editable number while
+// focused — a native number input can't show "12,000", so this swaps
+// representations on focus/blur rather than fighting the input type.
+const CellInput = ({ value, onCommit }) => {
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState(String(value ?? 0));
+
+  useEffect(() => {
+    if (!focused) setDraft(String(value ?? 0));
+  }, [value, focused]);
+
+  return (
+    <TextField
+      size="small"
+      variant="outlined"
+      type={focused ? 'number' : 'text'}
+      value={focused ? draft : nf.format(Number(value) || 0)}
+      onFocus={() => {
+        setFocused(true);
+        setDraft(String(value ?? 0));
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        setFocused(false);
+        const parsed = Number(draft) || 0;
+        if (parsed !== Number(value)) onCommit(parsed);
+      }}
+      sx={{
+        width: 100,
+        '& .MuiOutlinedInput-input': { py: 0.6, px: 1, fontSize: 12.5, textAlign: 'right' },
+      }}
+    />
+  );
+};
 
 const GradeStructureTab = () => {
   const theme = useTheme();
@@ -63,8 +93,14 @@ const GradeStructureTab = () => {
   const isDark = theme.palette.mode === 'dark';
 
   const fixedColBg = isDark ? 'rgba(255,255,255,0.04)' : '#EEF2FF';
+  // Solid, deep backgrounds — the earlier pale tint (#ECFDF5/#FEF2F2) read as
+  // washed-out/not obvious that this is a two-column Earnings/Deductions
+  // grouping; white-on-solid-color is unambiguous at a glance.
+  const earningHeadBg = '#15803D';
+  const deductionHeadBg = '#B91C1C';
 
   const [grades, setGrades] = useState([]);
+  const [components, setComponents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -75,20 +111,41 @@ const GradeStructureTab = () => {
   const [gradeToEdit, setGradeToEdit] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [gradeToDelete, setGradeToDelete] = useState(null);
+  const [manageComponentsOpen, setManageComponentsOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const fileInputRef = useRef(null);
 
-  const loadGrades = () => {
-    setLoading(true);
+  const loadGrades = () =>
     salaryStructureApi
       .getGrades()
       .then(setGrades)
-      .catch(() => notify.error('Failed to load salary grades'))
-      .finally(() => setLoading(false));
-  };
+      .catch(() => notify.error('Failed to load salary grades'));
+
+  const loadComponents = () =>
+    salaryStructureApi
+      .getComponents()
+      .then(setComponents)
+      .catch(() => notify.error('Failed to load salary components'));
 
   useEffect(() => {
-    loadGrades();
+    setLoading(true);
+    Promise.all([loadGrades(), loadComponents()]).finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const earningComponents = useMemo(
+    () => components.filter((c) => c.category === 'earning' && c.isActive).sort((a, b) => a.displayOrder - b.displayOrder),
+    [components],
+  );
+  const deductionComponents = useMemo(
+    () => components.filter((c) => c.category === 'deduction' && c.isActive).sort((a, b) => a.displayOrder - b.displayOrder),
+    [components],
+  );
+  const orderedComponents = useMemo(
+    () => [...earningComponents, ...deductionComponents],
+    [earningComponents, deductionComponents],
+  );
 
   const filteredGrades = useMemo(
     () =>
@@ -100,53 +157,16 @@ const GradeStructureTab = () => {
     [grades, searchQuery, categoryFilter],
   );
 
-  const totals = useMemo(
-    () =>
-      filteredGrades.reduce(
-        (acc, g) => ({
-          basicSalary: acc.basicSalary + g.basicSalary,
-          housingAllowance: acc.housingAllowance + g.housingAllowance,
-          transportAllowance: acc.transportAllowance + g.transportAllowance,
-          responsibilityAllowance: acc.responsibilityAllowance + g.responsibilityAllowance,
-          otherEarnings: acc.otherEarnings + g.otherEarnings,
-          totalEarnings: acc.totalEarnings + g.totalEarnings,
-          paye: acc.paye + g.paye,
-          pension: acc.pension + g.pension,
-          nhis: acc.nhis + g.nhis,
-          unionDues: acc.unionDues + g.unionDues,
-          otherDeductions: acc.otherDeductions + g.otherDeductions,
-          totalDeductions: acc.totalDeductions + g.totalDeductions,
-          netPay: acc.netPay + g.netPay,
-        }),
-        {
-          basicSalary: 0,
-          housingAllowance: 0,
-          transportAllowance: 0,
-          responsibilityAllowance: 0,
-          otherEarnings: 0,
-          totalEarnings: 0,
-          paye: 0,
-          pension: 0,
-          nhis: 0,
-          unionDues: 0,
-          otherDeductions: 0,
-          totalDeductions: 0,
-          netPay: 0,
-        },
-      ),
-    [filteredGrades],
-  );
+  const amountFor = (grade, componentId) => grade.components?.find((c) => c.componentId === componentId)?.amount ?? 0;
 
-  const updateGradeField = (id, field, value) => {
-    setGrades((prev) => prev.map((g) => (g.id === id ? computeTotals({ ...g, [field]: value }) : g)));
-  };
-
-  // Commits on blur, not on every keystroke — the field's already been
-  // updated optimistically in local state by updateGradeField above.
-  const commitGradeField = (id) => {
-    const row = grades.find((g) => g.id === id);
-    if (!row) return;
-    salaryStructureApi.updateGrade(id, row).catch(() => notify.error(`Failed to save changes to ${row.gradeLevel}.`));
+  const commitCellAmount = (grade, componentId, amount) => {
+    salaryStructureApi
+      .updateGradeComponentAmount(grade.id, componentId, amount)
+      .then((updated) => {
+        setGrades((prev) => prev.map((g) => (g.id === grade.id ? updated : g)));
+        notify.success(`${grade.gradeLevel} updated.`);
+      })
+      .catch((err) => notify.error(err.response?.data?.message || `Failed to update ${grade.gradeLevel}.`));
   };
 
   const handleMenuOpen = (event, row) => {
@@ -206,6 +226,66 @@ const GradeStructureTab = () => {
       .catch((err) => notify.error(err.response?.data?.message || 'Failed to save grade.'));
   };
 
+  const handleCreateComponent = (data) =>
+    salaryStructureApi
+      .createComponent(data)
+      .then((created) => {
+        setComponents((prev) => [...prev, created]);
+        notify.success(`${data.name} added.`);
+      })
+      .catch((err) => notify.error(err.response?.data?.message || 'Failed to add component.'));
+
+  const handleUpdateComponent = (id, data) =>
+    salaryStructureApi
+      .updateComponent(id, data)
+      .then((updated) => {
+        setComponents((prev) => prev.map((c) => (c.id === id ? updated : c)));
+        loadGrades();
+        notify.success(`${data.name} updated.`);
+      })
+      .catch((err) => notify.error(err.response?.data?.message || 'Failed to update component.'));
+
+  const handleDeleteComponent = (component) =>
+    salaryStructureApi
+      .deleteComponent(component.id)
+      .then(() => {
+        setComponents((prev) => prev.filter((c) => c.id !== component.id));
+        notify.success(`${component.name} removed.`);
+      })
+      .catch((err) => notify.error(err.response?.data?.message || `"${component.name}" is in use and cannot be deleted.`));
+
+  const handleExport = () => {
+    setExporting(true);
+    salaryStructureApi
+      .exportGrades()
+      .then((blob) => downloadBlob(blob, 'salary-grades.xlsx'))
+      .catch(() => notify.error('Failed to export salary grades.'))
+      .finally(() => setExporting(false));
+  };
+
+  const handleImportFileSelected = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImporting(true);
+    salaryStructureApi
+      .importGrades(file)
+      .then((res) => {
+        notify.success(res.message || 'Import complete.');
+        if (res.data?.unknown_columns?.length) {
+          notify.error(`Ignored unrecognized column(s): ${res.data.unknown_columns.join(', ')}`);
+        }
+        if (res.data?.skipped_rows?.length) {
+          res.data.skipped_rows.forEach((row) => notify.error(row));
+        }
+        Promise.all([loadGrades(), loadComponents()]);
+      })
+      .catch((err) => notify.error(err.response?.data?.message || 'Failed to import file.'))
+      .finally(() => setImporting(false));
+  };
+
+  const colCount = 3 + orderedComponents.length + 2;
+
   return (
     <>
       <Box
@@ -247,33 +327,36 @@ const GradeStructureTab = () => {
           startIcon={<IconPlus size={16} />}
           sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
         >
-          Add Grade
+          Add Salary Grade
         </Button>
         <Button
           size="small"
           variant="outlined"
           color="inherit"
-          onClick={() => notify.info('Add Component feature coming soon')}
+          onClick={() => setManageComponentsOpen(true)}
           startIcon={<IconPlus size={15} />}
           sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}
         >
-          Add Component
+          Add Salary Component
         </Button>
         <Button
           size="small"
           variant="outlined"
           color="inherit"
-          onClick={() => notify.info('Import feature coming soon')}
+          disabled={importing}
+          onClick={() => fileInputRef.current?.click()}
           startIcon={<IconUpload size={15} />}
           sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           Import
         </Button>
+        <input ref={fileInputRef} type="file" accept=".xlsx,.xls" hidden onChange={handleImportFileSelected} />
         <Button
           size="small"
           variant="outlined"
           color="inherit"
-          onClick={() => notify.info('Export feature coming soon')}
+          disabled={exporting}
+          onClick={handleExport}
           startIcon={<IconDownload size={15} />}
           sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}
         >
@@ -282,7 +365,7 @@ const GradeStructureTab = () => {
       </Box>
 
       <TableContainer>
-        <Table size="small" sx={{ minWidth: 1180 }}>
+        <Table size="small" sx={{ minWidth: 900 + orderedComponents.length * 100 }}>
           <TableHead>
             <TableRow>
               <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}>
@@ -294,34 +377,30 @@ const GradeStructureTab = () => {
               <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}>
                 Category
               </TableCell>
-              <TableCell
-                align="center"
-                colSpan={6}
-                sx={{
-                  ...thCell,
-                  bgcolor: isDark ? 'rgba(22,163,74,0.14)' : '#ECFDF5',
-                  color: '#15803D',
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                  <IconMoneybag size={15} color="#15803D" />
-                  Earnings (₦)
-                </Box>
-              </TableCell>
-              <TableCell
-                align="center"
-                colSpan={6}
-                sx={{
-                  ...thCell,
-                  bgcolor: isDark ? 'rgba(220,38,38,0.14)' : '#FEF2F2',
-                  color: '#B91C1C',
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                  <IconCoins size={15} color="#B91C1C" />
-                  Deductions (₦)
-                </Box>
-              </TableCell>
+              {earningComponents.length > 0 && (
+                <TableCell
+                  align="center"
+                  colSpan={earningComponents.length + 1}
+                  sx={{ ...thCell, bgcolor: earningHeadBg, color: '#fff' }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                    <IconMoneybag size={15} color="#fff" />
+                    Earnings (₦)
+                  </Box>
+                </TableCell>
+              )}
+              {deductionComponents.length > 0 && (
+                <TableCell
+                  align="center"
+                  colSpan={deductionComponents.length + 1}
+                  sx={{ ...thCell, bgcolor: deductionHeadBg, color: '#fff' }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                    <IconCoins size={15} color="#fff" />
+                    Deductions (₦)
+                  </Box>
+                </TableCell>
+              )}
               <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}>
                 Net Pay (₦)
               </TableCell>
@@ -333,25 +412,29 @@ const GradeStructureTab = () => {
                 '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` },
               }}
             >
-              <TableCell sx={thCell}>Basic Salary</TableCell>
-              <TableCell sx={thCell}>Housing Allowance</TableCell>
-              <TableCell sx={thCell}>Transport Allowance</TableCell>
-              <TableCell sx={thCell}>Responsibility Allowance</TableCell>
-              <TableCell sx={thCell}>Other Earnings</TableCell>
-              <TableCell sx={thCell}>Total Earnings</TableCell>
-              <TableCell sx={thCell}>PAYE (10%)</TableCell>
-              <TableCell sx={thCell}>Pension (8%)</TableCell>
-              <TableCell sx={thCell}>NHIS (Fixed)</TableCell>
-              <TableCell sx={thCell}>Union Dues</TableCell>
-              <TableCell sx={thCell}>Other Deductions</TableCell>
-              <TableCell sx={thCell}>Total Deductions</TableCell>
+              {earningComponents.map((component) => (
+                <TableCell key={component.id} sx={thCell}>
+                  {component.name}
+                </TableCell>
+              ))}
+              {earningComponents.length > 0 && (
+                <TableCell sx={{ ...thCell, color: '#15803D' }}>Total Earnings</TableCell>
+              )}
+              {deductionComponents.map((component) => (
+                <TableCell key={component.id} sx={thCell}>
+                  {component.name}
+                </TableCell>
+              ))}
+              {deductionComponents.length > 0 && (
+                <TableCell sx={{ ...thCell, color: '#B91C1C' }}>Total Deductions</TableCell>
+              )}
             </TableRow>
           </TableHead>
           <TableBody>
             {loading ? (
               Array.from({ length: 4 }).map((_, idx) => (
                 <TableRow key={idx}>
-                  {Array.from({ length: 17 }).map((__, col) => (
+                  {Array.from({ length: colCount }).map((__, col) => (
                     <TableCell key={col} sx={tdCell}>
                       <Skeleton variant="text" height={24} />
                     </TableCell>
@@ -372,70 +455,32 @@ const GradeStructureTab = () => {
                         sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px', fontSize: 11 }}
                       />
                     </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput
-                        value={row.basicSalary}
-                        onChange={(v) => updateGradeField(row.id, 'basicSalary', v)}
-                        onCommit={() => commitGradeField(row.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput
-                        value={row.housingAllowance}
-                        onChange={(v) => updateGradeField(row.id, 'housingAllowance', v)}
-                        onCommit={() => commitGradeField(row.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput
-                        value={row.transportAllowance}
-                        onChange={(v) => updateGradeField(row.id, 'transportAllowance', v)}
-                        onCommit={() => commitGradeField(row.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput
-                        value={row.responsibilityAllowance}
-                        onChange={(v) => updateGradeField(row.id, 'responsibilityAllowance', v)}
-                        onCommit={() => commitGradeField(row.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput
-                        value={row.otherEarnings}
-                        onChange={(v) => updateGradeField(row.id, 'otherEarnings', v)}
-                        onCommit={() => commitGradeField(row.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>{nf.format(row.totalEarnings)}</TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput value={row.paye} onChange={(v) => updateGradeField(row.id, 'paye', v)} onCommit={() => commitGradeField(row.id)} />
-                    </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput
-                        value={row.pension}
-                        onChange={(v) => updateGradeField(row.id, 'pension', v)}
-                        onCommit={() => commitGradeField(row.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput value={row.nhis} onChange={(v) => updateGradeField(row.id, 'nhis', v)} onCommit={() => commitGradeField(row.id)} />
-                    </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput
-                        value={row.unionDues}
-                        onChange={(v) => updateGradeField(row.id, 'unionDues', v)}
-                        onCommit={() => commitGradeField(row.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={tdCell}>
-                      <CellInput
-                        value={row.otherDeductions}
-                        onChange={(v) => updateGradeField(row.id, 'otherDeductions', v)}
-                        onCommit={() => commitGradeField(row.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>{nf.format(row.totalDeductions)}</TableCell>
+                    {earningComponents.map((component) => (
+                      <TableCell key={component.id} sx={tdCell}>
+                        <CellInput
+                          value={amountFor(row, component.id)}
+                          onCommit={(amount) => commitCellAmount(row, component.id, amount)}
+                        />
+                      </TableCell>
+                    ))}
+                    {earningComponents.length > 0 && (
+                      <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
+                        {nf.format(row.totalEarnings)}
+                      </TableCell>
+                    )}
+                    {deductionComponents.map((component) => (
+                      <TableCell key={component.id} sx={tdCell}>
+                        <CellInput
+                          value={amountFor(row, component.id)}
+                          onCommit={(amount) => commitCellAmount(row, component.id, amount)}
+                        />
+                      </TableCell>
+                    ))}
+                    {deductionComponents.length > 0 && (
+                      <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
+                        {nf.format(row.totalDeductions)}
+                      </TableCell>
+                    )}
                     <TableCell sx={{ ...tdCell, fontWeight: 800, color: theme.palette.primary.main }}>
                       {nf.format(row.netPay)}
                     </TableCell>
@@ -449,38 +494,12 @@ const GradeStructureTab = () => {
               })
             ) : (
               <TableRow>
-                <TableCell colSpan={17} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                <TableCell colSpan={colCount} align="center" sx={{ py: 3, color: 'text.secondary' }}>
                   No grades match the current search.
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
-          {filteredGrades.length > 0 && (
-            <TableBody>
-              <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover }}>
-                <TableCell sx={{ ...tdCell, fontWeight: 800 }} colSpan={2}>
-                  Total ({filteredGrades.length} Grades)
-                </TableCell>
-                <TableCell sx={tdCell} />
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.basicSalary)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.housingAllowance)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.transportAllowance)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.responsibilityAllowance)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.otherEarnings)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>₦{nf.format(totals.totalEarnings)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.paye)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.pension)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.nhis)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.unionDues)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>₦{nf.format(totals.otherDeductions)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>₦{nf.format(totals.totalDeductions)}</TableCell>
-                <TableCell sx={{ ...tdCell, fontWeight: 800, color: theme.palette.primary.main }}>
-                  ₦{nf.format(totals.netPay)}
-                </TableCell>
-                <TableCell sx={tdCell} />
-              </TableRow>
-            </TableBody>
-          )}
         </Table>
       </TableContainer>
 
@@ -489,9 +508,14 @@ const GradeStructureTab = () => {
           <IconEdit size={16} style={{ marginRight: 8 }} />
           Edit Grade
         </MenuItem>
-        <MenuItem onClick={() => notify.info('Add Component feature coming soon')}>
+        <MenuItem
+          onClick={() => {
+            handleMenuClose();
+            setManageComponentsOpen(true);
+          }}
+        >
           <IconCoinOff size={16} style={{ marginRight: 8 }} />
-          Add Component
+          Manage Components
         </MenuItem>
         <MenuItem onClick={() => requestDeleteGrade(menuRow)} sx={{ color: 'error.main' }}>
           <IconTrash size={16} style={{ marginRight: 8 }} />
@@ -505,6 +529,18 @@ const GradeStructureTab = () => {
         onSubmit={handleModalSubmit}
         mode={modalMode}
         grade={gradeToEdit}
+        components={components}
+      />
+
+      <ManageComponentsModal
+        open={manageComponentsOpen}
+        onClose={() => setManageComponentsOpen(false)}
+        components={[...earningComponents, ...deductionComponents].concat(
+          components.filter((c) => !c.isActive),
+        )}
+        onCreate={handleCreateComponent}
+        onUpdate={handleUpdateComponent}
+        onDelete={handleDeleteComponent}
       />
 
       <ConfirmationDialog

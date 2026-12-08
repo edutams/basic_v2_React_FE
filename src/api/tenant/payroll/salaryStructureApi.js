@@ -1,25 +1,26 @@
 import tenantApi from '@/api/tenant/tenant_api';
 
 // The backend returns snake_case (this app's standing API convention —
-// see learnerApi/guardianApi/staffApi profile endpoints); these two mappers
-// are the only place that translates to/from the camelCase shape the
-// existing Salary Structure UI (GradeStructureTab, AddGradeModal,
-// GradeAssignmentTab) already expects, so the components themselves never
-// have to know which casing the wire format uses.
+// see learnerApi/guardianApi/staffApi profile endpoints); these mappers are
+// the only place that translates to/from the camelCase shape the existing
+// Salary Structure UI (GradeStructureTab, AddGradeModal, GradeAssignmentTab)
+// already expects, so the components themselves never have to know which
+// casing the wire format uses.
+//
+// Salary components are admin-definable (not a fixed 10 fields) — a grade's
+// `components` array is the live list of {componentId, name, category,
+// amount, displayOrder} currently attached to it, in display order.
 export const mapGradeFromApi = (g) => ({
   id: g.id,
   gradeLevel: g.grade_level,
   category: g.category,
-  basicSalary: g.basic_salary,
-  housingAllowance: g.housing_allowance,
-  transportAllowance: g.transport_allowance,
-  responsibilityAllowance: g.responsibility_allowance,
-  otherEarnings: g.other_earnings,
-  paye: g.paye,
-  pension: g.pension,
-  nhis: g.nhis,
-  unionDues: g.union_dues,
-  otherDeductions: g.other_deductions,
+  components: (g.components ?? []).map((c) => ({
+    componentId: c.component_id,
+    name: c.name,
+    category: c.category,
+    amount: c.amount,
+    displayOrder: c.display_order,
+  })),
   totalEarnings: g.total_earnings,
   totalDeductions: g.total_deductions,
   netPay: g.net_pay,
@@ -29,16 +30,18 @@ export const mapGradeFromApi = (g) => ({
 const mapGradeToApi = (values) => ({
   grade_level: values.gradeLevel,
   category: values.category,
-  basic_salary: values.basicSalary,
-  housing_allowance: values.housingAllowance,
-  transport_allowance: values.transportAllowance,
-  responsibility_allowance: values.responsibilityAllowance,
-  other_earnings: values.otherEarnings,
-  paye: values.paye,
-  pension: values.pension,
-  nhis: values.nhis,
-  union_dues: values.unionDues,
-  other_deductions: values.otherDeductions,
+  components: (values.components ?? []).map((c) => ({
+    component_id: c.componentId,
+    amount: c.amount,
+  })),
+});
+
+export const mapComponentFromApi = (c) => ({
+  id: c.id,
+  name: c.name,
+  category: c.category,
+  displayOrder: c.display_order,
+  isActive: c.is_active,
 });
 
 export const mapStaffAssignmentFromApi = (s) => ({
@@ -85,6 +88,58 @@ const salaryStructureApi = {
 
   deleteGrade: async (id) => {
     const response = await tenantApi.delete(`/payroll/salary-structure/grades/${id}`);
+    return response.data;
+  },
+
+  updateGradeComponentAmount: async (gradeId, componentId, amount) => {
+    const response = await tenantApi.patch(
+      `/payroll/salary-structure/grades/${gradeId}/components/${componentId}`,
+      { amount },
+    );
+    return mapGradeFromApi(response.data.data);
+  },
+
+  getComponents: async () => {
+    const response = await tenantApi.get('/payroll/salary-structure/components');
+    return (response.data?.data ?? []).map(mapComponentFromApi);
+  },
+
+  createComponent: async ({ name, category, displayOrder }) => {
+    const response = await tenantApi.post('/payroll/salary-structure/components', {
+      name,
+      category,
+      display_order: displayOrder,
+    });
+    return mapComponentFromApi(response.data.data);
+  },
+
+  updateComponent: async (id, { name, category, displayOrder }) => {
+    const response = await tenantApi.put(`/payroll/salary-structure/components/${id}`, {
+      name,
+      category,
+      display_order: displayOrder,
+    });
+    return mapComponentFromApi(response.data.data);
+  },
+
+  deleteComponent: async (id) => {
+    const response = await tenantApi.delete(`/payroll/salary-structure/components/${id}`);
+    return response.data;
+  },
+
+  exportGrades: async () => {
+    const response = await tenantApi.get('/payroll/salary-structure/grades/export', {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  importGrades: async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await tenantApi.post('/payroll/salary-structure/grades/import', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return response.data;
   },
 

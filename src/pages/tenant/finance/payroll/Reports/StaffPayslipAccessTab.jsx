@@ -360,13 +360,10 @@ const StaffPayslipAccessTab = () => {
                         <Typography sx={{ fontWeight: 700, fontSize: 12.5, color: '#15803D' }}>+ Earnings (₦)</Typography>
                       </Box>
                       <Box sx={{ p: 1.5, flex: 1, display: 'flex', flexDirection: 'column' }}>
-                        {[
-                          ['Basic Salary', selectedStaff.basicSalary],
-                          ['Housing Allowance', selectedStaff.housingAllowance],
-                          ['Transport Allowance', selectedStaff.transportAllowance],
-                          ['Responsibility Allow.', selectedStaff.responsibilityAllowance],
-                          ['Other Earnings', selectedStaff.otherEarnings],
-                        ].map(([k, v]) => (
+                        {(selectedStaff.components || [])
+                          .filter((c) => c.category === 'earning')
+                          .map((c) => [c.name, c.amount])
+                          .map(([k, v]) => (
                           <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.4 }}>
                             <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{k}</Typography>
                             <Typography sx={{ fontSize: 11.5 }}>{nf.format(v)}</Typography>
@@ -404,13 +401,10 @@ const StaffPayslipAccessTab = () => {
                         <Typography sx={{ fontWeight: 700, fontSize: 12.5, color: '#B91C1C' }}>- Deductions (₦)</Typography>
                       </Box>
                       <Box sx={{ p: 1.5, flex: 1, display: 'flex', flexDirection: 'column' }}>
-                        {[
-                          ['PAYE (Tax)', selectedStaff.paye],
-                          ['Pension', selectedStaff.pension],
-                          ['NHIS', selectedStaff.nhis],
-                          ['Union Dues', selectedStaff.unionDues],
-                          ['Other Deductions', selectedStaff.otherDeductions],
-                        ].map(([k, v]) => (
+                        {(selectedStaff.components || [])
+                          .filter((c) => c.category === 'deduction')
+                          .map((c) => [c.name, c.amount])
+                          .map(([k, v]) => (
                           <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.4 }}>
                             <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{k}</Typography>
                             <Typography sx={{ fontSize: 11.5 }}>{nf.format(v)}</Typography>

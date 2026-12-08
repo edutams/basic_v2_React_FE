@@ -28,6 +28,7 @@ import {
   ToggleButtonGroup,
   ToggleButton,
   Skeleton,
+  Tooltip,
   useTheme,
 } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -61,6 +62,14 @@ import { CATEGORY_META } from './mockData';
 const thCell = { fontWeight: 700, py: 0.75, px: 1.25 };
 const tdCell = { py: 0.5, px: 1.25 };
 const nf = new Intl.NumberFormat('en-NG');
+
+// Avatar initial — names are now titled ("Mrs Jane Doe"), so a plain
+// split(' ')[1] would grab the first name instead of the surname once the
+// title shifts every word over by one. Strip a leading Mr/Mrs first.
+const nameInitial = (name) => {
+  const parts = (name || '').replace(/^(Mr|Mrs)\s+/, '').split(' ').filter(Boolean);
+  return parts[1]?.[0] || parts[0]?.[0] || '';
+};
 const ROWS_PER_PAGE = 8;
 const GRADE_DISTRIBUTION_PALETTE = [
   '#2563EB',
@@ -104,6 +113,7 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
   const [detailStaff, setDetailStaff] = useState(null);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [assignTargetIds, setAssignTargetIds] = useState([]);
+  const [assignTargetRows, setAssignTargetRows] = useState([]);
   const [assignGradeId, setAssignGradeId] = useState('');
 
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -341,11 +351,34 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
     });
   };
 
-  const openAssignDialog = (ids) => {
-    setAssignTargetIds(ids);
-    setAssignGradeId('');
+  // Accepts the actual staff ROWS (not just ids) so it can inspect each
+  // one's current grade: if every selected staff member already shares the
+  // exact same grade, prefill it (a small tweak shouldn't require
+  // re-picking from scratch); if they're mixed (or some unassigned), leave
+  // the select on its placeholder and let the mixed-grade summary below
+  // inform the admin instead of guessing on their behalf.
+  const openAssignDialog = (rows) => {
+    setAssignTargetIds(rows.map((r) => r.id));
+    setAssignTargetRows(rows);
+    const gradeIds = rows.map((r) => r.gradeId);
+    const uniqueGradeIds = [...new Set(gradeIds)];
+    setAssignGradeId(uniqueGradeIds.length === 1 && uniqueGradeIds[0] ? uniqueGradeIds[0] : '');
     setAssignDialogOpen(true);
   };
+
+  // Groups the dialog's target rows by their CURRENT grade (or "Unassigned")
+  // so a bulk assign over staff with differing grades shows a clear summary
+  // instead of leaving the admin to guess what they're about to change.
+  const assignTargetGradeSummary = useMemo(() => {
+    const counts = new Map();
+    assignTargetRows.forEach((row) => {
+      const key = row.gradeLevel || 'Unassigned';
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return [...counts.entries()].map(([label, count]) => ({ label, count }));
+  }, [assignTargetRows]);
+
+  const isMixedGradeSelection = assignTargetGradeSummary.length > 1;
 
   const openUnassignedModal = () => {
     setUnassignedSearch('');
@@ -367,11 +400,21 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
   const requestAssignConfirm = () => {
     const grade = grades.find((g) => g.id === assignGradeId);
     if (!grade) return;
+
+    const changingCount = assignTargetRows.filter((r) => r.gradeId !== assignGradeId).length;
+    if (changingCount === 0) {
+      // Every selected staff member is already on this exact grade —
+      // nothing would actually change, so skip the confirmation step.
+      applyGradeAssignment();
+      return;
+    }
+
+    const alreadyOnGradeCount = assignTargetRows.length - changingCount;
     setConfirmTarget({
       title: assignTargetIds.length > 1 ? 'Assign Grade' : 'Change Grade',
       message:
         assignTargetIds.length > 1
-          ? `Assign ${assignTargetIds.length} staff to ${grade.gradeLevel}? Their current grade assignment, if any, will be ended.`
+          ? `Assign ${grade.gradeLevel} to ${assignTargetIds.length} staff? ${changingCount} will change grade${alreadyOnGradeCount ? `, ${alreadyOnGradeCount} already on this grade` : ''}. Each affected staff member's current grade assignment, if any, will be ended.`
           : `Change this staff member's grade to ${grade.gradeLevel}? Their current assignment will be ended.`,
       onConfirm: applyGradeAssignment,
     });
@@ -495,22 +538,29 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
                   width: '100%',
                 }}
               >
-                <Button
-                  variant="contained"
-                  disabled={selectedIds.size === 0}
-                  onClick={() => openAssignDialog([...selectedIds])}
-                  startIcon={<IconUserPlus size={17} />}
-                  endIcon={<IconChevronDown size={15} />}
-                  sx={{
-                    borderRadius: '8px',
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                  }}
+                <Tooltip
+                  title={selectedIds.size === 0 ? 'Select at least one staff member to assign a grade — you can select multiple and assign them all at once.' : ''}
+                  disableHoverListener={selectedIds.size > 0}
                 >
-                  Assign Grade
-                </Button>
+                  <span>
+                    <Button
+                      variant="contained"
+                      disabled={selectedIds.size === 0}
+                      onClick={() => openAssignDialog(staffRows.filter((r) => selectedIds.has(r.id)))}
+                      startIcon={<IconUserPlus size={17} />}
+                      endIcon={<IconChevronDown size={15} />}
+                      sx={{
+                        borderRadius: '8px',
+                        textTransform: 'none',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                      }}
+                    >
+                      Assign Grade
+                    </Button>
+                  </span>
+                </Tooltip>
                 <ToggleButtonGroup
                   value={viewMode}
                   exclusive
@@ -550,7 +600,7 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
                     }}
                   >
                     <TableCell sx={thCell} padding="checkbox" />
-                    <TableCell sx={thCell}>Staff ID</TableCell>
+                    <TableCell sx={thCell}>#</TableCell>
                     <TableCell sx={thCell}>Staff Name</TableCell>
                     <TableCell sx={thCell}>Category</TableCell>
                     <TableCell sx={thCell}>Grade</TableCell>
@@ -590,7 +640,7 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
                             <Checkbox checked={checked} onChange={() => toggleRow(row.id)} />
                           </TableCell>
                           <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
-                            {row.staffId}
+                            {(page - 1) * ROWS_PER_PAGE + index + 1}
                           </TableCell>
                           <TableCell sx={tdCell}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -605,10 +655,11 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
                                   ],
                                 }}
                               >
-                                {row.fullName?.split(' ')[1]?.[0] || row.name.split(' ')[1]?.[0]}
+                                {nameInitial(row.fullName || row.name)}
                               </Avatar>
                               <Typography sx={{ fontWeight: 600, fontSize: 13 }}>
                                 {row.name}
+                                {row.staffId ? ` (${row.staffId})` : ''}
                               </Typography>
                             </Box>
                           </TableCell>
@@ -718,7 +769,7 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
                               ],
                             }}
                           >
-                            {row.fullName?.split(' ')[1]?.[0] || row.name.split(' ')[1]?.[0]}
+                            {nameInitial(row.fullName || row.name)}
                           </Avatar>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography
@@ -889,7 +940,7 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
         </MenuItem>
         <MenuItem
           onClick={() => {
-            openAssignDialog([menuRow.id]);
+            openAssignDialog([menuRow]);
             handleMenuClose();
           }}
         >
@@ -944,7 +995,7 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
                   color: theme.palette.primary.main,
                 }}
               >
-                {detailStaff.name.split(' ')[1]?.[0]}
+                {nameInitial(detailStaff.name)}
               </Avatar>
               <Box>
                 <Typography sx={{ fontWeight: 700, fontSize: 16 }}>{detailStaff.name}</Typography>
@@ -1012,7 +1063,7 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
               <Button
                 variant="contained"
                 onClick={() => {
-                  openAssignDialog([detailStaff.id]);
+                  openAssignDialog([detailStaff]);
                   setDetailStaff(null);
                 }}
                 sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px' }}
@@ -1038,6 +1089,24 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
             : 'Change Grade'}
         </DialogTitle>
         <DialogContent>
+          {isMixedGradeSelection && (
+            <Box
+              sx={{
+                mb: 1.5,
+                p: 1,
+                borderRadius: '8px',
+                bgcolor: isDark ? 'rgba(217,119,6,0.12)' : '#FFFBEB',
+                border: `1px solid ${isDark ? 'rgba(217,119,6,0.3)' : '#FDE68A'}`,
+              }}
+            >
+              <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#92400E', mb: 0.25 }}>
+                Selected staff are on different grades:
+              </Typography>
+              <Typography sx={{ fontSize: 12, color: '#92400E' }}>
+                {assignTargetGradeSummary.map((g) => `${g.count} on ${g.label}`).join(', ')}
+              </Typography>
+            </Box>
+          )}
           <Typography sx={{ fontWeight: 600, fontSize: 13.5, mb: 0.75, mt: 0.5 }}>
             Grade Level
           </Typography>
@@ -1208,9 +1277,9 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
             variant="contained"
             disabled={unassignedSelectedIds.size === 0}
             onClick={() => {
-              const ids = [...unassignedSelectedIds];
+              const rows = unassignedRows.filter((r) => unassignedSelectedIds.has(r.id));
               setUnassignedOpen(false);
-              openAssignDialog(ids);
+              openAssignDialog(rows);
             }}
             startIcon={<IconUserPlus size={17} />}
             sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px' }}
@@ -1241,18 +1310,12 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
                     </Typography>
                   );
                 }
+                const earnings = (grade.components || []).filter((c) => c.category === 'earning');
+                const deductions = (grade.components || []).filter((c) => c.category === 'deduction');
                 const rows = [
-                  ['Basic Salary', grade.basicSalary],
-                  ['Housing Allowance', grade.housingAllowance],
-                  ['Transport Allowance', grade.transportAllowance],
-                  ['Responsibility Allowance', grade.responsibilityAllowance],
-                  ['Other Earnings', grade.otherEarnings],
+                  ...earnings.map((c) => [c.name, c.amount]),
                   ['Total Earnings', grade.totalEarnings, true],
-                  ['PAYE', grade.paye],
-                  ['Pension', grade.pension],
-                  ['NHIS', grade.nhis],
-                  ['Union Dues', grade.unionDues],
-                  ['Other Deductions', grade.otherDeductions],
+                  ...deductions.map((c) => [c.name, c.amount]),
                   ['Total Deductions', grade.totalDeductions, true],
                 ];
                 return (

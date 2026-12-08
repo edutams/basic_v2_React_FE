@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -52,6 +52,29 @@ const tdCell = { py: 0.5, px: 1 };
 const nf = new Intl.NumberFormat('en-NG');
 const ROWS_PER_PAGE = 8;
 
+// Replaces the old fixed 10-field shape: derives the earning/deduction
+// column set from whatever components are actually present across the
+// currently-loaded payslips, in first-seen order (the backend already
+// orders each payslip's own `components` by display_order, so the first
+// payslip's order is a reasonable canonical column order) — a union, not
+// an intersection, so a payslip missing a component another one has still
+// renders every column, just blank/zero for that cell.
+const deriveComponentColumns = (rows) => {
+  const earnings = [];
+  const deductions = [];
+  const seen = new Set();
+  rows.forEach((row) => {
+    (row.components || []).forEach((c) => {
+      if (seen.has(c.name)) return;
+      seen.add(c.name);
+      (c.category === 'earning' ? earnings : deductions).push(c.name);
+    });
+  });
+  return { earnings, deductions };
+};
+
+const componentAmount = (row, name) => row.components?.find((c) => c.name === name)?.amount ?? 0;
+
 const SUB_TABS = [
   { value: 'details', label: 'Payroll Details' },
   { value: 'earnings', label: 'Earnings Summary' },
@@ -86,6 +109,12 @@ const GeneratePayroll = ({
 
   const [periodHistory, setPeriodHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+
+  const { earnings: earningColumns, deductions: deductionColumns } = useMemo(
+    () => deriveComponentColumns(payslips),
+    [payslips],
+  );
+  const totalColumnCount = 4 + earningColumns.length + deductionColumns.length + 2;
 
   useEffect(() => {
     if (!run) {
@@ -270,32 +299,19 @@ const GeneratePayroll = ({
                       <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
                         <TableCell sx={thCell}>Staff ID</TableCell>
                         <TableCell sx={thCell}>Staff Name</TableCell>
-                        {subTab === 'earnings' ? (
-                          <>
-                            <TableCell sx={thCell}>Basic Salary</TableCell>
-                            <TableCell sx={thCell}>Housing Allowance</TableCell>
-                            <TableCell sx={thCell}>Transport Allowance</TableCell>
-                            <TableCell sx={thCell}>Responsibility Allowance</TableCell>
-                            <TableCell sx={thCell}>Other Earnings</TableCell>
-                            <TableCell sx={thCell}>Total Earnings</TableCell>
-                          </>
-                        ) : (
-                          <>
-                            <TableCell sx={thCell}>PAYE</TableCell>
-                            <TableCell sx={thCell}>Pension</TableCell>
-                            <TableCell sx={thCell}>NHIS</TableCell>
-                            <TableCell sx={thCell}>Union Dues</TableCell>
-                            <TableCell sx={thCell}>Other Deductions</TableCell>
-                            <TableCell sx={thCell}>Total Deductions</TableCell>
-                          </>
-                        )}
+                        {(subTab === 'earnings' ? earningColumns : deductionColumns).map((name) => (
+                          <TableCell key={name} sx={thCell}>{name}</TableCell>
+                        ))}
+                        <TableCell sx={thCell}>
+                          {subTab === 'earnings' ? 'Total Earnings' : 'Total Deductions'}
+                        </TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
                       {loadingPayslips ? (
                         Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
                           <TableRow key={i}>
-                            {Array.from({ length: 8 }).map((__, j) => (
+                            {Array.from({ length: 2 + (subTab === 'earnings' ? earningColumns.length : deductionColumns.length) + 1 }).map((__, j) => (
                               <TableCell key={j} sx={tdCell}>
                                 <Skeleton variant="text" />
                               </TableCell>
@@ -307,29 +323,18 @@ const GeneratePayroll = ({
                           <TableRow key={row.id} hover>
                             <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
                             <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                            {subTab === 'earnings' ? (
-                              <>
-                                <TableCell sx={tdCell}>{nf.format(row.basicSalary)}</TableCell>
-                                <TableCell sx={tdCell}>{nf.format(row.housingAllowance)}</TableCell>
-                                <TableCell sx={tdCell}>{nf.format(row.transportAllowance)}</TableCell>
-                                <TableCell sx={tdCell}>{nf.format(row.responsibilityAllowance)}</TableCell>
-                                <TableCell sx={tdCell}>{nf.format(row.otherEarnings)}</TableCell>
-                                <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
-                                  {nf.format(row.totalEarnings)}
-                                </TableCell>
-                              </>
-                            ) : (
-                              <>
-                                <TableCell sx={tdCell}>{nf.format(row.paye)}</TableCell>
-                                <TableCell sx={tdCell}>{nf.format(row.pension)}</TableCell>
-                                <TableCell sx={tdCell}>{nf.format(row.nhis)}</TableCell>
-                                <TableCell sx={tdCell}>{nf.format(row.unionDues)}</TableCell>
-                                <TableCell sx={tdCell}>{nf.format(row.otherDeductions)}</TableCell>
-                                <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
-                                  {nf.format(row.totalDeductions)}
-                                </TableCell>
-                              </>
-                            )}
+                            {(subTab === 'earnings' ? earningColumns : deductionColumns).map((name) => (
+                              <TableCell key={name} sx={tdCell}>{nf.format(componentAmount(row, name))}</TableCell>
+                            ))}
+                            <TableCell
+                              sx={{
+                                ...tdCell,
+                                fontWeight: 800,
+                                color: subTab === 'earnings' ? '#15803D' : '#B91C1C',
+                              }}
+                            >
+                              {nf.format(subTab === 'earnings' ? row.totalEarnings : row.totalDeductions)}
+                            </TableCell>
                           </TableRow>
                         ))
                       )}
@@ -412,21 +417,21 @@ const GeneratePayroll = ({
                           </TableCell>
                           <TableCell
                             align="center"
-                            colSpan={6}
-                            sx={{ ...thCell, bgcolor: isDark ? 'rgba(22,163,74,0.14)' : '#ECFDF5', color: '#15803D' }}
+                            colSpan={Math.max(earningColumns.length, 1) + 1}
+                            sx={{ ...thCell, bgcolor: '#15803D', color: '#fff' }}
                           >
                             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                              <IconMoneybag size={15} color="#15803D" />
+                              <IconMoneybag size={15} color="#fff" />
                               Earnings (₦)
                             </Box>
                           </TableCell>
                           <TableCell
                             align="center"
-                            colSpan={6}
-                            sx={{ ...thCell, bgcolor: isDark ? 'rgba(220,38,38,0.14)' : '#FEF2F2', color: '#B91C1C' }}
+                            colSpan={Math.max(deductionColumns.length, 1) + 1}
+                            sx={{ ...thCell, bgcolor: '#B91C1C', color: '#fff' }}
                           >
                             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                              <IconCoins size={15} color="#B91C1C" />
+                              <IconCoins size={15} color="#fff" />
                               Deductions (₦)
                             </Box>
                           </TableCell>
@@ -441,17 +446,13 @@ const GeneratePayroll = ({
                             '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` },
                           }}
                         >
-                          <TableCell sx={thCell}>Basic Salary</TableCell>
-                          <TableCell sx={thCell}>Housing Allowance</TableCell>
-                          <TableCell sx={thCell}>Transport Allowance</TableCell>
-                          <TableCell sx={thCell}>Responsibility Allowance</TableCell>
-                          <TableCell sx={thCell}>Other Earnings</TableCell>
+                          {earningColumns.map((name) => (
+                            <TableCell key={name} sx={thCell}>{name}</TableCell>
+                          ))}
                           <TableCell sx={thCell}>Total Earnings</TableCell>
-                          <TableCell sx={thCell}>PAYE</TableCell>
-                          <TableCell sx={thCell}>Pension</TableCell>
-                          <TableCell sx={thCell}>NHIS</TableCell>
-                          <TableCell sx={thCell}>Union Dues</TableCell>
-                          <TableCell sx={thCell}>Other Deductions</TableCell>
+                          {deductionColumns.map((name) => (
+                            <TableCell key={name} sx={thCell}>{name}</TableCell>
+                          ))}
                           <TableCell sx={thCell}>Total Deductions</TableCell>
                         </TableRow>
                       </TableHead>
@@ -459,7 +460,7 @@ const GeneratePayroll = ({
                         {loadingPayslips ? (
                           Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
                             <TableRow key={i}>
-                              {Array.from({ length: 16 }).map((__, j) => (
+                              {Array.from({ length: totalColumnCount }).map((__, j) => (
                                 <TableCell key={j} sx={tdCell}>
                                   <Skeleton variant="text" />
                                 </TableCell>
@@ -480,19 +481,15 @@ const GeneratePayroll = ({
                                 )}
                               </TableCell>
                               <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.basicSalary)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.housingAllowance)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.transportAllowance)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.responsibilityAllowance)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.otherEarnings)}</TableCell>
+                              {earningColumns.map((name) => (
+                                <TableCell key={name} sx={tdCell}>{nf.format(componentAmount(row, name))}</TableCell>
+                              ))}
                               <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
                                 {nf.format(row.totalEarnings)}
                               </TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.paye)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.pension)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.nhis)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.unionDues)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.otherDeductions)}</TableCell>
+                              {deductionColumns.map((name) => (
+                                <TableCell key={name} sx={tdCell}>{nf.format(componentAmount(row, name))}</TableCell>
+                              ))}
                               <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
                                 {nf.format(row.totalDeductions)}
                               </TableCell>
@@ -513,11 +510,11 @@ const GeneratePayroll = ({
                           <TableCell sx={{ ...tdCell, fontWeight: 800 }} colSpan={4}>
                             Total ({run.staffCount} Staff)
                           </TableCell>
-                          <TableCell colSpan={5} />
+                          <TableCell colSpan={Math.max(earningColumns.length, 1)} />
                           <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
                             ₦{nf.format(run.totalGross)}
                           </TableCell>
-                          <TableCell colSpan={5} />
+                          <TableCell colSpan={Math.max(deductionColumns.length, 1)} />
                           <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
                             ₦{nf.format(run.totalDeductions)}
                           </TableCell>
@@ -602,17 +599,9 @@ const GeneratePayroll = ({
             <DialogTitle>{viewPayslipRow.name}</DialogTitle>
             <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
               {[
-                ['Basic Salary', viewPayslipRow.basicSalary],
-                ['Housing Allowance', viewPayslipRow.housingAllowance],
-                ['Transport Allowance', viewPayslipRow.transportAllowance],
-                ['Responsibility Allowance', viewPayslipRow.responsibilityAllowance],
-                ['Other Earnings', viewPayslipRow.otherEarnings],
+                ...(viewPayslipRow.components || []).filter((c) => c.category === 'earning').map((c) => [c.name, c.amount]),
                 ['Total Earnings', viewPayslipRow.totalEarnings],
-                ['PAYE', viewPayslipRow.paye],
-                ['Pension', viewPayslipRow.pension],
-                ['NHIS', viewPayslipRow.nhis],
-                ['Union Dues', viewPayslipRow.unionDues],
-                ['Other Deductions', viewPayslipRow.otherDeductions],
+                ...(viewPayslipRow.components || []).filter((c) => c.category === 'deduction').map((c) => [c.name, c.amount]),
                 ['Total Deductions', viewPayslipRow.totalDeductions],
                 ['Net Pay', viewPayslipRow.netPay],
               ].map(([k, v]) => (

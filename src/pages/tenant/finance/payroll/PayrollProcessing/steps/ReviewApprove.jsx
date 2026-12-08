@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -49,6 +49,27 @@ import PayrollInfoBar from '../PayrollInfoBar';
 import { RUN_STATUS_META, formatPeriodLabel } from '../runStatusMeta';
 import { CATEGORY_META } from '../../SalaryStructure/mockData';
 
+// Replaces the old fixed 10-field shape — derives the earning/deduction
+// column set from whatever components are actually present across the
+// currently-loaded payslips (a union, not an intersection, in first-seen
+// order — the backend already orders each payslip's own `components` by
+// display_order).
+const deriveComponentColumns = (rows) => {
+  const earnings = [];
+  const deductions = [];
+  const seen = new Set();
+  rows.forEach((row) => {
+    (row.components || []).forEach((c) => {
+      if (seen.has(c.name)) return;
+      seen.add(c.name);
+      (c.category === 'earning' ? earnings : deductions).push(c.name);
+    });
+  });
+  return { earnings, deductions };
+};
+
+const componentAmount = (row, name) => row.components?.find((c) => c.name === name)?.amount ?? 0;
+
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -95,6 +116,11 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
     netPay: 0,
   });
   const [loadingPayslips, setLoadingPayslips] = useState(false);
+
+  const { earnings: earningColumns, deductions: deductionColumns } = useMemo(
+    () => deriveComponentColumns(payslips),
+    [payslips],
+  );
 
   const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
 
@@ -352,32 +378,19 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                   >
                     <TableCell sx={thCell}>Staff ID</TableCell>
                     <TableCell sx={thCell}>Staff Name</TableCell>
-                    {subTab === 'earnings' ? (
-                      <>
-                        <TableCell sx={thCell}>Basic Salary</TableCell>
-                        <TableCell sx={thCell}>Housing Allowance</TableCell>
-                        <TableCell sx={thCell}>Transport Allowance</TableCell>
-                        <TableCell sx={thCell}>Responsibility Allowance</TableCell>
-                        <TableCell sx={thCell}>Other Earnings</TableCell>
-                        <TableCell sx={thCell}>Total Earnings</TableCell>
-                      </>
-                    ) : (
-                      <>
-                        <TableCell sx={thCell}>PAYE</TableCell>
-                        <TableCell sx={thCell}>Pension</TableCell>
-                        <TableCell sx={thCell}>NHIS</TableCell>
-                        <TableCell sx={thCell}>Union Dues</TableCell>
-                        <TableCell sx={thCell}>Other Deductions</TableCell>
-                        <TableCell sx={thCell}>Total Deductions</TableCell>
-                      </>
-                    )}
+                    {(subTab === 'earnings' ? earningColumns : deductionColumns).map((name) => (
+                      <TableCell key={name} sx={thCell}>{name}</TableCell>
+                    ))}
+                    <TableCell sx={thCell}>
+                      {subTab === 'earnings' ? 'Total Earnings' : 'Total Deductions'}
+                    </TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {loadingPayslips
                     ? Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
                         <TableRow key={i}>
-                          {Array.from({ length: 8 }).map((__, j) => (
+                          {Array.from({ length: 2 + (subTab === 'earnings' ? earningColumns.length : deductionColumns.length) + 1 }).map((__, j) => (
                             <TableCell key={j} sx={tdCell}>
                               <Skeleton variant="text" />
                             </TableCell>
@@ -390,31 +403,18 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                             {row.staffId}
                           </TableCell>
                           <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                          {subTab === 'earnings' ? (
-                            <>
-                              <TableCell sx={tdCell}>{nf.format(row.basicSalary)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.housingAllowance)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.transportAllowance)}</TableCell>
-                              <TableCell sx={tdCell}>
-                                {nf.format(row.responsibilityAllowance)}
-                              </TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.otherEarnings)}</TableCell>
-                              <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
-                                {nf.format(row.totalEarnings)}
-                              </TableCell>
-                            </>
-                          ) : (
-                            <>
-                              <TableCell sx={tdCell}>{nf.format(row.paye)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.pension)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.nhis)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.unionDues)}</TableCell>
-                              <TableCell sx={tdCell}>{nf.format(row.otherDeductions)}</TableCell>
-                              <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
-                                {nf.format(row.totalDeductions)}
-                              </TableCell>
-                            </>
-                          )}
+                          {(subTab === 'earnings' ? earningColumns : deductionColumns).map((name) => (
+                            <TableCell key={name} sx={tdCell}>{nf.format(componentAmount(row, name))}</TableCell>
+                          ))}
+                          <TableCell
+                            sx={{
+                              ...tdCell,
+                              fontWeight: 800,
+                              color: subTab === 'earnings' ? '#15803D' : '#B91C1C',
+                            }}
+                          >
+                            {nf.format(subTab === 'earnings' ? row.totalEarnings : row.totalDeductions)}
+                          </TableCell>
                         </TableRow>
                       ))}
                 </TableBody>

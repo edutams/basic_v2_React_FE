@@ -34,16 +34,14 @@ export const mapPayslipFromApi = (p) => ({
   category: p.category,
   gradeId: p.grade_id,
   gradeLevel: p.grade_level,
-  basicSalary: p.basic_salary,
-  housingAllowance: p.housing_allowance,
-  transportAllowance: p.transport_allowance,
-  responsibilityAllowance: p.responsibility_allowance,
-  otherEarnings: p.other_earnings,
-  paye: p.paye,
-  pension: p.pension,
-  nhis: p.nhis,
-  unionDues: p.union_dues,
-  otherDeductions: p.other_deductions,
+  // Dynamic salary components — replaces the old 10 fixed fields
+  // (basicSalary, paye, etc). Each entry is {name, category, amount};
+  // category is 'earning' | 'deduction'.
+  components: (p.components ?? []).map((c) => ({
+    name: c.name,
+    category: c.category,
+    amount: c.amount,
+  })),
   totalEarnings: p.total_earnings,
   totalDeductions: p.total_deductions,
   netPay: p.net_pay,

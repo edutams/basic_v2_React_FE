@@ -79,6 +79,15 @@ const CellInput = ({ value, onCommit }) => {
         const parsed = Number(draft) || 0;
         if (parsed !== Number(value)) onCommit(parsed);
       }}
+      onKeyDown={(e) => {
+        // Enter commits immediately instead of requiring the user to
+        // click/tab away first — blurring reuses the exact same commit
+        // logic above rather than duplicating it.
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.target.blur();
+        }
+      }}
       sx={{
         width: 100,
         '& .MuiOutlinedInput-input': { py: 0.6, px: 1, fontSize: 12.5, textAlign: 'right' },
@@ -160,13 +169,14 @@ const GradeStructureTab = () => {
   const amountFor = (grade, componentId) => grade.components?.find((c) => c.componentId === componentId)?.amount ?? 0;
 
   const commitCellAmount = (grade, componentId, amount) => {
+    const componentName = components.find((c) => c.id === componentId)?.name || 'Component';
     salaryStructureApi
       .updateGradeComponentAmount(grade.id, componentId, amount)
       .then((updated) => {
         setGrades((prev) => prev.map((g) => (g.id === grade.id ? updated : g)));
-        notify.success(`${grade.gradeLevel} updated.`);
+        notify.success(`${grade.gradeLevel} — ${componentName} updated.`);
       })
-      .catch((err) => notify.error(err.response?.data?.message || `Failed to update ${grade.gradeLevel}.`));
+      .catch((err) => notify.error(err.response?.data?.message || `Failed to update ${grade.gradeLevel} — ${componentName}.`));
   };
 
   const handleMenuOpen = (event, row) => {

@@ -11,6 +11,7 @@ import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import PageContainer from "@/components/container/PageContainer";
+import MyRosterStatusCard from "@/components/shared/MyRosterStatusCard";
 
 // API Helpers
 import { fetchActiveSessionTermId } from "@/api/tenant/session-term/sessionTermApi";
@@ -165,6 +166,10 @@ const NonTeachDashboard = () => {
                             />
                         </Box>
                     ))}
+                </Box>
+
+                <Box>
+                    <MyRosterStatusCard />
                 </Box>
 
                 {/* MAIN CONTENT (Profile, Calendar, Activity Log) */}

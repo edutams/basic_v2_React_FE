@@ -21,6 +21,7 @@ import {
   IconButton,
   Pagination,
   Skeleton,
+  Tooltip,
   useTheme,
 } from '@mui/material';
 import {
@@ -46,6 +47,15 @@ import SubTabPills from '../SubTabPills';
 import PayrollInfoBar from '../PayrollInfoBar';
 import { RUN_STATUS_META, formatPeriodLabel, formatDateLabel } from '../runStatusMeta';
 import { CATEGORY_META } from '../../SalaryStructure/mockData';
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 const TABLE_HEAD_BG = (isDark) => (isDark ? 'rgba(99,102,241,0.16)' : '#E0E7FF');
 
@@ -81,6 +91,13 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
   const [payslipsMeta, setPayslipsMeta] = useState({ total: 0, lastPage: 1 });
   const [loadingPayslips, setLoadingPayslips] = useState(false);
 
+  const [periodHistory, setPeriodHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  const [notifying, setNotifying] = useState(false);
+  const [notifyConfirmOpen, setNotifyConfirmOpen] = useState(false);
+  const [downloadingAll, setDownloadingAll] = useState(false);
+
   useEffect(() => {
     salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
   }, []);
@@ -90,7 +107,7 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  useEffect(() => {
+  const refetchPayslips = () => {
     if (!run) return;
     setLoadingPayslips(true);
     payrollProcessingApi
@@ -101,8 +118,23 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
       })
       .catch(() => notify.error('Failed to load payroll staff.'))
       .finally(() => setLoadingPayslips(false));
+  };
+
+  useEffect(() => {
+    refetchPayslips();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run?.id, debouncedSearchQuery, categoryFilter, gradeFilter, page]);
+
+  useEffect(() => {
+    if (subTab !== 'history') return;
+    setLoadingHistory(true);
+    payrollProcessingApi
+      .getPeriodHistory()
+      .then(setPeriodHistory)
+      .catch(() => notify.error('Failed to load payroll history.'))
+      .finally(() => setLoadingHistory(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subTab]);
 
   if (!run) {
     return (
@@ -115,6 +147,11 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
   const statusMeta = RUN_STATUS_META[run.status] || RUN_STATUS_META.draft;
   const periodLabel = formatPeriodLabel(run.periodMonth);
   const published = run.status === 'published';
+  // Notifying/downloading payslips only makes sense once payment has
+  // actually gone out — matches the same guard the backend enforces, so
+  // the UI never lets the user hit that 422 after the fact.
+  const canNotifyOrDownload = run.status === 'payment_processed' || run.status === 'published';
+  const noChannelSelected = !notifyEmail && !notifyInApp;
 
   const handlePublish = async () => {
     setPublishing(true);
@@ -126,6 +163,32 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
       notify.error(error.response?.data?.message || 'Failed to publish payslips.');
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const handleNotify = async () => {
+    setNotifying(true);
+    try {
+      const { message, data: updatedRun } = await payrollProcessingApi.notifyStaff(run.id, { notifyEmail, notifyInApp });
+      setRun(updatedRun);
+      notify.success(message || 'Staff notified.');
+      refetchPayslips();
+    } catch (error) {
+      notify.error(error.response?.data?.message || 'Failed to send notification.');
+    } finally {
+      setNotifying(false);
+    }
+  };
+
+  const handleDownloadAll = async () => {
+    setDownloadingAll(true);
+    try {
+      const blob = await payrollProcessingApi.downloadAllPayslips(run.id);
+      downloadBlob(blob, `all-payslips-${run.periodMonth}-${run.payrollType}.pdf`.replace(/\s+/g, '-').toLowerCase());
+    } catch (error) {
+      notify.error(error.response?.data?.message || 'Failed to download payslips.');
+    } finally {
+      setDownloadingAll(false);
     }
   };
 
@@ -158,12 +221,105 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
         <Grid size={{ xs: 12, lg: 8 }}>
           <SubTabPills tabs={SUB_TABS} value={subTab} onChange={setSubTab} />
 
-          {subTab !== 'payslips' ? (
-            <Box sx={{ minHeight: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>
-                {SUB_TABS.find((t) => t.value === subTab)?.label} view coming soon.
-              </Typography>
-            </Box>
+          {subTab === 'history' ? (
+            <TableContainer>
+              <Table size="small" sx={{ minWidth: 700 }}>
+                <TableHead sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover }}>
+                  <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
+                    <TableCell sx={thCell}>Period</TableCell>
+                    <TableCell sx={thCell}>Type</TableCell>
+                    <TableCell sx={thCell}>Status</TableCell>
+                    <TableCell sx={thCell}>Staff</TableCell>
+                    <TableCell sx={thCell}>Total Gross (₦)</TableCell>
+                    <TableCell sx={thCell}>Total Net (₦)</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {loadingHistory ? (
+                    Array.from({ length: 4 }).map((_, i) => (
+                      <TableRow key={i}>
+                        {Array.from({ length: 6 }).map((__, j) => (
+                          <TableCell key={j} sx={tdCell}>
+                            <Skeleton variant="text" />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : periodHistory.length > 0 ? (
+                    periodHistory.map((h) => {
+                      const meta = RUN_STATUS_META[h.status] || RUN_STATUS_META.draft;
+                      return (
+                        <TableRow key={h.id} hover>
+                          <TableCell sx={tdCell}>{formatPeriodLabel(h.periodMonth)}</TableCell>
+                          <TableCell sx={tdCell}>{h.payrollType}</TableCell>
+                          <TableCell sx={tdCell}>
+                            <Chip
+                              label={meta.label}
+                              size="small"
+                              sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px' }}
+                            />
+                          </TableCell>
+                          <TableCell sx={tdCell}>{h.staffCount}</TableCell>
+                          <TableCell sx={tdCell}>{nf.format(h.totalGross)}</TableCell>
+                          <TableCell sx={{ ...tdCell, fontWeight: 700, color: theme.palette.primary.main }}>
+                            {nf.format(h.totalNet)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                        No payroll runs yet.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : subTab === 'notifications' ? (
+            <TableContainer>
+              <Table size="small" sx={{ minWidth: 700 }}>
+                <TableHead sx={{ bgcolor: TABLE_HEAD_BG(isDark) }}>
+                  <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
+                    <TableCell sx={thCell}>Staff ID</TableCell>
+                    <TableCell sx={thCell}>Staff Name</TableCell>
+                    <TableCell sx={thCell}>Category</TableCell>
+                    <TableCell sx={thCell}>Grade</TableCell>
+                    <TableCell sx={thCell}>Notified</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {loadingPayslips ? (
+                    Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
+                      <TableRow key={i}>
+                        {Array.from({ length: 5 }).map((__, j) => (
+                          <TableCell key={j} sx={tdCell}>
+                            <Skeleton variant="text" />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : (
+                    payslips.map((row) => (
+                      <TableRow key={row.id} hover>
+                        <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
+                        <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
+                        <TableCell sx={tdCell}>{row.category}</TableCell>
+                        <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
+                        <TableCell sx={tdCell}>
+                          {row.notifiedAt ? (
+                            formatDateLabel(row.notifiedAt)
+                          ) : (
+                            <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>Not yet notified</Typography>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
           ) : (
             <>
               <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
@@ -213,15 +369,20 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
                     ))}
                   </Select>
                 </FormControl>
-                <Button
-                  variant="outlined"
-                  color="inherit"
-                  startIcon={<IconDownload size={16} />}
-                  onClick={() => notify.info('Download All Payslips coming soon')}
-                  sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
-                >
-                  Download All Payslips
-                </Button>
+                <Tooltip title={!canNotifyOrDownload ? 'Payslips are available to download once payment has been processed.' : ''} disableHoverListener={canNotifyOrDownload}>
+                  <span>
+                    <Button
+                      variant="outlined"
+                      color="inherit"
+                      startIcon={<IconDownload size={16} />}
+                      disabled={downloadingAll || !canNotifyOrDownload}
+                      onClick={handleDownloadAll}
+                      sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
+                    >
+                      {downloadingAll ? 'Downloading...' : 'Download All Payslips'}
+                    </Button>
+                  </span>
+                </Tooltip>
               </Box>
 
               <TableContainer>
@@ -339,16 +500,30 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
               >
                 {publishing ? 'Publishing...' : published ? 'Already Published' : `Publish to Staff (${run.staffCount})`}
               </Button>
-              <Button
-                fullWidth
-                variant="outlined"
-                color="inherit"
-                startIcon={<IconBell size={16} />}
-                onClick={() => notify.info('Notification sent.')}
-                sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, mb: 1 }}
+              <Tooltip
+                title={
+                  !canNotifyOrDownload
+                    ? 'Staff can only be notified once payment has been processed.'
+                    : noChannelSelected
+                      ? 'Check at least one notification channel below.'
+                      : ''
+                }
+                disableHoverListener={canNotifyOrDownload && !noChannelSelected}
               >
-                Send Notification
-              </Button>
+                <span style={{ display: 'block' }}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    color="inherit"
+                    startIcon={<IconBell size={16} />}
+                    disabled={notifying || !canNotifyOrDownload || noChannelSelected}
+                    onClick={() => setNotifyConfirmOpen(true)}
+                    sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, mb: 1 }}
+                  >
+                    {notifying ? 'Sending...' : 'Send Notification'}
+                  </Button>
+                </span>
+              </Tooltip>
               <FormControlLabel
                 control={<Checkbox size="small" checked={notifyEmail} onChange={(e) => setNotifyEmail(e.target.checked)} />}
                 label={<Typography sx={{ fontSize: 12.5 }}>Notify staff by email</Typography>}
@@ -379,6 +554,16 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
         message={`Publish payslips to all ${run.staffCount} staff for ${periodLabel}? They'll be able to view them on their portal immediately.`}
         severity="warning"
         confirmText="Publish"
+      />
+
+      <ConfirmationDialog
+        open={notifyConfirmOpen}
+        onClose={() => setNotifyConfirmOpen(false)}
+        onConfirm={handleNotify}
+        title="Send Notification"
+        message={`Notify all ${run.staffCount} staff about their published payslip for ${periodLabel}?`}
+        severity="info"
+        confirmText="Send"
       />
     </>
   );

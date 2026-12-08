@@ -15,6 +15,7 @@ import {
   Chip,
   Divider,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { IconCalendarStats, IconCalendarEvent, IconCurrencyNaira, IconX } from '@tabler/icons-react';
 
 // Same "hero stat card" visual language as HolidaySection.jsx, kept local to
@@ -53,7 +54,11 @@ const clampSx = (lines) => ({
 // cards stretch to match TermCalendarCard's taller natural height when
 // they're placed side by side (see SetCalendarTab.jsx) — a fixed pixel
 // height here would leave a gap under the shorter cards instead.
-const StatCard = ({ title, tooltip, icon, colorIndex, value, footer, onClick }) => (
+const StatCard = ({ title, tooltip, icon, colorIndex, value, footer, onClick }) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
+  return (
   <Tooltip title={tooltip} arrow placement="top">
     <ButtonBase
       onClick={onClick}
@@ -66,7 +71,7 @@ const StatCard = ({ title, tooltip, icon, colorIndex, value, footer, onClick }) 
           borderRadius: '12px',
           bgcolor: 'background.paper',
           border: '1px solid',
-          borderColor: 'divider',
+          borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#94a3b8',
           boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
           height: '100%',
           minHeight: 92,
@@ -110,7 +115,8 @@ const StatCard = ({ title, tooltip, icon, colorIndex, value, footer, onClick }) 
       </Paper>
     </ButtonBase>
   </Tooltip>
-);
+  );
+};
 
 const subscriptionPalette = (tier) => {
   switch (tier) {

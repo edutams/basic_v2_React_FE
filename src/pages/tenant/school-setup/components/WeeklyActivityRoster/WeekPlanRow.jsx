@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   TableRow,
   TableCell,
@@ -17,11 +17,10 @@ import {
   DialogActions,
   Button,
   Typography,
+  Tooltip,
   useTheme,
 } from '@mui/material';
-import { IconDotsVertical, IconNotes, IconTrash, IconPlus, IconX, IconClipboardText } from '@tabler/icons';
-import { useNotification } from 'src/hooks/useNotification';
-import { postWeekPlan, updateWeekPlan } from '@/api/tenant/term-weeks/weekApi';
+import { IconDotsVertical, IconNotes, IconTrash, IconPlus, IconX, IconClipboardText, IconMail } from '@tabler/icons';
 
 const formatDateRange = (start, end) => {
   const fmt = (iso) => {
@@ -35,124 +34,117 @@ const formatDateRange = (start, end) => {
 const weekShortLabel = (weekName) => (weekName || '').replace(/^Week\s*/i, 'W');
 
 /**
- * One term-plan row — Coordinator, Key Activities and Roster are all
- * directly editable in place (select/list/chips), auto-saving on each
- * change; only the week's Title goes through the small "Note" dialog
- * (opened from the row's 3-dot menu), since there's otherwise no field
- * left to open a bigger editor for. The backend's update endpoint always
- * replaces the whole plan, so every save here sends the complete current
- * draft (title + key activities + coordinator + roster), not just the one
- * field that changed.
+ * One term-plan row. Coordinator, Key Activities and Roster are all
+ * directly editable in place (select/list/chips), but editing them only
+ * updates the DRAFT the parent holds for this week — nothing hits the
+ * server until the shared "Save" button (in the toolbar) is clicked, or the
+ * parent's backstop auto-save fires. `dirty` (passed down from the parent,
+ * which is the only place that can compare a draft against its last-saved
+ * snapshot) drives the rotating dashed-orange border + "not saved yet" cue.
+ * The week's Title still goes through its own small dialog (there's
+ * otherwise no field left to open a bigger editor for), but its own "Save"
+ * click now also just writes into the draft rather than calling the API.
  */
-const WeekPlanRow = ({ week, staffOptions, onChanged, onRequestDelete }) => {
+const WeekPlanRow = ({ week, staffOptions, draft, dirty, onDraftChange, onRequestDelete, onPreviewEmail }) => {
   const theme = useTheme();
-  const notify = useNotification();
   const plan = week.plan;
 
-  const [keyActivities, setKeyActivities] = useState(plan?.key_activities?.length ? plan.key_activities : []);
-  const [coordinatorId, setCoordinatorId] = useState(plan?.coordinator?.id || '');
-  const [rosterIds, setRosterIds] = useState(plan?.roster_staff?.map((s) => s.id) || []);
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [noteOpen, setNoteOpen] = useState(false);
-  const [titleDraft, setTitleDraft] = useState(plan?.title || '');
-  const [savingTitle, setSavingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(draft?.title || '');
 
-  useEffect(() => {
-    setKeyActivities(plan?.key_activities?.length ? plan.key_activities : []);
-    setCoordinatorId(plan?.coordinator?.id || '');
-    setRosterIds(plan?.roster_staff?.map((s) => s.id) || []);
-    setTitleDraft(plan?.title || '');
-  }, [plan]);
+  const keyActivities = draft?.key_activities || [];
+  const coordinatorId = draft?.coordinator_id || '';
+  const rosterIds = draft?.roster_user_ids || [];
+  const hasTitle = Boolean(draft?.title);
 
   const rosterSelected = staffOptions.filter((s) => rosterIds.includes(s.id));
 
-  const savePlan = async ({ title = plan?.title, activities = keyActivities, coordinator = coordinatorId, roster = rosterIds }) => {
-    const payload = {
-      title,
-      key_activities: activities.map((a) => a.trim()).filter(Boolean),
-      coordinator_id: coordinator || null,
-      roster_user_ids: roster,
-    };
-    try {
-      const response = plan ? await updateWeekPlan(plan.id, payload) : await postWeekPlan(week.wk_id, payload);
-      onChanged?.(response.data);
-    } catch (error) {
-      notify.error(error?.response?.data?.message || "Could not save this week's plan. Please try again.");
-    }
-  };
-
   const handleCoordinatorChange = (e) => {
-    const value = e.target.value;
-    setCoordinatorId(value);
-    savePlan({ coordinator: value });
+    onDraftChange({ coordinator_id: e.target.value });
   };
 
   const handleRosterChange = (_e, value) => {
-    const ids = value.map((v) => v.id);
-    setRosterIds(ids);
-    savePlan({ roster: ids });
+    onDraftChange({ roster_user_ids: value.map((v) => v.id) });
   };
 
   const handleActivityBlur = (idx, value) => {
-    const next = keyActivities.map((a, i) => (i === idx ? value : a));
-    setKeyActivities(next);
-    savePlan({ activities: next });
+    onDraftChange({ key_activities: keyActivities.map((a, i) => (i === idx ? value : a)) });
   };
 
-  const handleAddActivity = () => setKeyActivities((prev) => [...prev, '']);
+  const handleAddActivity = () => onDraftChange({ key_activities: [...keyActivities, ''] });
 
   const handleRemoveActivity = (idx) => {
-    const next = keyActivities.filter((_, i) => i !== idx);
-    setKeyActivities(next);
-    savePlan({ activities: next });
+    onDraftChange({ key_activities: keyActivities.filter((_, i) => i !== idx) });
   };
 
-  const handleSaveTitle = async () => {
-    if (!titleDraft.trim()) {
-      notify.warning("Please give this week's plan a title.");
-      return;
-    }
-    setSavingTitle(true);
-    try {
-      const payload = {
-        title: titleDraft.trim(),
-        key_activities: keyActivities.map((a) => a.trim()).filter(Boolean),
-        coordinator_id: coordinatorId || null,
-        roster_user_ids: rosterIds,
-      };
-      const response = plan ? await updateWeekPlan(plan.id, payload) : await postWeekPlan(week.wk_id, payload);
-      onChanged?.(response.data);
-      setNoteOpen(false);
-    } catch (error) {
-      notify.error(error?.response?.data?.message || 'Could not save this title. Please try again.');
-    } finally {
-      setSavingTitle(false);
-    }
+  const openTitleDialog = () => {
+    setTitleDraft(draft?.title || '');
+    setNoteOpen(true);
   };
+
+  const handleSaveTitle = () => {
+    if (!titleDraft.trim()) return;
+    onDraftChange({ title: titleDraft.trim() });
+    setNoteOpen(false);
+  };
+
+  const dirtyRowSx = dirty
+    ? {
+        outline: '2px dashed #F59E0B',
+        outlineOffset: '-2px',
+        animation: 'weekPlanRowPulse 2.5s linear infinite',
+        '@keyframes weekPlanRowPulse': {
+          '0%': { outlineColor: '#F59E0B' },
+          '50%': { outlineColor: '#FDBA74' },
+          '100%': { outlineColor: '#F59E0B' },
+        },
+      }
+    : {};
 
   return (
     <>
-      <TableRow hover>
+      <TableRow hover sx={dirtyRowSx}>
         <TableCell sx={{ px: 1, verticalAlign: 'top' }}>
-          <Chip
-            label={weekShortLabel(week.week_name)}
-            size="small"
-            sx={{
-              fontWeight: 700,
-              fontSize: 11.5,
-              bgcolor: theme.palette.mode === 'dark' ? 'rgba(99,102,241,0.16)' : '#EEF2FF',
-              color: theme.palette.primary.main,
-            }}
-          />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <Chip
+              label={weekShortLabel(week.week_name)}
+              size="small"
+              sx={{
+                fontWeight: 700,
+                fontSize: 11.5,
+                bgcolor: theme.palette.mode === 'dark' ? 'rgba(99,102,241,0.16)' : '#EEF2FF',
+                color: theme.palette.primary.main,
+              }}
+            />
+            {dirty && (
+              <Tooltip title="Unsaved changes — click Save in the toolbar to keep them.">
+                <Box
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    bgcolor: '#F59E0B',
+                    flexShrink: 0,
+                    animation: 'weekPlanDotPulse 1.4s ease-in-out infinite',
+                    '@keyframes weekPlanDotPulse': {
+                      '0%, 100%': { opacity: 1 },
+                      '50%': { opacity: 0.35 },
+                    },
+                  }}
+                />
+              </Tooltip>
+            )}
+          </Box>
         </TableCell>
         <TableCell sx={{ px: 1, fontSize: 12, verticalAlign: 'top', whiteSpace: 'nowrap' }}>
           {formatDateRange(week.start_date, week.end_date)}
         </TableCell>
         <TableCell sx={{ px: 1, fontSize: 12.5, fontWeight: 700, verticalAlign: 'top' }}>
-          {plan?.title || <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>Not planned yet</Typography>}
+          {hasTitle ? draft.title : <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>Not planned yet</Typography>}
         </TableCell>
         <TableCell sx={{ px: 1, verticalAlign: 'top' }}>
-          {!plan ? (
+          {!hasTitle ? (
             <Typography sx={{ fontSize: 11.5, color: 'text.disabled' }}>Set a title first</Typography>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -183,7 +175,7 @@ const WeekPlanRow = ({ week, staffOptions, onChanged, onRequestDelete }) => {
           )}
         </TableCell>
         <TableCell sx={{ px: 1, verticalAlign: 'top' }}>
-          <FormControl fullWidth size="small" disabled={!plan}>
+          <FormControl fullWidth size="small" disabled={!hasTitle}>
             <Select
               value={coordinatorId}
               displayEmpty
@@ -191,7 +183,7 @@ const WeekPlanRow = ({ week, staffOptions, onChanged, onRequestDelete }) => {
               sx={{ fontSize: 12.5, '& .MuiSelect-select': { py: 0.5 } }}
             >
               <MenuItem value="">
-                <em>{plan ? 'None' : 'Set a title first'}</em>
+                <em>{hasTitle ? 'None' : 'Set a title first'}</em>
               </MenuItem>
               {staffOptions.map((s) => (
                 <MenuItem key={s.id} value={s.id} sx={{ fontSize: 12.5 }}>
@@ -204,7 +196,7 @@ const WeekPlanRow = ({ week, staffOptions, onChanged, onRequestDelete }) => {
         <TableCell sx={{ px: 1, verticalAlign: 'top', minWidth: 200 }}>
           <Autocomplete
             multiple
-            disabled={!plan}
+            disabled={!hasTitle}
             size="small"
             options={staffOptions}
             value={rosterSelected}
@@ -217,7 +209,7 @@ const WeekPlanRow = ({ week, staffOptions, onChanged, onRequestDelete }) => {
               ))
             }
             renderInput={(params) => (
-              <TextField {...params} placeholder={plan ? 'Add staff' : 'Set a title first'} variant="standard" />
+              <TextField {...params} placeholder={hasTitle ? 'Add staff' : 'Set a title first'} variant="standard" />
             )}
           />
         </TableCell>
@@ -229,12 +221,23 @@ const WeekPlanRow = ({ week, staffOptions, onChanged, onRequestDelete }) => {
             <MenuItem
               onClick={() => {
                 setMenuAnchor(null);
-                setNoteOpen(true);
+                openTitleDialog();
               }}
             >
               {plan ? <IconNotes size={16} style={{ marginRight: 8 }} /> : <IconClipboardText size={16} style={{ marginRight: 8 }} />}
               {plan ? 'Edit Title' : 'Plan This Week'}
             </MenuItem>
+            {plan && (
+              <MenuItem
+                onClick={() => {
+                  setMenuAnchor(null);
+                  onPreviewEmail(plan.id);
+                }}
+              >
+                <IconMail size={16} style={{ marginRight: 8 }} />
+                Preview Email
+              </MenuItem>
+            )}
             {plan && (
               <MenuItem
                 onClick={() => {
@@ -269,8 +272,8 @@ const WeekPlanRow = ({ week, staffOptions, onChanged, onRequestDelete }) => {
           <Button onClick={() => setNoteOpen(false)} color="inherit">
             Cancel
           </Button>
-          <Button variant="contained" onClick={handleSaveTitle} disabled={savingTitle} sx={{ textTransform: 'none', fontWeight: 700 }}>
-            {savingTitle ? 'Saving…' : 'Save'}
+          <Button variant="contained" onClick={handleSaveTitle} disabled={!titleDraft.trim()} sx={{ textTransform: 'none', fontWeight: 700 }}>
+            Use This Title
           </Button>
         </DialogActions>
       </Dialog>

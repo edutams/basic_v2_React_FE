@@ -108,6 +108,7 @@ const StatCard = ({
   accent = false,
   subtitleAfterValue = false,
   hideIcon = false,
+  reserveProgressRow = true,
   sx,
 }) => {
   const { isCardShadow } = useContext(CustomizerContext);
@@ -322,12 +323,16 @@ const StatCard = ({
         />
       )}
 
-      {/* Always rendered, even when this card has no `progress` (e.g. it
-          uses `subtitle` instead) — reserves the same bottom-row height as
-          a sibling card that does have one, so a row mixing both kinds of
+      {/* Rendered (even with no `progress`) only when `reserveProgressRow`
+          is set — reserves the same bottom-row height as a sibling card
+          that does have a progress bar, so a row mixing both kinds of
           StatCard (see AdmissionProcessing.jsx's "Total Applications" next
           to its progress-bar siblings) still lines up instead of this
-          card's Paper coming out shorter. */}
+          card's Paper coming out shorter. Pages where no card in the row
+          ever uses `progress` should pass `reserveProgressRow={false}` to
+          avoid the dead trailing space that height reservation leaves
+          behind. */}
+      {reserveProgressRow && (
       <Box
         sx={{
           display: 'flex',
@@ -367,6 +372,7 @@ const StatCard = ({
           </>
         )}
       </Box>
+      )}
     </Paper>
   );
 
@@ -401,6 +407,7 @@ StatCard.propTypes = {
   accent: PropTypes.bool,
   subtitleAfterValue: PropTypes.bool,
   hideIcon: PropTypes.bool,
+  reserveProgressRow: PropTypes.bool,
 };
 
 export default StatCard;

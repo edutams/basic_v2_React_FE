@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, useTheme } from '@mui/material';
 import PageContainer from '@/components/container/PageContainer';
 import DashboardHeader from '@/pages/tenant/school-dashboard/AdminDashboard/components/DashboardHeader';
+import MyRosterStatusCard from '@/components/shared/MyRosterStatusCard';
 
 import ClassesOverview from './components/ClassesOverview';
 import QuickActions from './components/QuickActions';
@@ -33,6 +34,7 @@ export default function TeacherDashboard() {
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.3, minWidth: 0 }}>
+            <MyRosterStatusCard />
             <QuickActions />
             <ActivityLog />
           </Box>

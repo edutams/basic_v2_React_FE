@@ -18,8 +18,18 @@ import ParentCard from '@/components/shared/ParentCard';
 import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import { useNotification } from 'src/hooks/useNotification';
 import payrollProcessingApi from '@/api/tenant/payroll/payrollProcessingApi';
+import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
 import PayrollInfoBar from '../PayrollInfoBar';
 import { RUN_STATUS_META, formatPeriodLabel, formatDateLabel } from '../runStatusMeta';
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 const nf = new Intl.NumberFormat('en-NG');
 const tdCell = { py: 0.75, px: 1.25, fontSize: 13 };
@@ -50,6 +60,8 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
   const [previewRows, setPreviewRows] = useState([]);
   const [sending, setSending] = useState(false);
   const [sendConfirmOpen, setSendConfirmOpen] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     if (!run) return;
@@ -82,6 +94,38 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
       notify.error(error.response?.data?.message || 'Failed to send payment mandate.');
     } finally {
       setSending(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    setPrinting(true);
+    try {
+      const blob = await payrollReportsApi.getPaymentAdvicePdf({
+        periodMonth: run.periodMonth,
+        payrollType: run.payrollType,
+        mode: 'inline',
+      });
+      window.open(URL.createObjectURL(blob), '_blank');
+    } catch (error) {
+      notify.error('Failed to load payment advice.');
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    setDownloading(true);
+    try {
+      const blob = await payrollReportsApi.getPaymentAdvicePdf({
+        periodMonth: run.periodMonth,
+        payrollType: run.payrollType,
+        mode: 'download',
+      });
+      downloadBlob(blob, `payment-advice-${run.periodMonth}-${run.payrollType}.pdf`.replace(/\s+/g, '-').toLowerCase());
+    } catch (error) {
+      notify.error('Failed to download payment advice.');
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -269,11 +313,25 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
         <Button variant="outlined" color="inherit" startIcon={<IconArrowLeft size={16} />} onClick={onBack} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>
           Back to Review
         </Button>
-        <Button variant="outlined" color="inherit" startIcon={<IconPrinter size={16} />} onClick={() => window.print()} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>
-          Print
+        <Button
+          variant="outlined"
+          color="inherit"
+          startIcon={<IconPrinter size={16} />}
+          disabled={printing}
+          onClick={handlePrint}
+          sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
+        >
+          {printing ? 'Loading...' : 'Print'}
         </Button>
-        <Button variant="outlined" color="inherit" startIcon={<IconFileDownload size={16} />} onClick={() => notify.info('Download PDF coming soon')} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>
-          Download PDF
+        <Button
+          variant="outlined"
+          color="inherit"
+          startIcon={<IconFileDownload size={16} />}
+          disabled={downloading}
+          onClick={handleDownloadPdf}
+          sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
+        >
+          {downloading ? 'Downloading...' : 'Download PDF'}
         </Button>
         <Button
           variant="contained"

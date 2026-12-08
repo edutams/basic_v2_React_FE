@@ -47,8 +47,20 @@ export const fetchTermPlan = async (sessionTermId, { search = '', page = 1, perP
   return response.data;
 };
 
-// Fairly auto-assigns a coordinator + duty roster to every planned week
-// (one with a title already set) that's still missing one or the other.
+// Read-only: which weeks (by name) will actually be filled, which already
+// have both a coordinator and roster, and which have no title yet and will
+// be skipped — shown in the Auto-Fill Roster confirmation modal so the user
+// knows ahead of time instead of guessing.
+export const fetchAutoFillPreview = async (sessionTermId) => {
+  const response = await api.get(`/weeks/term-plan/${sessionTermId}/auto-fill-preview`);
+  return response.data;
+};
+
+// Fairly computes a proposed coordinator + duty roster for every planned
+// week (one with a title already set) that's still missing one or the
+// other. Does NOT persist anything — the caller merges the returned
+// proposals into each affected week's local draft (unsaved, same as a
+// manual edit) and the shared Save button is what actually commits them.
 export const autoFillRoster = async (sessionTermId) => {
   const response = await api.post(`/weeks/term-plan/${sessionTermId}/auto-fill-roster`);
   return response.data;
@@ -101,6 +113,20 @@ export const sendWeekSchedule = async (id) => {
 // the whole term plan (server-side — not limited to the table's current page).
 export const sendAllSchedules = async (sessionTermId) => {
   const response = await api.post(`/weeks/term-plan/${sessionTermId}/send-all-schedules`);
+  return response.data;
+};
+
+// Renders the exact CAL-01 email a week's coordinator/roster staff would
+// receive — without sending anything — as raw HTML, for a "Preview" action.
+export const previewSchedule = async (id) => {
+  const response = await api.get(`/weeks/activities/${id}/preview-schedule`, { responseType: 'text' });
+  return response.data;
+};
+
+// Whether the logged-in staff member is this week's coordinator and/or on
+// the duty roster — for the "you're on duty" card on their own dashboard.
+export const fetchMyRosterStatus = async () => {
+  const response = await api.get('/weeks/my-roster-status');
   return response.data;
 };
 

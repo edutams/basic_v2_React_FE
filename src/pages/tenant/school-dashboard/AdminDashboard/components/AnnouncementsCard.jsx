@@ -10,7 +10,14 @@ import { useNavigate } from 'react-router-dom';
  * been posted yet for the current week, an orange reminder replaces it
  * instead of silently showing nothing.
  */
-const AnnouncementsCard = ({ weeklyActivity = null, loading = false, onPostActivity, onViewAllAnnouncements }) => {
+const AnnouncementsCard = ({
+  weeklyActivity = null,
+  coordinatorName = null,
+  rosterNames = [],
+  loading = false,
+  onPostActivity,
+  onViewAllAnnouncements,
+}) => {
   const navigate = useNavigate();
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -145,6 +152,20 @@ const AnnouncementsCard = ({ weeklyActivity = null, loading = false, onPostActiv
                 <Typography sx={{ fontSize: '11px', color: isDark ? 'rgba(255,255,255,0.65)' : '#475569', lineHeight: 1.3, mt: 0.25 }}>
                   {item.content}
                 </Typography>
+                {(coordinatorName || rosterNames.length > 0) && (
+                  <Box sx={{ mt: 0.5, display: 'flex', flexDirection: 'column', gap: 0.1 }}>
+                    {coordinatorName && (
+                      <Typography sx={{ fontSize: '10.5px', color: isDark ? 'rgba(255,255,255,0.6)' : '#334155' }}>
+                        <strong>Coordinator:</strong> {coordinatorName}
+                      </Typography>
+                    )}
+                    {rosterNames.length > 0 && (
+                      <Typography sx={{ fontSize: '10.5px', color: isDark ? 'rgba(255,255,255,0.6)' : '#334155' }}>
+                        <strong>On Duty:</strong> {rosterNames.join(', ')}
+                      </Typography>
+                    )}
+                  </Box>
+                )}
                 <Typography sx={{ fontSize: '10px', fontWeight: 600, color: '#94a3b8', mt: 0.5 }}>
                   {item.date}
                 </Typography>

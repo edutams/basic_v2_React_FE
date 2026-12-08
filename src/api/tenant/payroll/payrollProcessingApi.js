@@ -53,6 +53,7 @@ export const mapPayslipFromApi = (p) => ({
   excludedFromRun: p.excluded_from_run,
   paymentStatus: p.payment_status,
   publishedAt: p.published_at,
+  notifiedAt: p.notified_at,
 });
 
 const payrollProcessingApi = {
@@ -147,6 +148,21 @@ const payrollProcessingApi = {
       notify_in_app: notifyInApp,
     });
     return mapRunFromApi(response.data.data);
+  },
+
+  notifyStaff: async (runId, { notifyEmail, notifyInApp }) => {
+    const response = await tenantApi.post(`/payroll/payroll-processing/runs/${runId}/notify`, {
+      notify_email: notifyEmail,
+      notify_in_app: notifyInApp,
+    });
+    return { message: response.data.message, data: mapRunFromApi(response.data.data) };
+  },
+
+  downloadAllPayslips: async (runId) => {
+    const response = await tenantApi.get(`/payroll/payroll-processing/runs/${runId}/payslips/download-all`, {
+      responseType: 'blob',
+    });
+    return response.data;
   },
 };
 

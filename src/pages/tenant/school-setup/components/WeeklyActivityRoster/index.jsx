@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Box,
   Typography,
@@ -22,6 +22,11 @@ import {
   Alert,
   Pagination,
   Skeleton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Tooltip,
   useTheme,
 } from '@mui/material';
 import {
@@ -45,6 +50,7 @@ import {
   IconMinus,
   IconBulb,
   IconPlus,
+  IconDeviceFloppy,
 } from '@tabler/icons';
 import { IconSparkles } from '@tabler/icons-react';
 import ParentCard from '@/components/shared/ParentCard';
@@ -58,14 +64,44 @@ import { migrateWeeklyPlans } from '@/api/tenant/term-migration/termMigrationApi
 import {
   fetchTermPlan,
   fetchTermPlanInsights,
+  fetchAutoFillPreview,
   autoFillRoster,
   resetTermPlan,
   sendAllSchedules,
   downloadTermPlanPdf,
   deleteWeekPlan,
+  previewSchedule,
+  postWeekPlan,
+  updateWeekPlan,
 } from '@/api/tenant/term-weeks/weekApi';
 import staffApi from '@/api/tenant/staffs/staffApi';
 import WeekPlanRow from './WeekPlanRow';
+
+// How long a row can sit dirty with no further edits before the backstop
+// auto-save kicks in — the CEO's ask was "if the user forgets to click
+// Save, the system itself should save it", not "save on every keystroke"
+// (that's exactly what this whole rework replaces), so this is deliberately
+// a real pause, not a debounce.
+const AUTO_SAVE_IDLE_MS = 45_000;
+
+const draftFromWeek = (week) => ({
+  title: week.plan?.title || '',
+  key_activities: week.plan?.key_activities?.length ? week.plan.key_activities : [],
+  coordinator_id: week.plan?.coordinator?.id || '',
+  roster_user_ids: week.plan?.roster_staff?.map((s) => s.id) || [],
+});
+
+const draftsEqual = (a, b) => {
+  if (!a || !b) return a === b;
+  if (a.title !== b.title) return false;
+  if (a.coordinator_id !== b.coordinator_id) return false;
+  const aAct = a.key_activities || [];
+  const bAct = b.key_activities || [];
+  if (aAct.length !== bAct.length || aAct.some((v, i) => v !== bAct[i])) return false;
+  const aRoster = [...(a.roster_user_ids || [])].sort();
+  const bRoster = [...(b.roster_user_ids || [])].sort();
+  return aRoster.length === bRoster.length && aRoster.every((v, i) => v === bRoster[i]);
+};
 
 const ROWS_PER_PAGE_OPTIONS = [5, 10, 13];
 
@@ -272,6 +308,176 @@ const WeeklyActivityRoster = () => {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [migrateOpen, setMigrateOpen] = useState(false);
 
+  // Local-draft + shared-Save-button state. `drafts`/`savedSnapshots` are
+  // both keyed by week_term_id (`wk_id`) and span the WHOLE term, not just
+  // the page currently in view — a week scrolled off-page by pagination
+  // (or affected by Auto-Fill without ever being fetched on this page)
+  // must not silently lose its unsaved/pending state.
+  const [drafts, setDrafts] = useState({});
+  const [savedSnapshots, setSavedSnapshots] = useState({});
+  const [planIds, setPlanIds] = useState({});
+  const [savingAll, setSavingAll] = useState(false);
+  const [autoFillPreviewOpen, setAutoFillPreviewOpen] = useState(false);
+  const [autoFillPreviewData, setAutoFillPreviewData] = useState(null);
+  const [autoFillBusy, setAutoFillBusy] = useState(false);
+  const [emailPreviewHtml, setEmailPreviewHtml] = useState(null);
+  const idleTimerRef = useRef(null);
+
+  // Mirrors `savedSnapshots` without `seedDrafts` needing to depend on it
+  // directly. seedDrafts itself calls setSavedSnapshots, so depending on
+  // `savedSnapshots` would change seedDrafts's identity every time it runs
+  // — which changes loadTermPlan's identity (it depends on seedDrafts) —
+  // which re-fires the fetch effect (it depends on loadTermPlan) — which
+  // calls seedDrafts again, forever. Reading through a ref instead keeps
+  // seedDrafts referentially stable across the whole component's lifetime.
+  const savedSnapshotsRef = useRef(savedSnapshots);
+  useEffect(() => {
+    savedSnapshotsRef.current = savedSnapshots;
+  }, [savedSnapshots]);
+
+  const dirtyKeys = Object.keys(drafts).filter((wkId) => !draftsEqual(drafts[wkId], savedSnapshots[wkId]));
+  const dirtyCount = dirtyKeys.length;
+
+  // Seeds drafts/snapshots for newly-fetched weeks WITHOUT clobbering a row
+  // the user already has unsaved edits in — a refetch (search, pagination,
+  // or just a background insights reload) must never silently discard
+  // in-progress work.
+  const seedDrafts = useCallback((weeksToSeed) => {
+    setSavedSnapshots((prevSnapshots) => {
+      const next = { ...prevSnapshots };
+      weeksToSeed.forEach((week) => {
+        next[week.wk_id] = draftFromWeek(week);
+      });
+      return next;
+    });
+    setDrafts((prevDrafts) => {
+      const next = { ...prevDrafts };
+      weeksToSeed.forEach((week) => {
+        const existing = prevDrafts[week.wk_id];
+        const existingSnapshot = savedSnapshotsRef.current[week.wk_id];
+        const isDirtyLocally = existing && !draftsEqual(existing, existingSnapshot);
+        if (!isDirtyLocally) {
+          next[week.wk_id] = draftFromWeek(week);
+        }
+      });
+      return next;
+    });
+    setPlanIds((prev) => {
+      const next = { ...prev };
+      weeksToSeed.forEach((week) => {
+        next[week.wk_id] = week.plan?.id || null;
+      });
+      return next;
+    });
+  }, []);
+
+  const handleDraftChange = useCallback((wkId, patch) => {
+    setDrafts((prev) => ({ ...prev, [wkId]: { ...(prev[wkId] || draftFromWeek({ plan: null })), ...patch } }));
+  }, []);
+
+  const saveRow = useCallback(
+    async (wkId) => {
+      const draft = drafts[wkId];
+      if (!draft?.title?.trim()) return { wkId, ok: false, skipped: true };
+      const payload = {
+        title: draft.title.trim(),
+        key_activities: (draft.key_activities || []).map((a) => a.trim()).filter(Boolean),
+        coordinator_id: draft.coordinator_id || null,
+        roster_user_ids: draft.roster_user_ids || [],
+      };
+      try {
+        const existingPlanId = planIds[wkId];
+        const response = existingPlanId ? await updateWeekPlan(existingPlanId, payload) : await postWeekPlan(wkId, payload);
+        return { wkId, ok: true, data: response.data };
+      } catch (error) {
+        return { wkId, ok: false, message: error?.response?.data?.message };
+      }
+    },
+    [drafts, planIds],
+  );
+
+  const saveAllDirty = useCallback(
+    async ({ auto = false } = {}) => {
+      const keys = Object.keys(drafts).filter((wkId) => !draftsEqual(drafts[wkId], savedSnapshots[wkId]));
+      if (keys.length === 0) return;
+
+      setSavingAll(true);
+      const results = await Promise.all(keys.map((wkId) => saveRow(wkId)));
+      setSavingAll(false);
+
+      const succeeded = results.filter((r) => r.ok);
+      const failed = results.filter((r) => !r.ok && !r.skipped);
+
+      if (succeeded.length) {
+        setSavedSnapshots((prev) => {
+          const next = { ...prev };
+          succeeded.forEach((r) => {
+            next[r.wkId] = { ...drafts[r.wkId] };
+          });
+          return next;
+        });
+        setPlanIds((prev) => {
+          const next = { ...prev };
+          succeeded.forEach((r) => {
+            if (r.data?.id) next[r.wkId] = r.data.id;
+          });
+          return next;
+        });
+      }
+
+      if (succeeded.length) {
+        notify.success(
+          auto
+            ? `${succeeded.length} week(s) were auto-saved for you — you didn't click Save in time.`
+            : `Saved ${succeeded.length} week(s).`,
+          auto ? 'Auto-Saved' : 'Saved',
+        );
+      }
+      if (failed.length) {
+        notify.error(`Could not save ${failed.length} week(s) — they're still marked unsaved. Please try again.`);
+      }
+
+      if (succeeded.length) refetch();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [drafts, savedSnapshots, saveRow, notify],
+  );
+
+  // Always-current ref to saveAllDirty — the visibility/unmount effect
+  // below only attaches its listener/cleanup once, so without this it
+  // would close over a stale version bound to whatever `drafts` looked
+  // like at mount time instead of whatever's actually dirty right now.
+  const saveAllDirtyRef = useRef(saveAllDirty);
+  useEffect(() => {
+    saveAllDirtyRef.current = saveAllDirty;
+  }, [saveAllDirty]);
+
+  // Backstop #1: idle timer. Resets on every draft change; after
+  // AUTO_SAVE_IDLE_MS of no further edits while dirty rows exist, saves
+  // them automatically so a forgotten Save click doesn't lose work.
+  useEffect(() => {
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    if (dirtyCount === 0) return undefined;
+    idleTimerRef.current = setTimeout(() => {
+      saveAllDirtyRef.current({ auto: true });
+    }, AUTO_SAVE_IDLE_MS);
+    return () => clearTimeout(idleTimerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drafts, savedSnapshots]);
+
+  // Backstop #2: tab hidden or navigating away from this page entirely —
+  // best-effort save of whatever's dirty at that moment.
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') saveAllDirtyRef.current({ auto: true });
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      saveAllDirtyRef.current({ auto: true });
+    };
+  }, []);
+
   // Debounce the search box — the backend is only ever hit 400ms after the
   // user stops typing, and always does the matching itself (title /
   // coordinator / roster staff name), never the frontend.
@@ -307,13 +513,15 @@ const WeeklyActivityRoster = () => {
     (sessionTermId, params) =>
       fetchTermPlan(sessionTermId, params)
         .then((res) => {
-          setWeeks(res?.status ? res.data : []);
+          const fetchedWeeks = res?.status ? res.data : [];
+          setWeeks(fetchedWeeks);
           setTotal(res?.total || 0);
           setStats(res?.stats || null);
+          seedDrafts(fetchedWeeks);
         })
         .catch(() => notify.error('Could not load the term plan. Please try again.')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [seedDrafts],
   );
 
   useEffect(() => {
@@ -370,21 +578,90 @@ const WeeklyActivityRoster = () => {
     const { type, activityId } = confirmAction;
 
     setActionBusy(true);
-    let request;
-    if (type === 'sendSchedule') request = sendAllSchedules(sessionTerm.id);
-    else if (type === 'autoFill') request = autoFillRoster(sessionTerm.id);
-    else if (type === 'deletePlan') request = deleteWeekPlan(activityId);
-    else request = resetTermPlan(sessionTerm.id);
+    const request = type === 'sendSchedule' ? sendAllSchedules(sessionTerm.id)
+      : type === 'deletePlan' ? deleteWeekPlan(activityId)
+        : resetTermPlan(sessionTerm.id);
 
     request
       .then((res) => {
         notify.success(res?.message || 'Done.');
+        if (type === 'reset') {
+          // Every plan term-wide is gone — drop every local draft rather
+          // than letting a stale (now-nonexistent) one linger for a week
+          // that isn't even on the current page.
+          setDrafts({});
+          setSavedSnapshots({});
+          setPlanIds({});
+        }
         refetch();
       })
       .catch((error) => {
         notify.error(error.response?.data?.message || 'Something went wrong. Please try again.');
       })
       .finally(() => setActionBusy(false));
+  };
+
+  const openAutoFillPreview = async () => {
+    if (!sessionTerm?.id) return;
+    setAutoFillBusy(true);
+    try {
+      // Seed drafts/snapshots for every week in the term (not just this
+      // page) before showing the preview — Auto-Fill itself operates
+      // term-wide, and a proposal for a week nobody's visited yet still
+      // needs a correct title/activities baseline to merge into, not an
+      // incomplete payload.
+      const fullPlan = await fetchTermPlan(sessionTerm.id, { perPage: 100 });
+      seedDrafts(fullPlan?.status ? fullPlan.data : []);
+
+      const preview = await fetchAutoFillPreview(sessionTerm.id);
+      setAutoFillPreviewData(preview);
+      setAutoFillPreviewOpen(true);
+    } catch (error) {
+      notify.error('Could not load the Auto-Fill preview. Please try again.');
+    } finally {
+      setAutoFillBusy(false);
+    }
+  };
+
+  const confirmAutoFill = async () => {
+    if (!sessionTerm?.id) return;
+    setAutoFillBusy(true);
+    try {
+      const res = await autoFillRoster(sessionTerm.id);
+      const proposals = res?.proposals || [];
+
+      if (proposals.length === 0) {
+        notify.info(res?.message || 'Nothing to auto-fill.');
+      } else {
+        setDrafts((prev) => {
+          const next = { ...prev };
+          proposals.forEach((p) => {
+            const base = next[p.week_term_id] || savedSnapshots[p.week_term_id] || { title: '', key_activities: [] };
+            next[p.week_term_id] = {
+              ...base,
+              coordinator_id: p.coordinator?.id || base.coordinator_id,
+              roster_user_ids: (p.roster || []).map((s) => s.id),
+            };
+          });
+          return next;
+        });
+        notify.success(`Proposed coordinator/roster for ${proposals.length} week(s) — click Save to apply.`);
+      }
+      setAutoFillPreviewOpen(false);
+    } catch (error) {
+      notify.error(error.response?.data?.message || 'Could not auto-fill the roster. Please try again.');
+    } finally {
+      setAutoFillBusy(false);
+    }
+  };
+
+  const handlePreviewEmail = async (planId) => {
+    try {
+      const html = await previewSchedule(planId);
+      setEmailPreviewHtml(html);
+    } catch (error) {
+      notify.error(error.response?.data?.message || 'Could not load the email preview.');
+    }
   };
 
   const buildTermPlanHtml = (allWeeks) => {
@@ -395,11 +672,11 @@ const WeeklyActivityRoster = () => {
         const activities = w.plan?.key_activities?.length
           ? `<ul>${w.plan.key_activities.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`
           : '—';
-        const coordinator = w.plan?.coordinator?.full_name
-          ? escapeHtml(w.plan.coordinator.full_name)
+        const coordinator = w.plan?.coordinator?.titled_full_name
+          ? escapeHtml(w.plan.coordinator.titled_full_name)
           : 'Not assigned';
         const roster = w.plan?.roster_staff?.length
-          ? escapeHtml(w.plan.roster_staff.map((s) => s.full_name).join(', '))
+          ? escapeHtml(w.plan.roster_staff.map((s) => s.titled_full_name).join(', '))
           : 'Not assigned';
         return `<tr>
             <td>${escapeHtml(w.week_name)}</td>
@@ -508,10 +785,38 @@ const WeeklyActivityRoster = () => {
   const allWeeksPlanned = weeksPlanned > 0 && activityPlans === weeksPlanned;
 
   const statCards = [
-    { key: 'weeks', count: weeksPlanned, label: 'Weeks Planned', icon: IconCalendar, colorIndex: 0 },
-    { key: 'activities', count: activityPlans, label: 'Activity Plans', icon: IconListCheck, colorIndex: 2 },
-    { key: 'assignments', count: staffAssignments, label: 'Staff Assignments', icon: IconUsers, colorIndex: 1 },
-    { key: 'coordinators', count: coordinatorsCount, label: 'Coordinators', icon: IconUserCheck, colorIndex: 2 },
+    {
+      key: 'weeks',
+      count: weeksPlanned,
+      label: 'Total Weeks',
+      subtitle: 'All weeks generated for this term, planned or not.',
+      icon: IconCalendar,
+      colorIndex: 0,
+    },
+    {
+      key: 'activities',
+      count: activityPlans,
+      label: 'Activity Plans',
+      subtitle: 'Weeks that already have a title and a posted plan.',
+      icon: IconListCheck,
+      colorIndex: 2,
+    },
+    {
+      key: 'assignments',
+      count: staffAssignments,
+      label: 'Staff Assignments',
+      subtitle: 'Total duty-roster slots filled across every planned week.',
+      icon: IconUsers,
+      colorIndex: 1,
+    },
+    {
+      key: 'coordinators',
+      count: coordinatorsCount,
+      label: 'Coordinators',
+      subtitle: 'Distinct staff currently coordinating at least one week.',
+      icon: IconUserCheck,
+      colorIndex: 2,
+    },
   ];
 
   return (
@@ -656,6 +961,9 @@ const WeeklyActivityRoster = () => {
             <StatCard
               count={card.count}
               label={card.label}
+              subtitle={card.subtitle}
+              subtitleAfterValue
+              reserveProgressRow={false}
               icon={card.icon}
               colorIndex={card.colorIndex}
               align="left"
@@ -680,30 +988,42 @@ const WeeklyActivityRoster = () => {
                   width: '100%',
                 }}
               >
-                <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>
-                  Term Plan – Weekly Activities & Roster
-                </Typography>
+                <TextField
+                  size="small"
+                  placeholder="Search title, coordinator, staff..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <IconSearch size={16} />
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{ width: 240, '& .MuiInputBase-root': { borderRadius: '8px' } }}
+                />
                 <Box sx={{ display: 'flex', gap: 1 }}>
-                  <TextField
-                    size="small"
-                    placeholder="Search title, coordinator, staff..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <IconSearch size={16} />
-                        </InputAdornment>
-                      ),
-                    }}
-                    sx={{ width: 220, '& .MuiInputBase-root': { borderRadius: '8px' } }}
-                  />
+                  <Tooltip title={dirtyCount === 0 ? 'No unsaved changes yet.' : `${dirtyCount} week(s) have unsaved changes.`}>
+                    <span>
+                      <Button
+                        variant="contained"
+                        size="small"
+                        color="warning"
+                        startIcon={<IconDeviceFloppy size={15} />}
+                        onClick={() => saveAllDirty({ auto: false })}
+                        disabled={dirtyCount === 0 || savingAll}
+                        sx={{ textTransform: 'none', fontWeight: 700, borderRadius: '8px', whiteSpace: 'nowrap' }}
+                      >
+                        {savingAll ? 'Saving…' : `Save${dirtyCount ? ` (${dirtyCount})` : ''}`}
+                      </Button>
+                    </span>
+                  </Tooltip>
                   <Button
                     variant="contained"
                     size="small"
                     startIcon={<IconWand size={15} />}
-                    onClick={() => setConfirmAction({ type: 'autoFill' })}
-                    disabled={!sessionTerm}
+                    onClick={openAutoFillPreview}
+                    disabled={!sessionTerm || autoFillBusy}
                     sx={{
                       textTransform: 'none',
                       fontWeight: 700,
@@ -775,7 +1095,10 @@ const WeeklyActivityRoster = () => {
                         key={w.wk_id}
                         week={w}
                         staffOptions={staffOptions}
-                        onChanged={refetch}
+                        draft={drafts[w.wk_id] || draftFromWeek(w)}
+                        dirty={!draftsEqual(drafts[w.wk_id], savedSnapshots[w.wk_id])}
+                        onDraftChange={(patch) => handleDraftChange(w.wk_id, patch)}
+                        onPreviewEmail={handlePreviewEmail}
                         onRequestDelete={(activityId, weekLabel) =>
                           setConfirmAction({ type: 'deletePlan', activityId, weekLabel })
                         }
@@ -834,20 +1157,22 @@ const WeeklyActivityRoster = () => {
                 mt: 2,
                 p: 1.5,
                 borderRadius: '10px',
-                border: `1px solid ${theme.palette.divider}`,
-                bgcolor: isDark ? 'rgba(99,102,241,0.06)' : '#F5F7FF',
+                border: '1px solid',
+                borderColor: isDark ? 'rgba(217,119,6,0.4)' : '#FCD34D',
+                bgcolor: isDark ? 'rgba(217,119,6,0.14)' : '#FEF3C7',
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 gap: 1.5,
               }}
             >
-              <IconSpeakerphone size={20} color={theme.palette.primary.main} />
+              <IconSpeakerphone size={20} color="#D97706" />
               <Box sx={{ flexGrow: 1, minWidth: 220 }}>
                 <Typography sx={{ fontWeight: 700, fontSize: 13 }}>Notify Staff of Their Roster Schedule</Typography>
-                <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
+                <Typography sx={{ fontSize: 11.5, color: isDark ? 'rgba(255,255,255,0.75)' : '#92400E' }}>
                   Emails every coordinator and duty staff their week(s) schedule (activities, duty role and
-                  coordinator). In-app delivery isn&apos;t available yet, so only Email actually sends.
+                  coordinator). <strong>In-app delivery isn&apos;t available yet</strong> — only Email actually
+                  sends, regardless of the checkbox below.
                 </Typography>
               </Box>
               <FormControlLabel
@@ -961,26 +1286,93 @@ const WeeklyActivityRoster = () => {
         severity={confirmAction?.type === 'reset' || confirmAction?.type === 'deletePlan' ? 'error' : 'warning'}
         confirmText={
           (confirmAction?.type === 'sendSchedule' && 'Send Schedule') ||
-          (confirmAction?.type === 'autoFill' && 'Auto-Fill Roster') ||
           (confirmAction?.type === 'deletePlan' && 'Delete Plan') ||
           'Reset Term Plan'
         }
         title={
           (confirmAction?.type === 'sendSchedule' && 'Send Schedule to All Assigned Staff') ||
-          (confirmAction?.type === 'autoFill' && 'Auto-Fill Roster for Planned Weeks') ||
           (confirmAction?.type === 'deletePlan' && 'Clear Week Plan') ||
           'Create New Term Plan'
         }
         message={
           (confirmAction?.type === 'sendSchedule' &&
             'This emails every week that already has a coordinator or duty roster assigned — for the whole term, not just the weeks shown on this page. Continue?') ||
-          (confirmAction?.type === 'autoFill' &&
-            'This fairly assigns a coordinator and duty roster (from active staff) to every planned week still missing one. Weeks with no title yet are skipped. Continue?') ||
           (confirmAction?.type === 'deletePlan' &&
             `This clears the plan for ${confirmAction?.weekLabel} — its title, key activities, coordinator and roster all go away. This cannot be undone. Continue?`) ||
           'This permanently clears every posted plan (title, key activities, coordinator and roster) for this term so you can start over. This cannot be undone. Continue?'
         }
       />
+
+      <Dialog open={autoFillPreviewOpen} onClose={() => setAutoFillPreviewOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Auto-Fill Roster for Planned Weeks</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1.5 }}>
+            This fairly proposes a coordinator and duty roster (from active staff) for every planned week still
+            missing one. Nothing is saved yet — review the proposal, then click the toolbar&apos;s Save button to
+            keep it.
+          </Typography>
+          {autoFillPreviewData?.to_fill?.length > 0 && (
+            <Box sx={{ mb: 1.25 }}>
+              <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#15803D' }}>
+                Will be filled ({autoFillPreviewData.to_fill.length}):
+              </Typography>
+              <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                {autoFillPreviewData.to_fill.join(', ')}
+              </Typography>
+            </Box>
+          )}
+          {autoFillPreviewData?.already_assigned?.length > 0 && (
+            <Box sx={{ mb: 1.25 }}>
+              <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary' }}>
+                Already fully assigned ({autoFillPreviewData.already_assigned.length}):
+              </Typography>
+              <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                {autoFillPreviewData.already_assigned.join(', ')}
+              </Typography>
+            </Box>
+          )}
+          {autoFillPreviewData?.no_title?.length > 0 && (
+            <Box>
+              <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#D97706' }}>
+                Will be skipped — no title yet ({autoFillPreviewData.no_title.length}):
+              </Typography>
+              <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                {autoFillPreviewData.no_title.join(', ')}. Set a Title (Week Focus) for these first, then re-run
+                Auto-Fill.
+              </Typography>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setAutoFillPreviewOpen(false)} color="inherit">
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={confirmAutoFill}
+            disabled={autoFillBusy || !autoFillPreviewData?.to_fill?.length}
+            sx={{ textTransform: 'none', fontWeight: 700 }}
+          >
+            {autoFillBusy ? 'Filling…' : 'Auto-Fill Roster'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(emailPreviewHtml)} onClose={() => setEmailPreviewHtml(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Email Preview</DialogTitle>
+        <DialogContent sx={{ p: 0 }}>
+          <iframe
+            title="Schedule email preview"
+            srcDoc={emailPreviewHtml || ''}
+            style={{ width: '100%', height: 420, border: 'none' }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setEmailPreviewHtml(null)} color="inherit">
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

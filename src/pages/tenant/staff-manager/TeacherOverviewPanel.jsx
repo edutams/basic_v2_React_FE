@@ -36,6 +36,8 @@ import SchoolIcon from '@mui/icons-material/School';
 import HistoryIcon from '@mui/icons-material/History';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
+import StaffBankDetailsModal from './StaffBankDetailsModal';
 import tenantApi from '@/api/tenant/tenant_api';
 import timetableApi from '@/api/tenant/timetable/timetableApi';
 import aclApi from '@/api/tenant/acl/aclApi';
@@ -108,6 +110,7 @@ const TeacherOverviewPanel = ({
   const [tab, setTab] = useState('overview');
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [moreAnchorEl, setMoreAnchorEl] = useState(null);
+  const [bankModalOpen, setBankModalOpen] = useState(false);
 
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(true);
@@ -417,6 +420,39 @@ const TeacherOverviewPanel = ({
                 : null
             }
           />
+
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            sx={{ mt: 2, mb: 1 }}
+          >
+            <Stack direction="row" spacing={0.75} alignItems="center">
+              <AccountBalanceIcon sx={{ fontSize: 16, color: '#0D9488' }} />
+              <Typography variant="subtitle2" fontWeight={800}>
+                Bank Details
+              </Typography>
+            </Stack>
+            <Button size="small" onClick={() => setBankModalOpen(true)} sx={{ fontSize: '0.7rem' }}>
+              {profile.bank_details ? 'Edit' : 'Set Bank Details'}
+            </Button>
+          </Stack>
+          <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1.25, mb: 2 }}>
+            {profile.bank_details ? (
+              <Stack spacing={0.5}>
+                <Typography variant="body2" fontWeight={700}>
+                  {profile.bank_details.bank_name}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {profile.bank_details.account_number} · {profile.bank_details.account_name}
+                </Typography>
+              </Stack>
+            ) : (
+              <Typography variant="body2" color="text.secondary">
+                No bank details set yet.
+              </Typography>
+            )}
+          </Box>
 
           <Stack
             direction="row"
@@ -740,6 +776,16 @@ const TeacherOverviewPanel = ({
         open={activityModalOpen}
         onClose={() => setActivityModalOpen(false)}
         user={{ user_id: profile?.user_id }}
+      />
+
+      <StaffBankDetailsModal
+        open={bankModalOpen}
+        onClose={() => setBankModalOpen(false)}
+        staffUserId={staffRow.user_id}
+        staffName={fullName}
+        bankDetails={profile?.bank_details}
+        hasSalaryAssignment={profile?.has_salary_assignment}
+        onSaved={(data) => setProfile((prev) => (prev ? { ...prev, bank_details: data } : prev))}
       />
     </Paper>
   );

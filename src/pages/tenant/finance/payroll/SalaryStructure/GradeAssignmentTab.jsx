@@ -452,6 +452,7 @@ const GradeAssignmentTab = ({ onNavigateToGradeStructure }) => {
                 label={label}
                 count={value}
                 subtitle={subtitle}
+                subtitleAfterValue
                 icon={icon}
                 colorIndex={colorIndex}
                 progress={progress}

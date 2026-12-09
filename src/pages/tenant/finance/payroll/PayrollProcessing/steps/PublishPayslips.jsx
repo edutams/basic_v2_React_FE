@@ -36,6 +36,7 @@ import {
   IconStack2,
   IconUsers,
   IconClipboardCheck,
+  IconBuildingBank,
 } from '@tabler/icons';
 import StatCard from '@/components/shared/StatCard';
 import ParentCard from '@/components/shared/ParentCard';
@@ -97,6 +98,8 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
   const [notifying, setNotifying] = useState(false);
   const [notifyConfirmOpen, setNotifyConfirmOpen] = useState(false);
   const [downloadingAll, setDownloadingAll] = useState(false);
+  const [confirmingDebit, setConfirmingDebit] = useState(false);
+  const [debitConfirmOpen, setDebitConfirmOpen] = useState(false);
 
   useEffect(() => {
     salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
@@ -152,17 +155,32 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
   // the UI never lets the user hit that 422 after the fact.
   const canNotifyOrDownload = run.status === 'payment_processed' || run.status === 'published';
   const noChannelSelected = !notifyEmail && !notifyInApp;
+  const bankDebitConfirmed = Boolean(run.bankDebitConfirmedAt);
+  const canSendNotification = canNotifyOrDownload && bankDebitConfirmed;
 
   const handlePublish = async () => {
     setPublishing(true);
     try {
-      const updatedRun = await payrollProcessingApi.publish(run.id, { notifyEmail, notifyInApp });
+      const updatedRun = await payrollProcessingApi.publish(run.id);
       setRun(updatedRun);
       notify.success(`Published payslips to ${run.staffCount} staff.`);
     } catch (error) {
       notify.error(error.response?.data?.message || 'Failed to publish payslips.');
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const handleConfirmBankDebit = async () => {
+    setConfirmingDebit(true);
+    try {
+      const updatedRun = await payrollProcessingApi.confirmBankDebit(run.id);
+      setRun(updatedRun);
+      notify.success('Bank debit confirmed. Staff can now be notified.');
+    } catch (error) {
+      notify.error(error.response?.data?.message || 'Failed to confirm bank debit.');
+    } finally {
+      setConfirmingDebit(false);
     }
   };
 
@@ -206,13 +224,47 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {[
-          { label: 'Payslips to Publish', value: run.staffCount, icon: IconFileText, colorIndex: 0 },
-          { label: 'Payment Successful', value: run.staffCount, icon: IconCircleCheck, colorIndex: 1 },
-          { label: 'Payment Date', value: formatDateLabel(run.paymentProcessedAt), icon: IconFileText, colorIndex: 2 },
-          { label: 'Published', value: published ? 'Published' : 'Not Yet Published', icon: IconEye, colorIndex: published ? 1 : 3 },
+          {
+            label: 'Payslips to Publish',
+            value: run.staffCount,
+            icon: IconFileText,
+            colorIndex: 0,
+            subtitle: 'Non-excluded staff in this payroll run.',
+          },
+          {
+            label: 'Payment Successful',
+            value: run.staffCount,
+            icon: IconCircleCheck,
+            colorIndex: 1,
+            subtitle: 'Staff marked paid after payment was processed.',
+          },
+          {
+            label: 'Payment Date',
+            value: formatDateLabel(run.paymentProcessedAt),
+            icon: IconFileText,
+            colorIndex: 2,
+            subtitle: 'When this run moved to payment processed.',
+          },
+          {
+            label: 'Published',
+            value: published ? 'Published' : 'Not Yet Published',
+            icon: IconEye,
+            colorIndex: published ? 1 : 3,
+            subtitle: 'Whether payslips are visible on the staff portal.',
+          },
         ].map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
-            <StatCard align="left" accent label={c.label} count={c.value} icon={c.icon} colorIndex={c.colorIndex} />
+            <StatCard
+              align="left"
+              accent
+              label={c.label}
+              count={c.value}
+              icon={c.icon}
+              colorIndex={c.colorIndex}
+              subtitle={c.subtitle}
+              subtitleAfterValue
+              reserveProgressRow={false}
+            />
           </Grid>
         ))}
       </Grid>
@@ -500,15 +552,59 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
               >
                 {publishing ? 'Publishing...' : published ? 'Already Published' : `Publish to Staff (${run.staffCount})`}
               </Button>
+
+              <Box
+                sx={{
+                  borderRadius: '8px',
+                  border: `1px solid ${bankDebitConfirmed ? (isDark ? 'rgba(21,128,61,0.4)' : '#BBF7D0') : theme.palette.divider}`,
+                  bgcolor: bankDebitConfirmed ? (isDark ? 'rgba(21,128,61,0.12)' : '#F0FDF4') : theme.palette.action.hover,
+                  p: 1.25,
+                  mb: 1,
+                }}
+              >
+                <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mb: bankDebitConfirmed ? 0 : 1 }}>
+                  This app has no live bank integration yet — confirm here once you&apos;ve verified in your banking
+                  platform that the payroll amount was actually debited. Staff won&apos;t be notified until this is
+                  confirmed.
+                </Typography>
+                {bankDebitConfirmed ? (
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 1 }}>
+                    <IconCircleCheck size={16} color="#15803D" />
+                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#15803D' }}>
+                      Bank debit confirmed — {formatDateLabel(run.bankDebitConfirmedAt)}
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Tooltip title={!canNotifyOrDownload ? 'Payment must be processed first.' : ''} disableHoverListener={canNotifyOrDownload}>
+                    <span style={{ display: 'block' }}>
+                      <Button
+                        fullWidth
+                        size="small"
+                        variant="outlined"
+                        color="success"
+                        startIcon={<IconBuildingBank size={15} />}
+                        disabled={confirmingDebit || !canNotifyOrDownload}
+                        onClick={() => setDebitConfirmOpen(true)}
+                        sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
+                      >
+                        {confirmingDebit ? 'Confirming...' : 'Confirm Bank Account Debited'}
+                      </Button>
+                    </span>
+                  </Tooltip>
+                )}
+              </Box>
+
               <Tooltip
                 title={
                   !canNotifyOrDownload
                     ? 'Staff can only be notified once payment has been processed.'
-                    : noChannelSelected
-                      ? 'Check at least one notification channel below.'
-                      : ''
+                    : !bankDebitConfirmed
+                      ? 'Confirm the bank account has been debited first.'
+                      : noChannelSelected
+                        ? 'Check at least one notification channel below.'
+                        : ''
                 }
-                disableHoverListener={canNotifyOrDownload && !noChannelSelected}
+                disableHoverListener={canSendNotification && !noChannelSelected}
               >
                 <span style={{ display: 'block' }}>
                   <Button
@@ -516,7 +612,7 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
                     variant="outlined"
                     color="inherit"
                     startIcon={<IconBell size={16} />}
-                    disabled={notifying || !canNotifyOrDownload || noChannelSelected}
+                    disabled={notifying || !canSendNotification || noChannelSelected}
                     onClick={() => setNotifyConfirmOpen(true)}
                     sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, mb: 1 }}
                   >
@@ -525,11 +621,25 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
                 </span>
               </Tooltip>
               <FormControlLabel
-                control={<Checkbox size="small" checked={notifyEmail} onChange={(e) => setNotifyEmail(e.target.checked)} />}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={notifyEmail}
+                    onChange={(e) => setNotifyEmail(e.target.checked)}
+                    disabled={!canSendNotification}
+                  />
+                }
                 label={<Typography sx={{ fontSize: 12.5 }}>Notify staff by email</Typography>}
               />
               <FormControlLabel
-                control={<Checkbox size="small" checked={notifyInApp} onChange={(e) => setNotifyInApp(e.target.checked)} />}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={notifyInApp}
+                    onChange={(e) => setNotifyInApp(e.target.checked)}
+                    disabled={!canSendNotification}
+                  />
+                }
                 label={<Typography sx={{ fontSize: 12.5 }}>Notify staff by in-app notification</Typography>}
               />
               <Button
@@ -554,6 +664,16 @@ const PublishPayslips = ({ run, setRun, onBack }) => {
         message={`Publish payslips to all ${run.staffCount} staff for ${periodLabel}? They'll be able to view them on their portal immediately.`}
         severity="warning"
         confirmText="Publish"
+      />
+
+      <ConfirmationDialog
+        open={debitConfirmOpen}
+        onClose={() => setDebitConfirmOpen(false)}
+        onConfirm={handleConfirmBankDebit}
+        title="Confirm Bank Account Debited"
+        message="Confirm that the school's bank account was actually debited for this payroll run's payout. This unlocks notifying staff — only do this once you've verified it in your banking platform."
+        severity="warning"
+        confirmText="Confirm"
       />
 
       <ConfirmationDialog

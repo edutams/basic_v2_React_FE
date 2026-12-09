@@ -24,8 +24,11 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  IconButton,
+  Menu,
   useTheme,
 } from '@mui/material';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {
   IconSearch,
   IconFileDownload,
@@ -37,6 +40,8 @@ import {
   IconUsers,
   IconClipboardCheck,
   IconDownload,
+  IconEye,
+  IconReplace,
 } from '@tabler/icons';
 import StatCard from '@/components/shared/StatCard';
 import ParentCard from '@/components/shared/ParentCard';
@@ -46,6 +51,8 @@ import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 import payrollProcessingApi from '@/api/tenant/payroll/payrollProcessingApi';
 import SubTabPills from '../SubTabPills';
 import PayrollInfoBar from '../PayrollInfoBar';
+import PayslipBreakdownDialog from '../PayslipBreakdownDialog';
+import AdjustOverrideModal from '../AdjustOverrideModal';
 import { RUN_STATUS_META, formatPeriodLabel } from '../runStatusMeta';
 import { CATEGORY_META } from '../../SalaryStructure/mockData';
 
@@ -95,6 +102,8 @@ const SUB_TABS = [
 const ReviewApprove = ({ run, setRun, onAdvance }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
+  const fixedColBg = isDark ? 'rgba(255,255,255,0.04)' : '#EEF2FF';
+
   const notify = useNotification();
 
   const [subTab, setSubTab] = useState('details');
@@ -128,6 +137,18 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
   const [exportRows, setExportRows] = useState([]);
   const [exportLoading, setExportLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [menuRow, setMenuRow] = useState(null);
+  const [viewPayslipRow, setViewPayslipRow] = useState(null);
+  const [adjustPayslipRow, setAdjustPayslipRow] = useState(null);
+
+  const handleMenuOpen = (e, row) => {
+    e.stopPropagation();
+    setAnchorEl(e.currentTarget);
+    setMenuRow(row);
+  };
+  const handleMenuClose = () => setAnchorEl(null);
 
   useEffect(() => {
     salaryStructureApi
@@ -332,30 +353,41 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
             value: `₦${nf.format(run.totalGross)}`,
             icon: IconTrendingUp,
             colorIndex: 1,
+            subtitle: 'Sum of every earning component across all non-excluded payslips.',
           },
           {
             label: 'Total Deductions',
             value: `₦${nf.format(run.totalDeductions)}`,
             icon: IconTrendingUp,
             colorIndex: 4,
+            subtitle: 'Sum of every deduction component across all non-excluded payslips.',
           },
-          { label: 'Staff in Payroll', value: run.staffCount, icon: IconTrendingUp, colorIndex: 0 },
+          {
+            label: 'Staff in Payroll',
+            value: run.staffCount,
+            icon: IconTrendingUp,
+            colorIndex: 0,
+            subtitle: 'Staff included in this run (excludes anyone marked Excluded).',
+          },
           {
             label: 'Total Net Pay',
             value: `₦${nf.format(run.totalNet)}`,
             icon: IconTrendingUp,
             colorIndex: 1,
+            subtitle: 'Gross earnings minus deductions — what staff actually take home.',
           },
         ].map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
             <StatCard
               align="left"
               accent
-              hideIcon
               label={c.label}
               count={c.value}
               icon={c.icon}
               colorIndex={c.colorIndex}
+              subtitle={c.subtitle}
+              subtitleAfterValue
+              reserveProgressRow={false}
             />
           </Grid>
         ))}
@@ -379,7 +411,9 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                     <TableCell sx={thCell}>Staff ID</TableCell>
                     <TableCell sx={thCell}>Staff Name</TableCell>
                     {(subTab === 'earnings' ? earningColumns : deductionColumns).map((name) => (
-                      <TableCell key={name} sx={thCell}>{name}</TableCell>
+                      <TableCell key={name} sx={thCell}>
+                        {name}
+                      </TableCell>
                     ))}
                     <TableCell sx={thCell}>
                       {subTab === 'earnings' ? 'Total Earnings' : 'Total Deductions'}
@@ -390,7 +424,14 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                   {loadingPayslips
                     ? Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
                         <TableRow key={i}>
-                          {Array.from({ length: 2 + (subTab === 'earnings' ? earningColumns.length : deductionColumns.length) + 1 }).map((__, j) => (
+                          {Array.from({
+                            length:
+                              2 +
+                              (subTab === 'earnings'
+                                ? earningColumns.length
+                                : deductionColumns.length) +
+                              1,
+                          }).map((__, j) => (
                             <TableCell key={j} sx={tdCell}>
                               <Skeleton variant="text" />
                             </TableCell>
@@ -403,9 +444,13 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                             {row.staffId}
                           </TableCell>
                           <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                          {(subTab === 'earnings' ? earningColumns : deductionColumns).map((name) => (
-                            <TableCell key={name} sx={tdCell}>{nf.format(componentAmount(row, name))}</TableCell>
-                          ))}
+                          {(subTab === 'earnings' ? earningColumns : deductionColumns).map(
+                            (name) => (
+                              <TableCell key={name} sx={tdCell}>
+                                {nf.format(componentAmount(row, name))}
+                              </TableCell>
+                            ),
+                          )}
                           <TableCell
                             sx={{
                               ...tdCell,
@@ -413,7 +458,9 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                               color: subTab === 'earnings' ? '#15803D' : '#B91C1C',
                             }}
                           >
-                            {nf.format(subTab === 'earnings' ? row.totalEarnings : row.totalDeductions)}
+                            {nf.format(
+                              subTab === 'earnings' ? row.totalEarnings : row.totalDeductions,
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -499,34 +546,55 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                         },
                       }}
                     >
-                      <TableCell sx={thCell}>Staff ID</TableCell>
+                      <TableCell
+                        rowSpan={2}
+                        sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}
+                      >
+                        #
+                      </TableCell>
+                      {/* <TableCell sx={thCell}>Staff ID</TableCell> */}
                       <TableCell sx={thCell}>Staff Name</TableCell>
                       <TableCell sx={thCell}>Category</TableCell>
                       <TableCell sx={thCell}>Grade</TableCell>
                       <TableCell sx={thCell}>Total Earnings (₦)</TableCell>
                       <TableCell sx={thCell}>Total Deductions (₦)</TableCell>
                       <TableCell sx={thCell}>Net Pay (₦)</TableCell>
+                      <TableCell sx={thCell} align="center" />
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {loadingPayslips
                       ? Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
                           <TableRow key={i}>
-                            {Array.from({ length: 7 }).map((__, j) => (
+                            {Array.from({ length: 8 }).map((__, j) => (
                               <TableCell key={j} sx={tdCell}>
                                 <Skeleton variant="text" />
                               </TableCell>
                             ))}
                           </TableRow>
                         ))
-                      : payslips.map((row) => {
+                      : payslips.map((row, idx) => {
                           const meta = CATEGORY_META[row.category];
                           return (
                             <TableRow key={row.id} hover>
                               <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
-                                {row.staffId}
+                                {(page - 1) * ROWS_PER_PAGE + idx + 1}
                               </TableCell>
-                              <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
+                              {/* <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
+                                {row.staffId}
+                              </TableCell> */}
+                              <TableCell sx={{ ...tdCell, fontWeight: 600 }}>
+                                {row.name}
+                                {row.staffId && (
+                                  <Typography
+                                    component="span"
+                                    sx={{ fontSize: 12, fontWeight: 400, color: 'text.secondary' }}
+                                  >
+                                    {' '}
+                                    ({row.staffId})
+                                  </Typography>
+                                )}
+                              </TableCell>
                               <TableCell sx={tdCell}>
                                 <Chip
                                   label={row.category}
@@ -548,6 +616,11 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                               <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
                                 {nf.format(row.netPay)}
                               </TableCell>
+                              <TableCell sx={tdCell} align="center">
+                                <IconButton size="small" onClick={(e) => handleMenuOpen(e, row)}>
+                                  <MoreVertIcon fontSize="small" />
+                                </IconButton>
+                              </TableCell>
                             </TableRow>
                           );
                         })}
@@ -568,6 +641,7 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                       >
                         ₦{nf.format(payslipsTotals.netPay)}
                       </TableCell>
+                      <TableCell sx={tdCell} />
                     </TableRow>
                   </TableBody>
                 </Table>
@@ -619,21 +693,41 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
                     <Typography sx={{ fontSize: 12.5 }}>{item}</Typography>
                   </Box>
                 ))}
-                <Box
-                  onClick={() => setManagementApproved((v) => !v)}
-                  sx={{ display: 'flex', alignItems: 'center', gap: 0.25, cursor: 'pointer' }}
-                >
-                  <Checkbox
-                    size="small"
-                    checked={managementApproved}
-                    onChange={(e) => setManagementApproved(e.target.checked)}
-                    onClick={(e) => e.stopPropagation()}
-                    sx={{ p: 0.5 }}
-                  />
-                  <Typography sx={{ fontSize: 12.5, fontWeight: managementApproved ? 400 : 700 }}>
-                    Management approval required
-                  </Typography>
-                </Box>
+                <Tooltip title="Check this box to confirm management has reviewed this payroll, then click Approve Payroll below.">
+                  <Box
+                    onClick={() => setManagementApproved((v) => !v)}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 0.25,
+                      cursor: 'pointer',
+                      borderRadius: '8px',
+                      px: 0.75,
+                      py: 0.5,
+                      ...(!managementApproved && {
+                        outline: '2px dashed #F59E0B',
+                        outlineOffset: '-2px',
+                        animation: 'reviewChecklistPulse 2.5s linear infinite',
+                        '@keyframes reviewChecklistPulse': {
+                          '0%': { outlineColor: '#F59E0B' },
+                          '50%': { outlineColor: '#FDBA74' },
+                          '100%': { outlineColor: '#F59E0B' },
+                        },
+                      }),
+                    }}
+                  >
+                    <Checkbox
+                      size="small"
+                      checked={managementApproved}
+                      onChange={(e) => setManagementApproved(e.target.checked)}
+                      onClick={(e) => e.stopPropagation()}
+                      sx={{ p: 0.5 }}
+                    />
+                    <Typography sx={{ fontSize: 12.5, fontWeight: managementApproved ? 400 : 700 }}>
+                      Management approval required
+                    </Typography>
+                  </Box>
+                </Tooltip>
               </Box>
             </ParentCard>
 
@@ -745,6 +839,42 @@ const ReviewApprove = ({ run, setRun, onAdvance }) => {
           </Box>
         </Grid>
       </Grid>
+
+      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
+        <MenuItem
+          onClick={() => {
+            setViewPayslipRow(menuRow);
+            handleMenuClose();
+          }}
+        >
+          <IconEye size={16} style={{ marginRight: 8 }} />
+          View Breakdown
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setAdjustPayslipRow(menuRow);
+            handleMenuClose();
+          }}
+        >
+          <IconReplace size={16} style={{ marginRight: 8 }} />
+          Edit
+        </MenuItem>
+      </Menu>
+
+      <PayslipBreakdownDialog payslip={viewPayslipRow} onClose={() => setViewPayslipRow(null)} />
+
+      <AdjustOverrideModal
+        payslip={adjustPayslipRow}
+        run={run}
+        onClose={() => setAdjustPayslipRow(null)}
+        onSaved={(updatedPayslip) => {
+          setPayslips((prev) => prev.map((p) => (p.id === updatedPayslip.id ? updatedPayslip : p)));
+          payrollProcessingApi
+            .getRun({ periodMonth: run.periodMonth, payrollType: run.payrollType })
+            .then(setRun)
+            .catch(() => {});
+        }}
+      />
 
       <ConfirmationDialog
         open={approveConfirmOpen}

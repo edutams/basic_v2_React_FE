@@ -32,6 +32,10 @@ import {
   IconEye,
   IconCircleCheck,
   IconDownload,
+  IconStack2,
+  IconTrendingUp,
+  IconTrendingDown,
+  IconWallet,
 } from '@tabler/icons';
 import ParentCard from '@/components/shared/ParentCard';
 import StatCard from '@/components/shared/StatCard';
@@ -76,6 +80,7 @@ const PaymentReportTab = () => {
   const [page, setPage] = useState(1);
 
   const [run, setRun] = useState(null);
+  const [loadingRun, setLoadingRun] = useState(false);
   const [payslips, setPayslips] = useState([]);
   const [payslipsMeta, setPayslipsMeta] = useState({ total: 0, lastPage: 1 });
   const [loadingPayslips, setLoadingPayslips] = useState(false);
@@ -112,10 +117,12 @@ const PaymentReportTab = () => {
 
   useEffect(() => {
     if (!selectedPeriodMonth || !selectedPayrollType) return;
+    setLoadingRun(true);
     payrollReportsApi
       .getOverview({ periodMonth: selectedPeriodMonth, payrollType: selectedPayrollType })
       .then(({ run: r }) => setRun(r))
-      .catch(() => notify.error('Failed to load payroll totals.'));
+      .catch(() => notify.error('Failed to load payroll totals.'))
+      .finally(() => setLoadingRun(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriodMonth, selectedPayrollType, refreshKey]);
 
@@ -277,13 +284,24 @@ const PaymentReportTab = () => {
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {[
-          { label: 'Staff in Payroll', value: run?.staffCount ?? 0 },
-          { label: 'Total Earnings (Gross)', value: `₦${nf.format(run?.totalGross ?? 0)}` },
-          { label: 'Total Deductions', value: `₦${nf.format(run?.totalDeductions ?? 0)}` },
-          { label: 'Total Payment (Net Pay)', value: `₦${nf.format(run?.totalNet ?? 0)}` },
+          { label: 'Staff in Payroll', value: run?.staffCount ?? 0, icon: IconStack2, colorIndex: 0, subtitle: 'Staff paid in this payroll run' },
+          { label: 'Total Earnings (Gross)', value: `₦${nf.format(run?.totalGross ?? 0)}`, icon: IconTrendingUp, colorIndex: 1, subtitle: 'Total before deductions' },
+          { label: 'Total Deductions', value: `₦${nf.format(run?.totalDeductions ?? 0)}`, icon: IconTrendingDown, colorIndex: 4, subtitle: 'Total withheld across all staff' },
+          { label: 'Total Payment (Net Pay)', value: `₦${nf.format(run?.totalNet ?? 0)}`, icon: IconWallet, colorIndex: 2, subtitle: 'Actual amount disbursed to staff' },
         ].map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
-            <StatCard align="left" accent hideIcon label={c.label} count={c.value} icon={IconBuildingBank} colorIndex={0} />
+            <StatCard
+              align="left"
+              accent
+              label={c.label}
+              count={c.value}
+              icon={c.icon}
+              colorIndex={c.colorIndex}
+              subtitle={c.subtitle}
+              subtitleAfterValue
+              reserveProgressRow={false}
+              loading={loadingRun}
+            />
           </Grid>
         ))}
       </Grid>

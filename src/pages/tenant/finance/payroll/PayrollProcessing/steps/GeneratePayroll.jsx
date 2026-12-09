@@ -20,10 +20,6 @@ import {
   Pagination,
   Skeleton,
   Tooltip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   useTheme,
 } from '@mui/material';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -37,6 +33,7 @@ import {
   IconReplace,
   IconUserX,
   IconUserCheck,
+  IconEye,
 } from '@tabler/icons';
 import StatCard from '@/components/shared/StatCard';
 import ActionsCard from '@/pages/tenant/finance/reports/components/ActionsCard';
@@ -45,6 +42,8 @@ import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import { useNotification } from 'src/hooks/useNotification';
 import payrollProcessingApi from '@/api/tenant/payroll/payrollProcessingApi';
 import SubTabPills from '../SubTabPills';
+import PayslipBreakdownDialog from '../PayslipBreakdownDialog';
+import AdjustOverrideModal from '../AdjustOverrideModal';
 import { RUN_STATUS_META, formatPeriodLabel } from '../runStatusMeta';
 
 const thCell = { fontWeight: 700, py: 0.75, px: 1 };
@@ -106,6 +105,7 @@ const GeneratePayroll = ({
   const [anchorEl, setAnchorEl] = useState(null);
   const [menuRow, setMenuRow] = useState(null);
   const [viewPayslipRow, setViewPayslipRow] = useState(null);
+  const [adjustPayslipRow, setAdjustPayslipRow] = useState(null);
 
   const [periodHistory, setPeriodHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -170,10 +170,20 @@ const GeneratePayroll = ({
   const handleToggleExclude = async (row) => {
     handleMenuClose();
     try {
-      const updatedRun = await payrollProcessingApi.toggleExclude(run.id, row.id, !row.excludedFromRun);
+      const updatedRun = await payrollProcessingApi.toggleExclude(
+        run.id,
+        row.id,
+        !row.excludedFromRun,
+      );
       setRun(updatedRun);
-      setPayslips((prev) => prev.map((p) => (p.id === row.id ? { ...p, excludedFromRun: !row.excludedFromRun } : p)));
-      notify.success(row.excludedFromRun ? `${row.name} included back in this run.` : `${row.name} excluded from this run.`);
+      setPayslips((prev) =>
+        prev.map((p) => (p.id === row.id ? { ...p, excludedFromRun: !row.excludedFromRun } : p)),
+      );
+      notify.success(
+        row.excludedFromRun
+          ? `${row.name} included back in this run.`
+          : `${row.name} excluded from this run.`,
+      );
     } catch (error) {
       notify.error(error.response?.data?.message || 'Failed to update staff.');
     }
@@ -190,7 +200,9 @@ const GeneratePayroll = ({
   const insightItems = run
     ? [
         { text: `Payroll generated for ${run.staffCount} staff.` },
-        { text: `Total gross: ₦${nf.format(run.totalGross)}. Total deductions: ₦${nf.format(run.totalDeductions)}.` },
+        {
+          text: `Total gross: ₦${nf.format(run.totalGross)}. Total deductions: ₦${nf.format(run.totalDeductions)}.`,
+        },
         ...(run.previousPeriodNetPay
           ? [
               {
@@ -202,9 +214,21 @@ const GeneratePayroll = ({
     : [];
 
   const actionItems = [
-    { title: 'Process Payment (Bank/Integration)', icon: 'database', onClick: () => notify.info('Use the Process Payment step once approved.') },
-    { title: 'Publish Payslips', icon: 'chart', onClick: () => notify.info('Use the Publish Payslips step once payment is processed.') },
-    { title: 'Download Payroll Report', icon: 'calendar', onClick: () => notify.info('Download Payroll Report feature coming soon') },
+    {
+      title: 'Process Payment (Bank/Integration)',
+      icon: 'database',
+      onClick: () => notify.info('Use the Process Payment step once approved.'),
+    },
+    {
+      title: 'Publish Payslips',
+      icon: 'chart',
+      onClick: () => notify.info('Use the Publish Payslips step once payment is processed.'),
+    },
+    {
+      title: 'Download Payroll Report',
+      icon: 'calendar',
+      onClick: () => notify.info('Download Payroll Report feature coming soon'),
+    },
   ];
 
   return (
@@ -235,11 +259,23 @@ const GeneratePayroll = ({
           <Chip
             label={statusMeta.label}
             size="small"
-            sx={{ bgcolor: statusMeta.bg, color: statusMeta.color, fontWeight: 700, borderRadius: '8px' }}
+            sx={{
+              bgcolor: statusMeta.bg,
+              color: statusMeta.color,
+              fontWeight: 700,
+              borderRadius: '8px',
+            }}
           />
         </Grid>
         <Grid size={{ xs: 12, md: 4.5 }}>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
+          <Box
+            sx={{
+              display: 'flex',
+              gap: 1,
+              flexWrap: 'wrap',
+              justifyContent: { xs: 'flex-start', md: 'flex-end' },
+            }}
+          >
             <Tooltip title={!canGenerate ? lockedReason : ''} disableHoverListener={canGenerate}>
               <span>
                 <Button
@@ -247,7 +283,12 @@ const GeneratePayroll = ({
                   disabled={generating || !canGenerate}
                   onClick={requestGenerateConfirm}
                   startIcon={<IconPlayerPlay size={16} />}
-                  sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+                  sx={{
+                    borderRadius: '8px',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                  }}
                 >
                   {run ? 'Regenerate Payroll' : 'Generate Payroll'}
                 </Button>
@@ -262,7 +303,12 @@ const GeneratePayroll = ({
                     disabled={generating || !canGenerate}
                     onClick={requestGenerateConfirm}
                     startIcon={<IconRefresh size={16} />}
-                    sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
+                    sx={{
+                      borderRadius: '8px',
+                      textTransform: 'none',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                    }}
                   >
                     Refresh
                   </Button>
@@ -277,13 +323,47 @@ const GeneratePayroll = ({
         <>
           <Grid container spacing={1.5} sx={{ mb: 2 }}>
             {[
-              { label: 'Payroll Staff', value: run.staffCount, icon: IconUsers, colorIndex: 0 },
-              { label: 'Total Earnings (Gross)', value: `₦${nf.format(run.totalGross)}`, icon: IconMoneybag, colorIndex: 1 },
-              { label: 'Total Deductions', value: `₦${nf.format(run.totalDeductions)}`, icon: IconWallet, colorIndex: 4 },
-              { label: 'Total Net Pay', value: `₦${nf.format(run.totalNet)}`, icon: IconCoins, colorIndex: 1 },
+              {
+                label: 'Payroll Staff',
+                value: run.staffCount,
+                icon: IconUsers,
+                colorIndex: 0,
+                subtitle: 'Staff included in this run (excludes anyone marked Excluded).',
+              },
+              {
+                label: 'Total Earnings (Gross)',
+                value: `₦${nf.format(run.totalGross)}`,
+                icon: IconMoneybag,
+                colorIndex: 1,
+                subtitle: 'Sum of every earning component across all non-excluded payslips.',
+              },
+              {
+                label: 'Total Deductions',
+                value: `₦${nf.format(run.totalDeductions)}`,
+                icon: IconWallet,
+                colorIndex: 4,
+                subtitle: 'Sum of every deduction component across all non-excluded payslips.',
+              },
+              {
+                label: 'Total Net Pay',
+                value: `₦${nf.format(run.totalNet)}`,
+                icon: IconCoins,
+                colorIndex: 1,
+                subtitle: 'Gross earnings minus deductions — what staff actually take home.',
+              },
             ].map((c) => (
               <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
-                <StatCard align="left" accent label={c.label} count={c.value} icon={c.icon} colorIndex={c.colorIndex} />
+                <StatCard
+                  align="left"
+                  accent
+                  label={c.label}
+                  count={c.value}
+                  icon={c.icon}
+                  colorIndex={c.colorIndex}
+                  subtitle={c.subtitle}
+                  subtitleAfterValue
+                  reserveProgressRow={false}
+                />
               </Grid>
             ))}
           </Grid>
@@ -295,12 +375,24 @@ const GeneratePayroll = ({
               {subTab === 'earnings' || subTab === 'deductions' ? (
                 <TableContainer>
                   <Table size="small" sx={{ minWidth: 700 }}>
-                    <TableHead sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover }}>
-                      <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
+                    <TableHead
+                      sx={{
+                        bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover,
+                      }}
+                    >
+                      <TableRow
+                        sx={{
+                          '& .MuiTableCell-root': {
+                            borderBottom: `2px solid ${theme.palette.divider}`,
+                          },
+                        }}
+                      >
                         <TableCell sx={thCell}>Staff ID</TableCell>
                         <TableCell sx={thCell}>Staff Name</TableCell>
                         {(subTab === 'earnings' ? earningColumns : deductionColumns).map((name) => (
-                          <TableCell key={name} sx={thCell}>{name}</TableCell>
+                          <TableCell key={name} sx={thCell}>
+                            {name}
+                          </TableCell>
                         ))}
                         <TableCell sx={thCell}>
                           {subTab === 'earnings' ? 'Total Earnings' : 'Total Deductions'}
@@ -308,44 +400,67 @@ const GeneratePayroll = ({
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {loadingPayslips ? (
-                        Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
-                          <TableRow key={i}>
-                            {Array.from({ length: 2 + (subTab === 'earnings' ? earningColumns.length : deductionColumns.length) + 1 }).map((__, j) => (
-                              <TableCell key={j} sx={tdCell}>
-                                <Skeleton variant="text" />
+                      {loadingPayslips
+                        ? Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
+                            <TableRow key={i}>
+                              {Array.from({
+                                length:
+                                  2 +
+                                  (subTab === 'earnings'
+                                    ? earningColumns.length
+                                    : deductionColumns.length) +
+                                  1,
+                              }).map((__, j) => (
+                                <TableCell key={j} sx={tdCell}>
+                                  <Skeleton variant="text" />
+                                </TableCell>
+                              ))}
+                            </TableRow>
+                          ))
+                        : payslips.map((row) => (
+                            <TableRow key={row.id} hover>
+                              <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
+                                {row.staffId}
                               </TableCell>
-                            ))}
-                          </TableRow>
-                        ))
-                      ) : (
-                        payslips.map((row) => (
-                          <TableRow key={row.id} hover>
-                            <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
-                            <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
-                            {(subTab === 'earnings' ? earningColumns : deductionColumns).map((name) => (
-                              <TableCell key={name} sx={tdCell}>{nf.format(componentAmount(row, name))}</TableCell>
-                            ))}
-                            <TableCell
-                              sx={{
-                                ...tdCell,
-                                fontWeight: 800,
-                                color: subTab === 'earnings' ? '#15803D' : '#B91C1C',
-                              }}
-                            >
-                              {nf.format(subTab === 'earnings' ? row.totalEarnings : row.totalDeductions)}
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
+                              <TableCell sx={{ ...tdCell, fontWeight: 600 }}>{row.name}</TableCell>
+                              {(subTab === 'earnings' ? earningColumns : deductionColumns).map(
+                                (name) => (
+                                  <TableCell key={name} sx={tdCell}>
+                                    {nf.format(componentAmount(row, name))}
+                                  </TableCell>
+                                ),
+                              )}
+                              <TableCell
+                                sx={{
+                                  ...tdCell,
+                                  fontWeight: 800,
+                                  color: subTab === 'earnings' ? '#15803D' : '#B91C1C',
+                                }}
+                              >
+                                {nf.format(
+                                  subTab === 'earnings' ? row.totalEarnings : row.totalDeductions,
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          ))}
                     </TableBody>
                   </Table>
                 </TableContainer>
               ) : subTab === 'history' ? (
                 <TableContainer>
                   <Table size="small" sx={{ minWidth: 700 }}>
-                    <TableHead sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover }}>
-                      <TableRow sx={{ '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` } }}>
+                    <TableHead
+                      sx={{
+                        bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover,
+                      }}
+                    >
+                      <TableRow
+                        sx={{
+                          '& .MuiTableCell-root': {
+                            borderBottom: `2px solid ${theme.palette.divider}`,
+                          },
+                        }}
+                      >
                         <TableCell sx={thCell}>Period</TableCell>
                         <TableCell sx={thCell}>Type</TableCell>
                         <TableCell sx={thCell}>Status</TableCell>
@@ -376,12 +491,23 @@ const GeneratePayroll = ({
                                 <Chip
                                   label={meta.label}
                                   size="small"
-                                  sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, borderRadius: '8px' }}
+                                  sx={{
+                                    bgcolor: meta.bg,
+                                    color: meta.color,
+                                    fontWeight: 700,
+                                    borderRadius: '8px',
+                                  }}
                                 />
                               </TableCell>
                               <TableCell sx={tdCell}>{h.staffCount}</TableCell>
                               <TableCell sx={tdCell}>{nf.format(h.totalGross)}</TableCell>
-                              <TableCell sx={{ ...tdCell, fontWeight: 700, color: theme.palette.primary.main }}>
+                              <TableCell
+                                sx={{
+                                  ...tdCell,
+                                  fontWeight: 700,
+                                  color: theme.palette.primary.main,
+                                }}
+                              >
                                 {nf.format(h.totalNet)}
                               </TableCell>
                             </TableRow>
@@ -389,7 +515,11 @@ const GeneratePayroll = ({
                         })
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                          <TableCell
+                            colSpan={6}
+                            align="center"
+                            sx={{ py: 3, color: 'text.secondary' }}
+                          >
                             No payroll runs yet.
                           </TableCell>
                         </TableRow>
@@ -403,16 +533,28 @@ const GeneratePayroll = ({
                     <Table size="small" sx={{ minWidth: 1250 }}>
                       <TableHead>
                         <TableRow>
-                          <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}>
+                          <TableCell
+                            rowSpan={2}
+                            sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}
+                          >
                             #
                           </TableCell>
-                          <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}>
+                          {/* <TableCell
+                            rowSpan={2}
+                            sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}
+                          >
                             Staff ID
-                          </TableCell>
-                          <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}>
+                          </TableCell> */}
+                          <TableCell
+                            rowSpan={2}
+                            sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}
+                          >
                             Staff Name
                           </TableCell>
-                          <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}>
+                          <TableCell
+                            rowSpan={2}
+                            sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}
+                          >
                             Grade
                           </TableCell>
                           <TableCell
@@ -420,7 +562,14 @@ const GeneratePayroll = ({
                             colSpan={Math.max(earningColumns.length, 1) + 1}
                             sx={{ ...thCell, bgcolor: '#15803D', color: '#fff' }}
                           >
-                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 0.5,
+                              }}
+                            >
                               <IconMoneybag size={15} color="#fff" />
                               Earnings (₦)
                             </Box>
@@ -430,83 +579,140 @@ const GeneratePayroll = ({
                             colSpan={Math.max(deductionColumns.length, 1) + 1}
                             sx={{ ...thCell, bgcolor: '#B91C1C', color: '#fff' }}
                           >
-                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 0.5,
+                              }}
+                            >
                               <IconCoins size={15} color="#fff" />
                               Deductions (₦)
                             </Box>
                           </TableCell>
-                          <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}>
+                          <TableCell
+                            rowSpan={2}
+                            sx={{ ...thCell, bgcolor: fixedColBg, verticalAlign: 'middle' }}
+                          >
                             Net Pay (₦)
                           </TableCell>
-                          <TableCell rowSpan={2} sx={{ ...thCell, bgcolor: fixedColBg }} align="center" />
+                          <TableCell
+                            rowSpan={2}
+                            sx={{ ...thCell, bgcolor: fixedColBg }}
+                            align="center"
+                          />
                         </TableRow>
                         <TableRow
                           sx={{
                             bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover,
-                            '& .MuiTableCell-root': { borderBottom: `2px solid ${theme.palette.divider}` },
+                            '& .MuiTableCell-root': {
+                              borderBottom: `2px solid ${theme.palette.divider}`,
+                            },
                           }}
                         >
                           {earningColumns.map((name) => (
-                            <TableCell key={name} sx={thCell}>{name}</TableCell>
+                            <TableCell key={name} sx={thCell}>
+                              {name}
+                            </TableCell>
                           ))}
                           <TableCell sx={thCell}>Total Earnings</TableCell>
                           {deductionColumns.map((name) => (
-                            <TableCell key={name} sx={thCell}>{name}</TableCell>
+                            <TableCell key={name} sx={thCell}>
+                              {name}
+                            </TableCell>
                           ))}
                           <TableCell sx={thCell}>Total Deductions</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
-                        {loadingPayslips ? (
-                          Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
-                            <TableRow key={i}>
-                              {Array.from({ length: totalColumnCount }).map((__, j) => (
-                                <TableCell key={j} sx={tdCell}>
-                                  <Skeleton variant="text" />
+                        {loadingPayslips
+                          ? Array.from({ length: ROWS_PER_PAGE }).map((_, i) => (
+                              <TableRow key={i}>
+                                {Array.from({ length: totalColumnCount }).map((__, j) => (
+                                  <TableCell key={j} sx={tdCell}>
+                                    <Skeleton variant="text" />
+                                  </TableCell>
+                                ))}
+                              </TableRow>
+                            ))
+                          : payslips.map((row, idx) => (
+                              <TableRow
+                                key={row.id}
+                                hover
+                                sx={row.excludedFromRun ? { opacity: 0.5 } : undefined}
+                              >
+                                <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
+                                  {(page - 1) * ROWS_PER_PAGE + idx + 1}
                                 </TableCell>
-                              ))}
-                            </TableRow>
-                          ))
-                        ) : (
-                          payslips.map((row, idx) => (
-                            <TableRow key={row.id} hover sx={row.excludedFromRun ? { opacity: 0.5 } : undefined}>
-                              <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
-                                {(page - 1) * ROWS_PER_PAGE + idx + 1}
-                              </TableCell>
-                              <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>{row.staffId}</TableCell>
-                              <TableCell sx={{ ...tdCell, fontWeight: 600 }}>
-                                {row.name}
-                                {row.excludedFromRun && (
-                                  <Chip label="Excluded" size="small" sx={{ ml: 0.75, height: 18, fontSize: 10 }} />
-                                )}
-                              </TableCell>
-                              <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{row.gradeLevel}</TableCell>
-                              {earningColumns.map((name) => (
-                                <TableCell key={name} sx={tdCell}>{nf.format(componentAmount(row, name))}</TableCell>
-                              ))}
-                              <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
-                                {nf.format(row.totalEarnings)}
-                              </TableCell>
-                              {deductionColumns.map((name) => (
-                                <TableCell key={name} sx={tdCell}>{nf.format(componentAmount(row, name))}</TableCell>
-                              ))}
-                              <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
-                                {nf.format(row.totalDeductions)}
-                              </TableCell>
-                              <TableCell sx={{ ...tdCell, fontWeight: 800, color: theme.palette.primary.main }}>
-                                {nf.format(row.netPay)}
-                              </TableCell>
-                              <TableCell sx={tdCell} align="center">
-                                <IconButton size="small" onClick={(e) => handleMenuOpen(e, row)}>
-                                  <MoreVertIcon fontSize="small" />
-                                </IconButton>
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
+                                {/* <TableCell sx={{ ...tdCell, color: 'text.secondary' }}>
+                                  {row.staffId}
+                                </TableCell> */}
+                                <TableCell sx={{ ...tdCell, fontWeight: 600 }}>
+                                  {row.name}
+                                  {row.staffId && (
+                                    <Typography
+                                      component="span"
+                                      sx={{
+                                        fontSize: 12,
+                                        fontWeight: 400,
+                                        color: 'text.secondary',
+                                      }}
+                                    >
+                                      {' '}
+                                      ({row.staffId})
+                                    </Typography>
+                                  )}
+                                  {row.excludedFromRun && (
+                                    <Chip
+                                      label="Excluded"
+                                      size="small"
+                                      sx={{ ml: 0.75, height: 18, fontSize: 10 }}
+                                    />
+                                  )}
+                                </TableCell>
+                                <TableCell sx={{ ...tdCell, fontWeight: 700 }}>
+                                  {row.gradeLevel}
+                                </TableCell>
+                                {earningColumns.map((name) => (
+                                  <TableCell key={name} sx={tdCell}>
+                                    {nf.format(componentAmount(row, name))}
+                                  </TableCell>
+                                ))}
+                                <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
+                                  {nf.format(row.totalEarnings)}
+                                </TableCell>
+                                {deductionColumns.map((name) => (
+                                  <TableCell key={name} sx={tdCell}>
+                                    {nf.format(componentAmount(row, name))}
+                                  </TableCell>
+                                ))}
+                                <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
+                                  {nf.format(row.totalDeductions)}
+                                </TableCell>
+                                <TableCell
+                                  sx={{
+                                    ...tdCell,
+                                    fontWeight: 800,
+                                    color: theme.palette.primary.main,
+                                  }}
+                                >
+                                  {nf.format(row.netPay)}
+                                </TableCell>
+                                <TableCell sx={tdCell} align="center">
+                                  <IconButton size="small" onClick={(e) => handleMenuOpen(e, row)}>
+                                    <MoreVertIcon fontSize="small" />
+                                  </IconButton>
+                                </TableCell>
+                              </TableRow>
+                            ))}
                       </TableBody>
                       <TableBody>
-                        <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover }}>
+                        <TableRow
+                          sx={{
+                            bgcolor: isDark ? 'rgba(255,255,255,0.06)' : theme.palette.action.hover,
+                          }}
+                        >
                           <TableCell sx={{ ...tdCell, fontWeight: 800 }} colSpan={4}>
                             Total ({run.staffCount} Staff)
                           </TableCell>
@@ -518,7 +724,9 @@ const GeneratePayroll = ({
                           <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#B91C1C' }}>
                             ₦{nf.format(run.totalDeductions)}
                           </TableCell>
-                          <TableCell sx={{ ...tdCell, fontWeight: 800, color: theme.palette.primary.main }}>
+                          <TableCell
+                            sx={{ ...tdCell, fontWeight: 800, color: theme.palette.primary.main }}
+                          >
                             ₦{nf.format(run.totalNet)}
                           </TableCell>
                           <TableCell sx={tdCell} />
@@ -540,7 +748,8 @@ const GeneratePayroll = ({
                   >
                     <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
                       Showing {payslipsMeta.total === 0 ? 0 : (page - 1) * ROWS_PER_PAGE + 1} –{' '}
-                      {Math.min(page * ROWS_PER_PAGE, payslipsMeta.total)} of {payslipsMeta.total} staff
+                      {Math.min(page * ROWS_PER_PAGE, payslipsMeta.total)} of {payslipsMeta.total}{' '}
+                      staff
                     </Typography>
                     <Pagination
                       count={payslipsMeta.lastPage}
@@ -577,9 +786,15 @@ const GeneratePayroll = ({
             handleMenuClose();
           }}
         >
+          <IconEye size={16} style={{ marginRight: 8 }} />
           View Payslip
         </MenuItem>
-        <MenuItem onClick={() => notify.info('Adjust / Override coming soon')}>
+        <MenuItem
+          onClick={() => {
+            setAdjustPayslipRow(menuRow);
+            handleMenuClose();
+          }}
+        >
           <IconReplace size={16} style={{ marginRight: 8 }} />
           Adjust / Override
         </MenuItem>
@@ -593,30 +808,20 @@ const GeneratePayroll = ({
         </MenuItem>
       </Menu>
 
-      <Dialog open={Boolean(viewPayslipRow)} onClose={() => setViewPayslipRow(null)} maxWidth="xs" fullWidth>
-        {viewPayslipRow && (
-          <>
-            <DialogTitle>{viewPayslipRow.name}</DialogTitle>
-            <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-              {[
-                ...(viewPayslipRow.components || []).filter((c) => c.category === 'earning').map((c) => [c.name, c.amount]),
-                ['Total Earnings', viewPayslipRow.totalEarnings],
-                ...(viewPayslipRow.components || []).filter((c) => c.category === 'deduction').map((c) => [c.name, c.amount]),
-                ['Total Deductions', viewPayslipRow.totalDeductions],
-                ['Net Pay', viewPayslipRow.netPay],
-              ].map(([k, v]) => (
-                <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{k}</Typography>
-                  <Typography sx={{ fontSize: 13, fontWeight: 700 }}>₦{nf.format(v)}</Typography>
-                </Box>
-              ))}
-            </DialogContent>
-            <DialogActions>
-              <Button onClick={() => setViewPayslipRow(null)}>Close</Button>
-            </DialogActions>
-          </>
-        )}
-      </Dialog>
+      <PayslipBreakdownDialog payslip={viewPayslipRow} onClose={() => setViewPayslipRow(null)} />
+
+      <AdjustOverrideModal
+        payslip={adjustPayslipRow}
+        run={run}
+        onClose={() => setAdjustPayslipRow(null)}
+        onSaved={(updatedPayslip) => {
+          setPayslips((prev) => prev.map((p) => (p.id === updatedPayslip.id ? updatedPayslip : p)));
+          payrollProcessingApi
+            .getRun({ periodMonth, payrollType })
+            .then(setRun)
+            .catch(() => {});
+        }}
+      />
 
       <ConfirmationDialog
         open={generateConfirmOpen}

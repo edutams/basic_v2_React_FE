@@ -65,6 +65,15 @@ const staffApi = {
     return response.data;
   },
 
+  // Persists bank details already resolved/verified via the Vendor
+  // Manager's shared SkoolPay endpoints (fetchBanks/resolveVendorAccount
+  // in vendorApi.js) — this endpoint only saves the verified values, it
+  // doesn't call SkoolPay itself.
+  updateBankDetails: async (id, data) => {
+    const response = await tenantApi.put(`/school_setup/staff/${id}/bank-details`, data);
+    return response.data;
+  },
+
   updatePhoto: async (id, file) => {
     const formData = new FormData();
     formData.append('photo', file);

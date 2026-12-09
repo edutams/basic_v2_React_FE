@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Grid, Button, Table, TableBody, TableCell, TableRow, useTheme } from '@mui/material';
+import { Box, Typography, Grid, Button, Table, TableBody, TableCell, TableRow, Tooltip, useTheme } from '@mui/material';
 import {
   IconBuildingBank,
   IconPrinter,
   IconFileDownload,
-  IconSend,
+  IconCircleCheck,
   IconArrowLeft,
   IconShieldCheck,
   IconCalendar,
@@ -21,6 +21,7 @@ import payrollProcessingApi from '@/api/tenant/payroll/payrollProcessingApi';
 import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
 import PayrollInfoBar from '../PayrollInfoBar';
 import { RUN_STATUS_META, formatPeriodLabel, formatDateLabel } from '../runStatusMeta';
+import StaffBankDetailsModal from '@/pages/tenant/staff-manager/StaffBankDetailsModal';
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -62,13 +63,28 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
   const [sendConfirmOpen, setSendConfirmOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [bankModalRow, setBankModalRow] = useState(null);
+
+  const loadPreview = async () => {
+    if (!run) return;
+    try {
+      let all = [];
+      let page = 1;
+      let lastPage = 1;
+      do {
+        const { data, meta } = await payrollProcessingApi.getPayslips(run.id, { page, perPage: 100 });
+        all = all.concat(data);
+        lastPage = meta.last_page || 1;
+        page += 1;
+      } while (page <= lastPage);
+      setPreviewRows(all);
+    } catch {
+      notify.error('Failed to load payment schedule preview.');
+    }
+  };
 
   useEffect(() => {
-    if (!run) return;
-    payrollProcessingApi
-      .getPayslips(run.id, { page: 1, perPage: 5 })
-      .then(({ data }) => setPreviewRows(data))
-      .catch(() => notify.error('Failed to load payment schedule preview.'));
+    loadPreview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run?.id]);
 
@@ -82,16 +98,37 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
 
   const statusMeta = RUN_STATUS_META[run.status] || RUN_STATUS_META.draft;
   const periodLabel = formatPeriodLabel(run.periodMonth);
+  const confirmPaymentDisabledReason =
+    run.status === 'payment_processed' || run.status === 'published'
+      ? 'Payment has already been processed for this payroll run.'
+      : run.status !== 'reviewed'
+        ? 'This payroll run must be reviewed and approved before payment can be processed.'
+        : '';
 
-  const handleSendToBank = async () => {
+  // Patches just the one row that changed instead of refetching the whole
+  // (potentially multi-page) preview — the save response already carries
+  // the exact fields the table shows, so there's nothing a refetch would
+  // tell us that we don't already have.
+  const handleBankDetailsSaved = (saved) => {
+    const staffUserId = bankModalRow?.staffUserId;
+    setPreviewRows((prev) =>
+      prev.map((row) =>
+        row.staffUserId === staffUserId
+          ? { ...row, bank: saved.bank_name, accountNumber: saved.account_number, accountName: saved.account_name }
+          : row,
+      ),
+    );
+  };
+
+  const handleConfirmPaymentProcessing = async () => {
     setSending(true);
     try {
       const updatedRun = await payrollProcessingApi.processPayment(run.id);
       setRun(updatedRun);
-      notify.success('Payment mandate sent to bank.');
+      notify.success('Payment processing confirmed.');
       onAdvance();
     } catch (error) {
-      notify.error(error.response?.data?.message || 'Failed to send payment mandate.');
+      notify.error(error.response?.data?.message || 'Failed to confirm payment processing.');
     } finally {
       setSending(false);
     }
@@ -254,8 +291,8 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
               <SectionHeader icon={IconShieldCheck} title="Status" isDark={isDark} />
               <Box sx={{ p: 2, flex: 1 }}>
                 <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mb: 1 }}>
-                  This run has been approved and is ready for payment processing. Sending the mandate marks every
-                  non-excluded payslip as paid.
+                  This run has been approved and is ready for payment processing. Confirming payment processing marks
+                  every non-excluded payslip as paid.
                 </Typography>
               </Box>
             </Box>
@@ -280,17 +317,21 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
                     <TableCell sx={tdCell}>{row.staffId}</TableCell>
                     <TableCell sx={tdCell}>{row.name}</TableCell>
                     <TableCell sx={tdCell}>{row.bank}</TableCell>
-                    <TableCell sx={tdCell}>{row.accountNumber}</TableCell>
+                    <TableCell sx={tdCell}>
+                      {row.accountNumber || (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() => setBankModalRow(row)}
+                          sx={{ textTransform: 'none', fontSize: 11.5, py: 0.25, px: 1 }}
+                        >
+                          Set Bank Details
+                        </Button>
+                      )}
+                    </TableCell>
                     <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{nf.format(row.netPay)}</TableCell>
                   </TableRow>
                 ))}
-                {run.staffCount > previewRows.length && (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center" sx={{ ...tdCell, color: 'text.disabled' }}>
-                      …
-                    </TableCell>
-                  </TableRow>
-                )}
                 <TableRow sx={{ bgcolor: '#ECFDF5' }}>
                   <TableCell colSpan={2} sx={{ ...tdCell, fontWeight: 800 }}>
                     Total ({run.staffCount} Staff)
@@ -333,25 +374,39 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
         >
           {downloading ? 'Downloading...' : 'Download PDF'}
         </Button>
-        <Button
-          variant="contained"
-          startIcon={<IconSend size={16} />}
-          disabled={sending || run.status !== 'reviewed'}
-          onClick={() => setSendConfirmOpen(true)}
-          sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700 }}
-        >
-          {sending ? 'Sending...' : 'Send to Bank (e-Mandate)'}
-        </Button>
+        <Tooltip title={confirmPaymentDisabledReason} disableHoverListener={!confirmPaymentDisabledReason}>
+          <span>
+            <Button
+              variant="contained"
+              startIcon={<IconCircleCheck size={16} />}
+              disabled={sending || run.status !== 'reviewed'}
+              onClick={() => setSendConfirmOpen(true)}
+              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700 }}
+            >
+              {sending ? 'Confirming...' : 'Confirm Payment Processing'}
+            </Button>
+          </span>
+        </Tooltip>
       </Box>
 
       <ConfirmationDialog
         open={sendConfirmOpen}
         onClose={() => setSendConfirmOpen(false)}
-        onConfirm={handleSendToBank}
-        title="Send to Bank"
-        message={`Send the payment mandate for ${periodLabel} to the bank? This marks all ${run.staffCount} non-excluded staff as paid.`}
+        onConfirm={handleConfirmPaymentProcessing}
+        title="Confirm Payment Processing"
+        message={`Confirm that salaries for ${periodLabel} have been processed for payment to the bank? This marks all ${run.staffCount} non-excluded staff as paid.`}
         severity="warning"
-        confirmText="Send"
+        confirmText="Confirm"
+      />
+
+      <StaffBankDetailsModal
+        open={Boolean(bankModalRow)}
+        onClose={() => setBankModalRow(null)}
+        staffUserId={bankModalRow?.staffUserId}
+        staffName={bankModalRow?.name}
+        bankDetails={bankModalRow ? { bank_name: bankModalRow.bank, account_number: bankModalRow.accountNumber, account_name: bankModalRow.accountName } : null}
+        hasSalaryAssignment={bankModalRow ? Boolean(bankModalRow.gradeId) : undefined}
+        onSaved={handleBankDetailsSaved}
       />
     </>
   );

@@ -55,7 +55,7 @@ function downloadBlob(blob, filename) {
 // Shows a comma-formatted value at rest, a plain editable number while
 // focused — a native number input can't show "12,000", so this swaps
 // representations on focus/blur rather than fighting the input type.
-const CellInput = ({ value, onCommit }) => {
+export const CellInput = ({ value, onCommit }) => {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(String(value ?? 0));
 

@@ -3,12 +3,14 @@ import { Box, Typography, Grid, Button, TextField, Select, MenuItem, FormControl
 import {
   IconPlayerPlay,
   IconTrendingUp,
+  IconTrendingDown,
   IconChartDonut3,
   IconStack2,
   IconChartBar,
   IconBuildingBank,
   IconSearch,
   IconFileText,
+  IconWallet,
 } from '@tabler/icons';
 import ParentCard from '@/components/shared/ParentCard';
 import StatCard from '@/components/shared/StatCard';
@@ -62,6 +64,7 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
   const [trendData, setTrendData] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [generateConfirmOpen, setGenerateConfirmOpen] = useState(false);
+  const [loadingOverview, setLoadingOverview] = useState(false);
 
   useEffect(() => {
     salaryStructureApi.getGrades().then(setGrades).catch(() => setGrades([]));
@@ -84,6 +87,7 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
 
   useEffect(() => {
     if (!selectedPeriodMonth || !selectedPayrollType) return;
+    setLoadingOverview(true);
     payrollReportsApi
       .getOverview({ periodMonth: selectedPeriodMonth, payrollType: selectedPayrollType, category: categoryFilter, gradeId: gradeFilter })
       .then(({ run: r, categoryBreakdown: cb, payrollByGrade: pbg }) => {
@@ -91,7 +95,8 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
         setCategoryBreakdown(cb);
         setPayrollByGrade(pbg);
       })
-      .catch(() => notify.error('Failed to load payroll overview.'));
+      .catch(() => notify.error('Failed to load payroll overview.'))
+      .finally(() => setLoadingOverview(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriodMonth, selectedPayrollType, categoryFilter, gradeFilter, refreshKey]);
 
@@ -194,13 +199,24 @@ const PayrollOverviewTab = ({ onNavigateTab }) => {
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {[
-          { label: 'Total Staff', value: run?.staffCount ?? 0, icon: IconStack2, colorIndex: 0 },
-          { label: 'Total Earnings (Gross)', value: `₦${nf.format(run?.totalGross ?? 0)}`, icon: IconTrendingUp, colorIndex: 1 },
-          { label: 'Total Deductions', value: `₦${nf.format(run?.totalDeductions ?? 0)}`, icon: IconTrendingUp, colorIndex: 4 },
-          { label: 'Total Net Pay', value: `₦${nf.format(run?.totalNet ?? 0)}`, icon: IconTrendingUp, colorIndex: 1 },
+          { label: 'Total Staff', value: run?.staffCount ?? 0, icon: IconStack2, colorIndex: 0, subtitle: 'Staff included in this payroll run' },
+          { label: 'Total Earnings (Gross)', value: `₦${nf.format(run?.totalGross ?? 0)}`, icon: IconTrendingUp, colorIndex: 1, subtitle: 'Sum of every earning component, before deductions' },
+          { label: 'Total Deductions', value: `₦${nf.format(run?.totalDeductions ?? 0)}`, icon: IconTrendingDown, colorIndex: 4, subtitle: 'Total withheld across all staff' },
+          { label: 'Total Net Pay', value: `₦${nf.format(run?.totalNet ?? 0)}`, icon: IconWallet, colorIndex: 2, subtitle: 'Amount actually paid out to staff' },
         ].map((c) => (
           <Grid key={c.label} size={{ xs: 12, sm: 6, md: 3 }}>
-            <StatCard align="left" accent label={c.label} count={c.value} icon={c.icon} colorIndex={c.colorIndex} />
+            <StatCard
+              align="left"
+              accent
+              label={c.label}
+              count={c.value}
+              icon={c.icon}
+              colorIndex={c.colorIndex}
+              subtitle={c.subtitle}
+              subtitleAfterValue
+              reserveProgressRow={false}
+              loading={loadingOverview}
+            />
           </Grid>
         ))}
       </Grid>

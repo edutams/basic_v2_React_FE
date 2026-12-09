@@ -19,6 +19,7 @@ const mapRunFromApi = (r) =>
     generatedAt: r.generated_at,
     approvedAt: r.approved_at,
     paymentProcessedAt: r.payment_processed_at,
+    bankDebitConfirmedAt: r.bank_debit_confirmed_at,
     publishedAt: r.published_at,
     previousPeriodMonth: r.previous_period_month,
     previousPeriodNetPay: r.previous_period_net_pay,
@@ -38,6 +39,7 @@ export const mapPayslipFromApi = (p) => ({
   // (basicSalary, paye, etc). Each entry is {name, category, amount};
   // category is 'earning' | 'deduction'.
   components: (p.components ?? []).map((c) => ({
+    id: c.id,
     name: c.name,
     category: c.category,
     amount: c.amount,
@@ -127,6 +129,22 @@ const payrollProcessingApi = {
     return mapRunFromApi(response.data.data);
   },
 
+  updatePayslipComponent: async (runId, payslipId, payslipComponentId, amount) => {
+    const response = await tenantApi.patch(
+      `/payroll/payroll-processing/runs/${runId}/payslips/${payslipId}/components/${payslipComponentId}`,
+      { amount },
+    );
+    return mapPayslipFromApi(response.data.data);
+  },
+
+  addPayslipComponent: async (runId, payslipId, salaryComponentId, amount) => {
+    const response = await tenantApi.post(
+      `/payroll/payroll-processing/runs/${runId}/payslips/${payslipId}/components`,
+      { salary_component_id: salaryComponentId, amount },
+    );
+    return mapPayslipFromApi(response.data.data);
+  },
+
   approve: async (runId, { remarks, managementApproved }) => {
     const response = await tenantApi.post(`/payroll/payroll-processing/runs/${runId}/approve`, {
       remarks: remarks || undefined,
@@ -140,11 +158,13 @@ const payrollProcessingApi = {
     return mapRunFromApi(response.data.data);
   },
 
-  publish: async (runId, { notifyEmail, notifyInApp }) => {
-    const response = await tenantApi.post(`/payroll/payroll-processing/runs/${runId}/publish`, {
-      notify_email: notifyEmail,
-      notify_in_app: notifyInApp,
-    });
+  publish: async (runId) => {
+    const response = await tenantApi.post(`/payroll/payroll-processing/runs/${runId}/publish`);
+    return mapRunFromApi(response.data.data);
+  },
+
+  confirmBankDebit: async (runId) => {
+    const response = await tenantApi.post(`/payroll/payroll-processing/runs/${runId}/confirm-bank-debit`);
     return mapRunFromApi(response.data.data);
   },
 

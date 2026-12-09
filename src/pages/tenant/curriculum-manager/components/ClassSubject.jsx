@@ -433,8 +433,10 @@ const ClassSubject = () => {
             icon={IconStack2}
             count={stats?.total_classes ?? 0}
             label="Total Classes"
+            subtitle="Across all programmes"
             colorIndex={1}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -450,6 +452,7 @@ const ClassSubject = () => {
             }
             colorIndex={2}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -458,8 +461,10 @@ const ClassSubject = () => {
             icon={IconChecklist}
             count={stats?.class_subjects_compulsory ?? 0}
             label="Compulsory Mappings"
+            subtitle="Class–subject assignments"
             colorIndex={0}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -471,6 +476,7 @@ const ClassSubject = () => {
             subtitle="Optional + Trade"
             colorIndex={3}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>

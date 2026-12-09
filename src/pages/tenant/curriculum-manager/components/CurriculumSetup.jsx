@@ -739,8 +739,10 @@ const CurriculumSetup = () => {
             icon={IconBooks}
             count={stats?.total_curricula ?? 0}
             label="Active Curricula"
+            subtitle="Available for assignment"
             colorIndex={1}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -749,8 +751,10 @@ const CurriculumSetup = () => {
             icon={IconStack2}
             count={stats?.total_classes ?? 0}
             label="Total Classes"
+            subtitle="Across all programmes"
             colorIndex={0}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -769,6 +773,7 @@ const CurriculumSetup = () => {
             colorIndex={2}
             loading={statsLoading}
             tooltip="A class with several programmes (e.g. SS1) counts as covered here once at least one of its programmes has a curriculum assigned — the class–programme slot count below breaks that down further, since that's the actual assignable unit."
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -783,6 +788,7 @@ const CurriculumSetup = () => {
             colorIndex={stats?.curricula_never_assigned > 0 ? 4 : 1}
             loading={statsLoading}
             tooltip="A curriculum that has never been assigned to a single class in any term — likely worth reviewing or removing."
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>

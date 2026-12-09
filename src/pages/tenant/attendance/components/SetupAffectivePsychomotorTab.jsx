@@ -754,6 +754,7 @@ const SetupAffectivePsychomotorTab = ({ showWeeklyReports = true }) => {
               colorIndex={0}
               onClick={() => openWeeklyReportArmsModal('all')}
               tooltip="Click to view and manage every class arm's weekly-report setting"
+              reserveProgressRow={false}
             />
             <StatCard
               loading={summaryLoading}
@@ -768,6 +769,7 @@ const SetupAffectivePsychomotorTab = ({ showWeeklyReports = true }) => {
               colorIndex={2}
               onClick={() => openWeeklyReportArmsModal('enabled')}
               tooltip="Click to view arms with weekly reports enabled"
+              reserveProgressRow={false}
             />
             <StatCard
               loading={summaryLoading}
@@ -778,6 +780,7 @@ const SetupAffectivePsychomotorTab = ({ showWeeklyReports = true }) => {
               colorIndex={3}
               onClick={() => openWeeklyReportArmsModal('disabled')}
               tooltip="Click to view arms with weekly reports disabled"
+              reserveProgressRow={false}
             />
           </Stack>
         ) : (
@@ -791,6 +794,7 @@ const SetupAffectivePsychomotorTab = ({ showWeeklyReports = true }) => {
               colorIndex={0}
               onClick={() => openDomainListModal('affective')}
               tooltip="Click to view all affective domain keys"
+              reserveProgressRow={false}
             />
             <StatCard
               loading={loading}
@@ -801,6 +805,7 @@ const SetupAffectivePsychomotorTab = ({ showWeeklyReports = true }) => {
               colorIndex={1}
               onClick={() => openDomainListModal('psychomotor')}
               tooltip="Click to view all psychomotor skill keys"
+              reserveProgressRow={false}
             />
             <StatCard
               loading={loading}
@@ -811,6 +816,7 @@ const SetupAffectivePsychomotorTab = ({ showWeeklyReports = true }) => {
               colorIndex={syncStatusLabel === 'Synced' ? 2 : 3}
               onClick={openSyncStatusModal}
               tooltip="Click to view configuration status and sync"
+              reserveProgressRow={false}
             />
           </Stack>
         )}

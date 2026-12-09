@@ -589,8 +589,10 @@ const SubjectBank = () => {
             icon={IconListCheck}
             count={stats?.total_subjects ?? 0}
             label="Total Subjects"
+            subtitle="In the subject bank"
             colorIndex={0}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -599,8 +601,10 @@ const SubjectBank = () => {
             icon={IconBooks}
             count={stats?.total_curricula ?? 0}
             label="Active Curricula"
+            subtitle="Available for assignment"
             colorIndex={1}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -609,8 +613,10 @@ const SubjectBank = () => {
             icon={IconFolders}
             count={stats?.total_subject_groups ?? 0}
             label="Subject Groups"
+            subtitle="Per programme & curriculum"
             colorIndex={2}
             loading={statsLoading}
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>
@@ -627,6 +633,7 @@ const SubjectBank = () => {
             colorIndex={stats?.subjects_missing_programme_mapping > 0 ? 4 : 1}
             loading={statsLoading}
             tooltip="A subject with no programme mapping never shows up here — usually from a curriculum import where the matching programme wasn't set up yet."
+            reserveProgressRow={false}
             sx={{ height: '100%' }}
           />
         </Grid>

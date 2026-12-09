@@ -8,6 +8,7 @@ import {
   Tooltip,
   useTheme,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import {
   IconCloudUpload,
   IconEye,
@@ -51,22 +52,13 @@ const ScoreUploadCard = ({
   const teacherLabel =
     allocation?.teacher_name || (allocation?.has_teacher === false ? 'Unassigned' : '—');
 
-  // Status accent — same meaning as the bottom "Submission Status" banner,
-  // echoed here as a left border + stronger header tint so cards in
-  // different states (and cards sitting flush against each other) are
-  // immediately tellable apart instead of all reading as the same white box.
-  const accentColor = isPublished ? '#64748B' : isSubmitted ? '#2E7D32' : '#1565C0';
-  const headerTint = isPublished
-    ? isDark
-      ? 'rgba(100,116,139,0.12)'
-      : '#ECEFF1'
-    : isSubmitted
-      ? isDark
-        ? 'rgba(46,125,50,0.14)'
-        : '#DCEFDC'
-      : isDark
-        ? 'rgba(21,101,192,0.14)'
-        : '#DCEAFB';
+  // Decorative accent (border + header tint + progress fill) is the
+  // school's own brand color, not a status signal — status itself is
+  // conveyed entirely by the chip + "Submission Status" banner below via a
+  // small, fixed, brand-independent palette (icon + label, never color
+  // alone), mirroring the e-resources subject card treatment.
+  const accentColor = theme.palette.primary.main;
+  const headerTint = isDark ? alpha(accentColor, 0.16) : alpha(accentColor, 0.1);
 
   return (
     <Paper
@@ -261,7 +253,7 @@ const ScoreUploadCard = ({
               borderRadius: 3,
               backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : '#E5E7EB',
               '& .MuiLinearProgress-bar': {
-                backgroundColor: caProgress > 0 ? '#1B7A16' : '#CCCCCC',
+                backgroundColor: caProgress > 0 ? accentColor : '#CCCCCC',
                 borderRadius: 3,
               },
             }}
@@ -305,7 +297,7 @@ const ScoreUploadCard = ({
               borderRadius: 3,
               backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : '#E5E7EB',
               '& .MuiLinearProgress-bar': {
-                backgroundColor: examProgress > 0 ? '#1B7A16' : '#CCCCCC',
+                backgroundColor: examProgress > 0 ? accentColor : '#CCCCCC',
                 borderRadius: 3,
               },
             }}

@@ -788,6 +788,7 @@ const LearnerManagement = () => {
             loading={statsLoading}
             subtitle="All learners in the school"
             tooltip="All learners in the school."
+            reserveProgressRow={false}
           />
           <StatCard
             align="left"
@@ -798,6 +799,7 @@ const LearnerManagement = () => {
             loading={statsLoading}
             subtitle="Can currently log in"
             tooltip="Learners whose account is active and can log in."
+            reserveProgressRow={false}
           />
           <StatCard
             align="left"
@@ -808,6 +810,7 @@ const LearnerManagement = () => {
             loading={statsLoading}
             subtitle="Login access revoked"
             tooltip="Learners whose account has been deactivated — they can no longer log in."
+            reserveProgressRow={false}
           />
           <StatCard
             align="left"
@@ -818,6 +821,7 @@ const LearnerManagement = () => {
             loading={statsLoading}
             subtitle="This session"
             tooltip="Registered in the last 7 days."
+            reserveProgressRow={false}
           />
           <StatCard
             align="left"
@@ -828,6 +832,7 @@ const LearnerManagement = () => {
             loading={statsLoading}
             subtitle="Final year completed"
             tooltip="Final year completed."
+            reserveProgressRow={false}
           />
         </Stack>
       </Box>

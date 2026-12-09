@@ -383,6 +383,7 @@ const ResultSetupTab = () => {
             loading={gradeStatsLoading}
             tooltip="Click to see each division's grading scale"
             onClick={() => setGradeStatDetail('total_grades')}
+            reserveProgressRow={false}
           />
           <StatCard
             count={gradeStats.pass_mark}
@@ -393,6 +394,7 @@ const ResultSetupTab = () => {
             loading={gradeStatsLoading}
             tooltip="Click to compare the pass mark across divisions"
             onClick={() => setGradeStatDetail('pass_mark')}
+            reserveProgressRow={false}
           />
           <StatCard
             count={gradeStats.subjects}
@@ -403,6 +405,7 @@ const ResultSetupTab = () => {
             loading={gradeStatsLoading}
             tooltip="Click to see the subjects by programme, then by class, with each one's real compulsory/optional status"
             onClick={() => setGradeStatDetail('subjects')}
+            reserveProgressRow={false}
           />
           <StatCard
             count={gradeStats.mark_range}
@@ -413,6 +416,7 @@ const ResultSetupTab = () => {
             loading={gradeStatsLoading}
             tooltip="Click to see the score range per division"
             onClick={() => setGradeStatDetail('mark_range')}
+            reserveProgressRow={false}
           />
         </Stack>
         <Paper
@@ -488,6 +492,7 @@ const ResultSetupTab = () => {
             icon={IconTemplate}
             colorIndex={0}
             loading={samplesLoading}
+            reserveProgressRow={false}
           />
           <StatCard
             count={new Set(divisions.map((d) => divisionTemplates[d.id] || activeTemplate)).size}
@@ -496,6 +501,7 @@ const ResultSetupTab = () => {
             icon={IconCheck}
             colorIndex={1}
             loading={divisionsLoading}
+            reserveProgressRow={false}
           />
           <StatCard
             count={divisions.length}
@@ -504,6 +510,7 @@ const ResultSetupTab = () => {
             icon={IconSchool}
             colorIndex={2}
             loading={divisionsLoading}
+            reserveProgressRow={false}
           />
           <StatCard
             count={caReportChecked ? 'Enabled' : 'Disabled'}
@@ -516,6 +523,7 @@ const ResultSetupTab = () => {
             icon={IconFile}
             colorIndex={3}
             loading={divisionsLoading}
+            reserveProgressRow={false}
           />
         </Stack>
         <Paper
@@ -693,6 +701,7 @@ const ResultSetupTab = () => {
             icon={IconList}
             colorIndex={0}
             loading={nomenclatureLoading}
+            reserveProgressRow={false}
           />
           <StatCard
             count={nomenclature.filter((n) => n.status === 'active').length}
@@ -701,6 +710,7 @@ const ResultSetupTab = () => {
             icon={IconCheck}
             colorIndex={1}
             loading={nomenclatureLoading}
+            reserveProgressRow={false}
           />
           <StatCard
             count={nomenclature.filter((n) => n.status === 'inactive').length}
@@ -709,6 +719,7 @@ const ResultSetupTab = () => {
             icon={IconX}
             colorIndex={3}
             loading={nomenclatureLoading}
+            reserveProgressRow={false}
           />
         </Stack>
         <Paper
@@ -865,6 +876,7 @@ const ResultSetupTab = () => {
             loading={promotionStatsLoading}
             tooltip="Click to see which programmes have a promotion rule set, and which don't yet"
             onClick={() => setPromotionStatDetail('programmes')}
+            reserveProgressRow={false}
           />
           <StatCard
             count={promotionStats.pass_mark}
@@ -875,6 +887,7 @@ const ResultSetupTab = () => {
             loading={promotionStatsLoading}
             tooltip="This is the mark recommendPromotions() actually uses — click to compare it across programmes"
             onClick={() => setPromotionStatDetail('pass_mark')}
+            reserveProgressRow={false}
           />
           <StatCard
             count={promotionStats.subject_types}
@@ -885,6 +898,7 @@ const ResultSetupTab = () => {
             loading={promotionStatsLoading}
             tooltip="These are saved but not yet used by the real promotion calculation — click for details"
             onClick={() => setPromotionStatDetail('subject_types')}
+            reserveProgressRow={false}
           />
           <StatCard
             count={promotionStats.total_subjects}
@@ -895,6 +909,7 @@ const ResultSetupTab = () => {
             loading={promotionStatsLoading}
             tooltip="Click to see which subjects are assigned to each type, per programme"
             onClick={() => setPromotionStatDetail('total_subjects')}
+            reserveProgressRow={false}
           />
         </Stack>
         <Paper

@@ -53,6 +53,7 @@ import {
   IconCamera,
   IconKey,
 } from '@tabler/icons-react';
+import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import PageContainer from '@/components/container/PageContainer';
 import ArrowHint from '@/components/shared/ArrowHint';
 import staffApi from '@/api/tenant/staffs/staffApi';
@@ -65,6 +66,7 @@ import AddNonTeachingStaffModal from './AddNonTeachingStaffModal';
 import TeachingStaffTab from './components/TeachingStaffTab';
 import NonTeachingStaffTab from './components/NonTeachingStaffTab';
 import TeacherOverviewPanel from './TeacherOverviewPanel';
+import StaffBankDetailsModal from './StaffBankDetailsModal';
 import BulkAssignModal from './components/BulkAssignModal';
 import UploadStaffModal from './components/UploadStaffModal';
 import StaffStatusModal from './components/StaffStatusModal';
@@ -140,6 +142,7 @@ const StaffManager = () => {
   const [anchorEl, setAnchorEl] = useState(null);
   const [selectedStaff, setSelectedStaff] = useState(null);
   const [bulkMenuAnchorEl, setBulkMenuAnchorEl] = useState(null);
+  const [bankModalStaff, setBankModalStaff] = useState(null);
 
   // Modals
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -496,6 +499,33 @@ const StaffManager = () => {
     handleMenuClose();
   };
 
+  const handleOpenBankDetails = () => {
+    setBankModalStaff(selectedStaff);
+    handleMenuClose();
+  };
+
+  // Patches just the one row that changed instead of refetching the whole
+  // (potentially multi-page) list — the save response already carries the
+  // exact fields the row needs, mirroring ProcessPayment.jsx's same pattern.
+  const handleBankDetailsSaved = (saved) => {
+    const staffUserId = bankModalStaff?.user_id;
+    setStaff((prev) =>
+      prev.map((row) =>
+        row.user_id === staffUserId
+          ? {
+              ...row,
+              has_salary_assignment: true,
+              bank_details: {
+                bank_name: saved.bank_name,
+                account_number: saved.account_number,
+                account_name: saved.account_name,
+              },
+            }
+          : row,
+      ),
+    );
+  };
+
   const handleDeleteClick = () => {
     setDeleteModalOpen(true);
     handleMenuClose();
@@ -699,7 +729,8 @@ const StaffManager = () => {
   // row from the results).
   useEffect(() => {
     if (staff.length === 0) return;
-    const stillPresent = detailPanelStaff && staff.some((s) => s.user_id === detailPanelStaff.user_id);
+    const stillPresent =
+      detailPanelStaff && staff.some((s) => s.user_id === detailPanelStaff.user_id);
     if (!stillPresent) {
       setDetailPanelStaff(staff[0]);
       setSelectedIds(new Set([staff[0].user_id]));
@@ -889,7 +920,7 @@ const StaffManager = () => {
             startIcon={<IconDownload size={16} />}
             onClick={handleDownloadTemplate}
           >
-            Export Report
+            Export Teachers
           </Button>
           <Button
             variant="contained"
@@ -917,6 +948,7 @@ const StaffManager = () => {
                 tooltip={stat.tooltip}
                 colorIndex={i}
                 loading={statCardsLoading}
+                reserveProgressRow={false}
               />
             </Grid>
           ))}
@@ -1157,6 +1189,10 @@ const StaffManager = () => {
           <IconHistory size={18} color="#D97706" style={{ marginRight: 8 }} />
           Update Status
         </MenuItem>
+        <MenuItem onClick={handleOpenBankDetails}>
+          <AccountBalanceIcon sx={{ fontSize: 18, color: '#0D9488', mr: 1 }} />
+          {selectedStaff?.has_salary_assignment ? 'View Account Details' : 'Add Account Details'}
+        </MenuItem>
         <MenuItem onClick={handleDeleteClick} sx={{ color: 'error.main' }}>
           <IconTrash size={18} color="#DC2626" style={{ marginRight: 8 }} />
           Delete
@@ -1377,6 +1413,16 @@ const StaffManager = () => {
           fetchStaff();
           fetchStats();
         }}
+      />
+
+      <StaffBankDetailsModal
+        open={Boolean(bankModalStaff)}
+        onClose={() => setBankModalStaff(null)}
+        staffUserId={bankModalStaff?.user_id}
+        staffName={`${bankModalStaff?.user?.fname || ''} ${bankModalStaff?.user?.lname || ''}`.trim()}
+        bankDetails={bankModalStaff?.bank_details}
+        hasSalaryAssignment={bankModalStaff?.has_salary_assignment}
+        onSaved={handleBankDetailsSaved}
       />
 
       {/* Delete Confirmation */}

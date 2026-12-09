@@ -195,7 +195,7 @@ const SubjectCard = ({ item, onSelect }) => {
             </Typography>
           </Box>
           <Chip
-            label={`${item.class_name} - ${item.arm_name}`}
+            label={`${item.class_code} - ${item.arm_name}`}
             size="small"
             sx={{
               fontWeight: 600,

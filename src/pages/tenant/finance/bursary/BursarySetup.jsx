@@ -225,6 +225,7 @@ const BursarySetup = () => {
               icon={IconDatabase}
               colorIndex={0}
               loading={bursaryStatsLoading}
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>
@@ -247,6 +248,7 @@ const BursarySetup = () => {
               icon={IconCalendarDollar}
               colorIndex={1}
               loading={bursaryStatsLoading}
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>
@@ -273,6 +275,7 @@ const BursarySetup = () => {
               icon={IconUsers}
               colorIndex={2}
               loading={sessionsLoading}
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>
@@ -285,6 +288,7 @@ const BursarySetup = () => {
               icon={IconEdit}
               colorIndex={3}
               loading={sessionsLoading}
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>
@@ -296,6 +300,7 @@ const BursarySetup = () => {
               icon={IconCalendarCheck}
               colorIndex={4}
               loading={sessionsLoading}
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>
@@ -323,6 +328,7 @@ const BursarySetup = () => {
               colorIndex={0}
               loading={paymentNameStatsLoading}
               showChevron
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>
@@ -340,6 +346,7 @@ const BursarySetup = () => {
               colorIndex={1}
               loading={paymentNameStatsLoading}
               showChevron
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>
@@ -357,6 +364,7 @@ const BursarySetup = () => {
               colorIndex={3}
               loading={paymentNameStatsLoading}
               showChevron
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>
@@ -384,6 +392,7 @@ const BursarySetup = () => {
               colorIndex={2}
               loading={paymentNameStatsLoading}
               showChevron
+              reserveProgressRow={false}
               sx={{ height: '100%' }}
             />
           </Grid>

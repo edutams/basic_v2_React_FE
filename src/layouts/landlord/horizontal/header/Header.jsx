@@ -6,7 +6,7 @@ import { CustomizerContext } from 'src/context/CustomizerContext';
 import Navigation from '@/layouts/landlord/vertical/header/Navigation';
 
 import { IconCategory2, IconMenu2, IconMoon, IconSun, IconX } from '@tabler/icons-react';
-import Notifications from '@/layouts/landlord/vertical/header/Notification';
+// import Notifications from '@/layouts/landlord/vertical/header/Notification'; // disabled, see below
 
 import Profile from '@/layouts/landlord/vertical/header/Profile';
 import Search from '@/layouts/landlord/vertical/header/Search';
@@ -118,12 +118,18 @@ const Header = () => {
           {/* ------------------------------------------- */}
           {/* Notification Dropdown */}
           {/* ------------------------------------------- */}
+          {/* Disabled for the agent portal — still the unwired template
+              placeholder (fake data, dead /apps/email link). The school
+              side got a real implementation (TenantNotification.jsx); this
+              is commented out, not deleted, so it's a one-line revert
+              once/if the agent portal gets its own real notifications.
           {lgUp ? (
             <>
               {' '}
               <Notifications />{' '}
             </>
           ) : null}
+          */}
 
           {lgDown ? (
             <IconButton color="inherit" onClick={() => setIsVisible(!isVisible)}>
@@ -139,7 +145,7 @@ const Header = () => {
             <CollpaseMenubar>
               <Stack direction="row" justifyContent="space-between" spacing={1}>
                 <Box display="flex" gap={1}>
-                  <Notifications />
+                  {/* <Notifications /> — disabled, see comment above */}
                   <Language />
                   <Search />
                 </Box>

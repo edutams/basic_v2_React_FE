@@ -30,7 +30,7 @@ import config from 'src/context/config';
 import Logo from '../../../landlord/shared/logo/Logo';
 import Search from '../../../landlord/vertical/header/Search';
 import Language from '../../../landlord/vertical/header/Language';
-import Notifications from '../../../landlord/vertical/header/Notification';
+import Notifications from '../../vertical/header/TenantNotification';
 import Profile from '../../../landlord/vertical/header/Profile';
 import { TenantAuthContext } from '../../../../context/TenantContext/auth';
 // import SchoolNavigation from './SchoolNavigation';

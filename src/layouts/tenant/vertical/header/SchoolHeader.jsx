@@ -16,7 +16,7 @@ import { useTheme } from '@mui/material/styles';
 import { CustomizerContext } from 'src/context/CustomizerContext';
 import Search from '../../../landlord/vertical/header/Search';
 import Language from '../../../landlord/vertical/header/Language';
-import Notifications from '../../../landlord/vertical/header/Notification';
+import Notifications from './TenantNotification';
 import Profile from './TenantProfile';
 import { TenantAuthContext } from '../../../../context/TenantContext/auth';
 

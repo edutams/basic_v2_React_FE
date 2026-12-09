@@ -4,7 +4,7 @@ import { IconButton, Box, AppBar, useMediaQuery, Toolbar, styled, Stack } from '
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import { IconCategory2, IconMenu2, IconMoon, IconSun, IconX } from '@tabler/icons-react';
-import Notifications from './Notification';
+// import Notifications from './Notification'; // disabled, see below
 import Profile from './Profile';
 import Search from './Search';
 import Language from './Language';
@@ -148,12 +148,18 @@ const Header = () => {
           {/* ------------------------------------------- */}
           {/* Notification Dropdown */}
           {/* ------------------------------------------- */}
+          {/* Disabled for the agent portal — still the unwired template
+              placeholder (fake data, dead /apps/email link). The school
+              side got a real implementation (TenantNotification.jsx); this
+              is commented out, not deleted, so it's a one-line revert
+              once/if the agent portal gets its own real notifications.
           {lgUp ? (
             <>
               {' '}
               <Notifications />{' '}
             </>
           ) : null}
+          */}
 
           {lgDown ? (
             <IconButton color="inherit" onClick={() => setIsVisible(!isVisible)}>
@@ -171,7 +177,7 @@ const Header = () => {
             <CollpaseMenubar>
               <Stack direction="row" justifyContent="space-between" spacing={1}>
                 <Box display="flex" gap={1}>
-                  <Notifications />
+                  {/* <Notifications /> — disabled, see comment above */}
                   <Language />
                   <Search />
                 </Box>

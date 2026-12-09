@@ -398,8 +398,10 @@ const PostExpenditure = () => {
             <StatCard
               align="left"
               subtitleAfterValue
+              reserveProgressRow={false}
               loading={loading}
               label="Total Expenditure (Actual Value)"
+              subtitle="Posted across all accounts"
               count={formatNaira(stats.totalExpenditure)}
               icon={IconLayersIntersect}
               colorIndex={0}
@@ -409,8 +411,10 @@ const PostExpenditure = () => {
             <StatCard
               align="left"
               subtitleAfterValue
+              reserveProgressRow={false}
               loading={loading}
               label="Total Paid"
+              subtitle="Already disbursed to vendors"
               count={formatNaira(stats.totalPaid)}
               icon={IconCircleCheck}
               colorIndex={1}
@@ -420,8 +424,10 @@ const PostExpenditure = () => {
             <StatCard
               align="left"
               subtitleAfterValue
+              reserveProgressRow={false}
               loading={loading}
               label="Outstanding Balance"
+              subtitle="Still owed across all entries"
               count={formatNaira(stats.outstandingBalance)}
               icon={IconClockHour4}
               colorIndex={3}
@@ -431,8 +437,10 @@ const PostExpenditure = () => {
             <StatCard
               align="left"
               subtitleAfterValue
+              reserveProgressRow={false}
               loading={loading}
               label="Total Vendors (in Use)"
+              subtitle="Distinct vendors posted against"
               count={stats.totalVendorsInUse}
               icon={IconUsers}
               colorIndex={2}

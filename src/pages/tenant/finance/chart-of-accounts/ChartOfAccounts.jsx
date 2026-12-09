@@ -308,27 +308,33 @@ const ChartOfAccounts = () => {
             <StatCard
               loading={loading}
               label="Total Accounts"
+              subtitle="Every account in the chart"
               count={stats.total}
               icon={IconLayersIntersect}
               colorIndex={0}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
             <StatCard
               loading={loading}
               label="Active Accounts"
+              subtitle="Available for new postings"
               count={stats.active}
               icon={IconCircleCheck}
               colorIndex={1}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
             <StatCard
               loading={loading}
               label="Inactive Accounts"
+              subtitle="Deactivated, posting blocked"
               count={stats.inactive}
               icon={IconCircleX}
               colorIndex={4}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -339,15 +345,18 @@ const ChartOfAccounts = () => {
               count={stats.recentlyCreated}
               icon={IconCirclePlus}
               colorIndex={2}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
             <StatCard
               loading={loading}
               label="Account Creators"
+              subtitle="Distinct staff who added accounts"
               count={stats.creators}
               icon={IconUsers}
               colorIndex={3}
+              reserveProgressRow={false}
             />
           </Grid>
         </Grid>

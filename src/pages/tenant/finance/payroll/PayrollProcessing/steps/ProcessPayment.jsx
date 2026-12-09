@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, Grid, Button, Table, TableBody, TableCell, TableRow, Tooltip, useTheme } from '@mui/material';
+import { Alert, Box, Typography, Grid, Button, Table, TableBody, TableCell, TableRow, Tooltip, useTheme } from '@mui/material';
 import {
   IconBuildingBank,
   IconPrinter,
@@ -98,12 +98,21 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
 
   const statusMeta = RUN_STATUS_META[run.status] || RUN_STATUS_META.draft;
   const periodLabel = formatPeriodLabel(run.periodMonth);
+
+  const staffMissingBankDetails = previewRows.filter((row) => !row.excludedFromRun && !row.accountNumber);
+  const missingBankDetailsReason =
+    staffMissingBankDetails.length > 0
+      ? `${staffMissingBankDetails.length} staff member${staffMissingBankDetails.length === 1 ? '' : 's'} still ${staffMissingBankDetails.length === 1 ? 'has' : 'have'} no bank details set — use "Set Bank Details" on their row first.`
+      : '';
+
   const confirmPaymentDisabledReason =
     run.status === 'payment_processed' || run.status === 'published'
       ? 'Payment has already been processed for this payroll run.'
       : run.status !== 'reviewed'
         ? 'This payroll run must be reviewed and approved before payment can be processed.'
-        : '';
+        : missingBankDetailsReason;
+
+  const printDownloadDisabledReason = missingBankDetailsReason;
 
   // Patches just the one row that changed instead of refetching the whole
   // (potentially multi-page) preview — the save response already carries
@@ -299,6 +308,13 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
           </Grid>
         </Grid>
 
+        {missingBankDetailsReason && (
+          <Alert severity="warning" sx={{ mb: 2, borderRadius: '10px' }}>
+            {missingBankDetailsReason} Printing, downloading, and confirming payment processing are locked until every
+            staff member has a bank account on file.
+          </Alert>
+        )}
+
         <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: '10px', overflow: 'hidden', mb: 3 }}>
           <SectionHeader icon={IconCreditCard} title="Payment Schedule (Staff Salary Detail)" isDark={isDark} />
           <Box sx={{ p: 2 }}>
@@ -354,32 +370,40 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
         <Button variant="outlined" color="inherit" startIcon={<IconArrowLeft size={16} />} onClick={onBack} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>
           Back to Review
         </Button>
-        <Button
-          variant="outlined"
-          color="inherit"
-          startIcon={<IconPrinter size={16} />}
-          disabled={printing}
-          onClick={handlePrint}
-          sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
-        >
-          {printing ? 'Loading...' : 'Print'}
-        </Button>
-        <Button
-          variant="outlined"
-          color="inherit"
-          startIcon={<IconFileDownload size={16} />}
-          disabled={downloading}
-          onClick={handleDownloadPdf}
-          sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
-        >
-          {downloading ? 'Downloading...' : 'Download PDF'}
-        </Button>
+        <Tooltip title={printDownloadDisabledReason} disableHoverListener={!printDownloadDisabledReason}>
+          <span>
+            <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<IconPrinter size={16} />}
+              disabled={printing || Boolean(printDownloadDisabledReason)}
+              onClick={handlePrint}
+              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
+            >
+              {printing ? 'Loading...' : 'Print'}
+            </Button>
+          </span>
+        </Tooltip>
+        <Tooltip title={printDownloadDisabledReason} disableHoverListener={!printDownloadDisabledReason}>
+          <span>
+            <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<IconFileDownload size={16} />}
+              disabled={downloading || Boolean(printDownloadDisabledReason)}
+              onClick={handleDownloadPdf}
+              sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
+            >
+              {downloading ? 'Downloading...' : 'Download PDF'}
+            </Button>
+          </span>
+        </Tooltip>
         <Tooltip title={confirmPaymentDisabledReason} disableHoverListener={!confirmPaymentDisabledReason}>
           <span>
             <Button
               variant="contained"
               startIcon={<IconCircleCheck size={16} />}
-              disabled={sending || run.status !== 'reviewed'}
+              disabled={sending || run.status !== 'reviewed' || Boolean(missingBankDetailsReason)}
               onClick={() => setSendConfirmOpen(true)}
               sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700 }}
             >

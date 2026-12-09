@@ -368,8 +368,10 @@ const PostIncome = () => {
             <StatCard
               align="left"
               subtitleAfterValue
+              reserveProgressRow={false}
               loading={loading}
               label="Total Expected Income"
+              subtitle="Invoiced fees plus other income posted"
               count={formatNaira(stats.totalIncome)}
               icon={IconReportMoney}
               colorIndex={1}
@@ -380,8 +382,10 @@ const PostIncome = () => {
             <StatCard
               align="left"
               subtitleAfterValue
+              reserveProgressRow={false}
               loading={loading}
               label="Total Received"
+              subtitle="Collected and approved so far"
               count={formatNaira(stats.totalReceived)}
               icon={IconCircleCheck}
               colorIndex={1}
@@ -392,8 +396,10 @@ const PostIncome = () => {
             <StatCard
               align="left"
               subtitleAfterValue
+              reserveProgressRow={false}
               loading={loading}
               label="Outstanding Balance"
+              subtitle="Still owed across all sources"
               count={formatNaira(stats.outstandingBalance)}
               icon={IconClockHour4}
               colorIndex={3}
@@ -401,7 +407,17 @@ const PostIncome = () => {
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <StatCard align="left" subtitleAfterValue loading={loading} label="Payers / Sources (in Use)" count={stats.totalPayers} icon={IconUsers} colorIndex={2} />
+            <StatCard
+              align="left"
+              subtitleAfterValue
+              reserveProgressRow={false}
+              loading={loading}
+              label="Payers / Sources (in Use)"
+              subtitle="Distinct payers posted against"
+              count={stats.totalPayers}
+              icon={IconUsers}
+              colorIndex={2}
+            />
           </Grid>
         </Grid>
 

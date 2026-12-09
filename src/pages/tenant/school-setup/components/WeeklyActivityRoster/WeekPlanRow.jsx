@@ -45,7 +45,16 @@ const weekShortLabel = (weekName) => (weekName || '').replace(/^Week\s*/i, 'W');
  * otherwise no field left to open a bigger editor for), but its own "Save"
  * click now also just writes into the draft rather than calling the API.
  */
-const WeekPlanRow = ({ week, staffOptions, draft, dirty, onDraftChange, onRequestDelete, onPreviewEmail }) => {
+const WeekPlanRow = ({
+  week,
+  staffOptions,
+  draft,
+  dirty,
+  highlighted = false,
+  onDraftChange,
+  onRequestDelete,
+  onPreviewEmail,
+}) => {
   const theme = useTheme();
   const plan = week.plan;
 
@@ -102,9 +111,26 @@ const WeekPlanRow = ({ week, staffOptions, draft, dirty, onDraftChange, onReques
       }
     : {};
 
+  // Deep-linked in from elsewhere (e.g. the dashboard's "Nothing posted for
+  // this week yet" prompt) — a distinct solid blue ring + tint so it never
+  // reads as the dashed-orange "unsaved changes" state above, with a
+  // transition so the fade-out (triggered by the parent a few seconds
+  // later) is smooth rather than an abrupt cut.
+  const highlightRowSx = highlighted
+    ? {
+        outline: '2px solid #2563EB',
+        outlineOffset: '-2px',
+        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(37,99,235,0.14)' : '#EFF6FF',
+      }
+    : {};
+
   return (
     <>
-      <TableRow hover sx={dirtyRowSx}>
+      <TableRow
+        hover
+        id={`week-row-${week.wk_id}`}
+        sx={{ transition: 'background-color 1.5s ease, outline-color 1.5s ease', ...highlightRowSx, ...dirtyRowSx }}
+      >
         <TableCell sx={{ px: 1, verticalAlign: 'top' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Chip

@@ -17,9 +17,11 @@ export const CURATED_SWATCHES = [
 ];
 
 const REGIONS = [
-  { key: 'header', label: 'Header Color Scheme' },
-  { key: 'sidebar', label: 'Sidebar Color Scheme' },
-  { key: 'body', label: 'Body Color Scheme' },
+  { key: 'header', label: 'Header Color' },
+  {
+    key: 'primary',
+    label: 'Primary Color (Buttons & Tabs)',
+  },
 ];
 
 const Swatch = ({ color, selected, onClick, title }) => (
@@ -86,13 +88,14 @@ const CustomSwatch = ({ value, onChange }) => {
 };
 
 /**
- * Three independently-pickable regions (Header/Sidebar/Body), each a
- * "Default" option (inherit — null) + a curated swatch grid + a custom hex
- * picker. `value` is {header, sidebar, body}, each either a hex string or
- * null. `effectiveDefaults` is the resolved fallback color for each region
- * (the agent's primary_color, or the app default) — shown as a live preview
- * when that region is set to "Default" so the user can see what it actually
- * looks like right now.
+ * Two independently-pickable regions — Header (background only) and
+ * Primary (buttons, tabs, and every other themed control across every
+ * module page/modal, site-wide) — each a "Default" option (inherit — null)
+ * + a curated swatch grid + a custom hex picker. `value` is
+ * {header, primary}, each either a hex string or null. `effectiveDefaults`
+ * is the resolved fallback color for each region (the agent's primary_color,
+ * or the app default) — shown as a live preview when that region is set to
+ * "Default" so the user can see what it actually looks like right now.
  */
 const SchoolColorSchemeForm = ({ value, onChange, effectiveDefaults = {} }) => {
   return (
@@ -102,7 +105,7 @@ const SchoolColorSchemeForm = ({ value, onChange, effectiveDefaults = {} }) => {
         const previewColor = current || effectiveDefaults[key] || null;
 
         return (
-          <Grid item xs={12} sm={4} key={key}>
+          <Grid item xs={12} sm={6} key={key}>
             <Typography variant="subtitle2" sx={{ mb: 1.5 }}>
               {label}
             </Typography>

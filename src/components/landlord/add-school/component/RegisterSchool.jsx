@@ -76,8 +76,7 @@ const emptyForm = () => ({
   school_divisions: [],
   session_id: '',
   headcolor: null,
-  sidecolor: null,
-  bodycolor: null,
+  primarycolor: null,
   owner: emptyPerson(),
   spa: emptyPerson(),
   head: emptyPerson(),
@@ -117,8 +116,7 @@ const fromSelected = (s) => {
         : [],
     session_id: s.session_id || '',
     headcolor: s.color?.headcolor || null,
-    sidecolor: s.color?.sidecolor || null,
-    bodycolor: s.color?.bodycolor || null,
+    primarycolor: s.color?.primarycolor || null,
     owner: {
       first_name: owner.school_owner_first_name || '',
       last_name: owner.school_owner_last_name || '',
@@ -277,7 +275,7 @@ const RegisterSchoolForm = ({
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: '' }));
   };
 
-  const COLOR_FIELD_BY_REGION = { header: 'headcolor', sidebar: 'sidecolor', body: 'bodycolor' };
+  const COLOR_FIELD_BY_REGION = { header: 'headcolor', primary: 'primarycolor' };
 
   const handleColorChange = (region, hex) => {
     setFormData((prev) => ({ ...prev, [COLOR_FIELD_BY_REGION[region]]: hex }));
@@ -419,8 +417,7 @@ const RegisterSchoolForm = ({
         // ProspectiveTenantService's own comment on why this is never
         // pre-filled with a snapshotted copy of the agent's color here.
         headcolor: formData.headcolor,
-        sidecolor: formData.sidecolor,
-        bodycolor: formData.bodycolor,
+        primarycolor: formData.primarycolor,
       };
 
       let res;
@@ -714,13 +711,12 @@ const RegisterSchoolForm = ({
               Color Scheme (optional)
             </Typography>
             <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 2 }}>
-              Leave any region on "Default" to use your own organization color instead.
+              Leave either on "Default" to use your own organization color instead.
             </Typography>
             <SchoolColorSchemeForm
               value={{
                 header: formData.headcolor,
-                sidebar: formData.sidecolor,
-                body: formData.bodycolor,
+                primary: formData.primarycolor,
               }}
               onChange={handleColorChange}
             />

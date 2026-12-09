@@ -32,11 +32,11 @@ import { IconPalette } from '@tabler/icons-react';
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 const asHexColor = (value) => (typeof value === 'string' && HEX_COLOR_RE.test(value) ? value : null);
 
-/** Compact "current scheme at a glance" swatch — header as a top strip,
- * sidebar/body as the left/right halves beneath it. Falls back to a neutral
- * gray for any region still on "Default" so the icon never looks broken
- * before a school has picked anything. */
-const CurrentSchemeSwatch = ({ header, sidebar, body, size = 56 }) => {
+/** Compact "current scheme at a glance" swatch — header as the top strip,
+ * primary as the bottom strip. Falls back to a neutral gray for any region
+ * still on "Default" so the icon never looks broken before a school has
+ * picked anything. */
+const CurrentSchemeSwatch = ({ header, primary, size = 56 }) => {
   const fallback = '#cbd5e1';
   return (
     <Box
@@ -53,7 +53,7 @@ const CurrentSchemeSwatch = ({ header, sidebar, body, size = 56 }) => {
       {/* `.MuiBox-root` carries a global `border-radius` (see Components.jsx's
           MuiCssBaseline override) — without flattening it here, each strip
           rounds its own corners independently instead of butting flush
-          against its neighbors, which is what actually produced the blobby
+          against its neighbor, which is what actually produced the blobby
           overlapping-pill look rather than a clean split square. */}
       <Box
         sx={{
@@ -61,7 +61,7 @@ const CurrentSchemeSwatch = ({ header, sidebar, body, size = 56 }) => {
           top: 0,
           left: 0,
           right: 0,
-          height: '30%',
+          height: '50%',
           bgcolor: header || fallback,
           borderRadius: 0,
         }}
@@ -69,22 +69,11 @@ const CurrentSchemeSwatch = ({ header, sidebar, body, size = 56 }) => {
       <Box
         sx={{
           position: 'absolute',
-          top: '30%',
+          top: '50%',
           left: 0,
-          bottom: 0,
-          width: '50%',
-          bgcolor: sidebar || fallback,
-          borderRadius: 0,
-        }}
-      />
-      <Box
-        sx={{
-          position: 'absolute',
-          top: '30%',
           right: 0,
           bottom: 0,
-          width: '50%',
-          bgcolor: body || fallback,
+          bgcolor: primary || fallback,
           borderRadius: 0,
         }}
       />
@@ -117,7 +106,7 @@ const SchoolTab = () => {
   const [logoFile, setLogoFile] = useState(null);
   const [isLogoSaving, setIsLogoSaving] = useState(false);
   const [isInfoSaving, setIsInfoSaving] = useState(false);
-  const [colorScheme, setColorScheme] = useState({ header: null, sidebar: null, body: null });
+  const [colorScheme, setColorScheme] = useState({ header: null, primary: null });
   const [isColorSaving, setIsColorSaving] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -137,8 +126,7 @@ const SchoolTab = () => {
     });
     setColorScheme({
       header: asHexColor(data?.color?.headcolor),
-      sidebar: asHexColor(data?.color?.sidecolor),
-      body: asHexColor(data?.color?.bodycolor),
+      primary: asHexColor(data?.color?.primarycolor),
     });
   };
 
@@ -151,8 +139,7 @@ const SchoolTab = () => {
     try {
       const result = await updateColorScheme({
         headcolor: colorScheme.header,
-        sidecolor: colorScheme.sidebar,
-        bodycolor: colorScheme.body,
+        primarycolor: colorScheme.primary,
       });
       notify.success(result.message || 'Color scheme updated successfully!', 'Success');
       setTenant((prev) => ({ ...prev, color: result.data?.color }));
@@ -493,8 +480,9 @@ const SchoolTab = () => {
                           Color Scheme
                         </Typography>
                         <Typography variant="caption" color="textSecondary">
-                          Choose how your school's header, sidebar, and body look. Leave a region
-                          on "Default" to use your agent's color instead.
+                          Choose your school's header background, and the primary color used for
+                          buttons and active tabs across every page. Leave either on "Default" to
+                          use your agent's color instead.
                         </Typography>
                       </Box>
                     </Stack>
@@ -510,8 +498,7 @@ const SchoolTab = () => {
                       </Typography>
                       <CurrentSchemeSwatch
                         header={tenantInfo?.colors?.header}
-                        sidebar={tenantInfo?.colors?.sidebar}
-                        body={tenantInfo?.colors?.body}
+                        primary={tenantInfo?.primary_color}
                       />
                     </Stack>
                   </Stack>
@@ -521,8 +508,7 @@ const SchoolTab = () => {
                     onChange={handleColorChange}
                     effectiveDefaults={{
                       header: tenantInfo?.colors?.header,
-                      sidebar: tenantInfo?.colors?.sidebar,
-                      body: tenantInfo?.colors?.body,
+                      primary: tenantInfo?.primary_color,
                     }}
                   />
 

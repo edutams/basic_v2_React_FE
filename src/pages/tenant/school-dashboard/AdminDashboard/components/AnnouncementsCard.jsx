@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
  */
 const AnnouncementsCard = ({
   weeklyActivity = null,
+  weekTermId = null,
   coordinatorName = null,
   rosterNames = [],
   loading = false,
@@ -93,7 +94,13 @@ const AnnouncementsCard = ({
             </Box>
           ) : !weeklyActivity ? (
             <Box
-              onClick={onPostActivity || (() => navigate('/school-calendar'))}
+              onClick={
+                onPostActivity ||
+                (() =>
+                  navigate('/school-calendar', {
+                    state: { tab: 2, highlightWeekTermId: weekTermId },
+                  }))
+              }
               sx={{
                 display: 'flex',
                 alignItems: 'center',

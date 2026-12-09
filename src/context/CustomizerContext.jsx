@@ -45,16 +45,17 @@ export const CustomizerContextProvider = ({ children }) => {
     const [primaryColor, setPrimaryColor] = useState(() => {
         return localStorage.getItem('primaryColor') || null;
     });
-    // Per-school Header/Sidebar/Body background override — independent of
-    // primaryColor (which stays the agent's accent color for buttons/links
-    // everywhere). Each region falls back to primaryColor on the backend
-    // (getAcademicInfo()'s `colors`) before it ever reaches here, so these
-    // are already the "effective" colors to paint with.
+    // Per-school Header background override — independent of primaryColor
+    // (which is itself already resolved on the backend to the school's own
+    // chosen color if it set one, else the agent's). Sidebar/body are
+    // deliberately not colorable: only the header background and the
+    // site-wide primary accent (buttons/tabs, via primaryColor/theme.palette.primary)
+    // are ever overridden per school.
     const [schoolColors, setSchoolColors] = useState(() => {
         try {
-            return JSON.parse(localStorage.getItem('schoolColors')) || { header: null, sidebar: null, body: null };
+            return JSON.parse(localStorage.getItem('schoolColors')) || { header: null };
         } catch {
-            return { header: null, sidebar: null, body: null };
+            return { header: null };
         }
     });
 
@@ -114,19 +115,17 @@ export const CustomizerContextProvider = ({ children }) => {
     }, []);
 
     const setSchoolColorsWithPersist = useCallback((value) => {
-        const next = { header: null, sidebar: null, body: null, ...value };
+        const next = { header: null, ...value };
         setSchoolColors(next);
         localStorage.setItem('schoolColors', JSON.stringify(next));
     }, []);
-    // One computed {main, contrastText} palette per region, re-derived
-    // whenever the picked color or light/dark mode changes — the single
-    // source of truth both the CSS vars below AND any component (NavItem,
-    // header icons) that needs the color as a plain JS value read from.
+    // One computed {main, contrastText} palette for the header region,
+    // re-derived whenever the picked color or light/dark mode changes — the
+    // single source of truth both the CSS vars below AND any component
+    // (header icons) that needs the color as a plain JS value read from.
     const schoolPalettes = useMemo(
         () => ({
             header: schoolColors.header ? generatePrimaryPalette(schoolColors.header, activeMode) : null,
-            sidebar: schoolColors.sidebar ? generatePrimaryPalette(schoolColors.sidebar, activeMode) : null,
-            body: schoolColors.body ? generatePrimaryPalette(schoolColors.body, activeMode) : null,
         }),
         [schoolColors, activeMode]
     );
@@ -147,23 +146,18 @@ export const CustomizerContextProvider = ({ children }) => {
             document.documentElement.style.removeProperty('--primary-color');
         }
 
-        // Header/Sidebar/Body background + auto-computed (WCAG) readable
-        // text color, each independent of the primary accent color above.
-        // Also exposed as plain JS values below (schoolPalettes) — shared
-        // components like sidebar NavItem can't rely on inherited CSS
-        // `color` alone (they set their own explicit theme.palette.text.*
-        // color for non-active items), so they read schoolPalettes directly
-        // to stay readable against a custom sidebar/header color too.
-        ['header', 'sidebar', 'body'].forEach((region) => {
-            const palette = schoolPalettes[region];
-            if (palette) {
-                document.documentElement.style.setProperty(`--${region}-bg`, palette.main);
-                document.documentElement.style.setProperty(`--${region}-text`, palette.contrastText);
-            } else {
-                document.documentElement.style.removeProperty(`--${region}-bg`);
-                document.documentElement.style.removeProperty(`--${region}-text`);
-            }
-        });
+        // Header background + auto-computed (WCAG) readable text color,
+        // independent of the primary accent color above. Also exposed as a
+        // plain JS value via schoolPalettes.header for any component that
+        // can't rely on inherited CSS `color` alone.
+        const headerPalette = schoolPalettes.header;
+        if (headerPalette) {
+            document.documentElement.style.setProperty('--header-bg', headerPalette.main);
+            document.documentElement.style.setProperty('--header-text', headerPalette.contrastText);
+        } else {
+            document.documentElement.style.removeProperty('--header-bg');
+            document.documentElement.style.removeProperty('--header-text');
+        }
 
     }, [activeMode, activeDir, activeTheme, activeLayout, isLayout, isCollapse, primaryColor, schoolColors]);
 

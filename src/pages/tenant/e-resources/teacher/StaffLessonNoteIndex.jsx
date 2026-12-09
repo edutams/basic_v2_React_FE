@@ -81,10 +81,22 @@ const uniqueSessions = (rows) => {
   return Array.from(map.values());
 };
 
-// Subject card: tinted status header (gradient, with a colored subject
-// initial badge), progress block, status banner and a full-width action
-// footer. Flat 1px border all round — state is carried by the header tint,
-// badge color and status chip, not a left accent border.
+// Subject card: tinted header (gradient, with the school's primary-colored
+// subject initial badge), progress block, status banner and a full-width
+// action footer. Flat 1px border all round. Every decorative/brand accent
+// (badge, border hover, progress bar + %, button) uses the school's own
+// primary color, the same as every other button/tab in the app — it no
+// longer varies by completion status. Status itself (complete/in
+// progress/not started) still needs to be conveyed, so it's carried
+// entirely by the status chip + banner below via a small, fixed,
+// brand-independent palette (icon + label, never color alone) — not by
+// recoloring the whole card.
+const STATUS_COLORS = {
+  complete: '#059669',
+  started: '#2563EB',
+  notStarted: '#6B7280',
+};
+
 const SubjectCard = ({ item, onSelect }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -96,22 +108,14 @@ const SubjectCard = ({ item, onSelect }) => {
   const isStarted = percent > 0;
 
   const statusLabel = isComplete ? 'Complete' : isStarted ? 'In progress' : 'Not started';
-  // A custom trio instead of MUI's default success/primary/warning — keeps
-  // this card's palette distinct from the blue/orange used all over the
-  // rest of the app.
-  const accentColor = isComplete ? '#059669' : isStarted ? '#7C3AED' : '#F59E0B';
-
-  const headerTint = isComplete
-    ? isDark
-      ? 'rgba(5,150,105,0.16)'
-      : '#D1FAE5'
+  const statusColor = isComplete
+    ? STATUS_COLORS.complete
     : isStarted
-      ? isDark
-        ? 'rgba(124,58,237,0.16)'
-        : '#EDE9FE'
-      : isDark
-        ? 'rgba(245,158,11,0.16)'
-        : '#FEF3C7';
+      ? STATUS_COLORS.started
+      : STATUS_COLORS.notStarted;
+  const accentColor = theme.palette.primary.main;
+
+  const headerTint = isDark ? alpha(accentColor, 0.16) : alpha(accentColor, 0.1);
 
   return (
     <Paper
@@ -249,9 +253,9 @@ const SubjectCard = ({ item, onSelect }) => {
               fontWeight: 600,
               fontSize: '11px',
               height: '22px',
-              bgcolor: alpha(accentColor, isDark ? 0.22 : 0.14),
-              color: accentColor,
-              '& .MuiChip-icon': { color: accentColor },
+              bgcolor: alpha(statusColor, isDark ? 0.22 : 0.14),
+              color: statusColor,
+              '& .MuiChip-icon': { color: statusColor },
             }}
           />
         </Box>
@@ -311,22 +315,12 @@ const SubjectCard = ({ item, onSelect }) => {
             py: 0.6,
             px: 1,
             borderRadius: '8px',
-            backgroundColor: isComplete
-              ? isDark
-                ? 'rgba(76, 175, 80, 0.15)'
-                : '#EAF4D8'
-              : isStarted
-                ? isDark
-                  ? 'rgba(33, 150, 243, 0.15)'
-                  : '#D7EEFD'
-                : isDark
-                  ? 'rgba(230, 126, 34, 0.15)'
-                  : '#FDF0E1',
+            backgroundColor: alpha(statusColor, isDark ? 0.18 : 0.12),
             mt: 'auto',
           }}
         >
           <Box
-            sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: accentColor, flexShrink: 0 }}
+            sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: statusColor, flexShrink: 0 }}
           />
           <Typography
             variant="caption"
@@ -339,7 +333,7 @@ const SubjectCard = ({ item, onSelect }) => {
               component="span"
               variant="caption"
               fontWeight={700}
-              sx={{ fontSize: '0.725rem', color: accentColor }}
+              sx={{ fontSize: '0.725rem', color: statusColor }}
             >
               {statusLabel}
             </Typography>

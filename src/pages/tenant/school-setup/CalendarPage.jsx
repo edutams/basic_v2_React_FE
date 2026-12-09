@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Box, Tab, Tabs } from '@mui/material';
 import Breadcrumb from '@/layouts/landlord/shared/breadcrumb/Breadcrumb';
 import ParentCard from '@/components/shared/ParentCard';
@@ -11,7 +12,11 @@ import ShowTourGuideButton from '@/components/shared/ShowTourGuideButton';
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Calendar' }];
 
 const CalendarPage = () => {
-  const [activeTab, setActiveTab] = useState(0);
+  // Deep-linked here (e.g. from the dashboard's "Nothing posted for this
+  // week yet" prompt) with a target tab + the week to land on and highlight
+  // in the Weekly Activity & Roster table — see AnnouncementsCard.
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(location.state?.tab ?? 0);
   const [refreshKey, setRefreshKey] = useState(0);
   // HolidaySection owns its own tour (inside its own AclTourProvider) — this
   // ref is how the shared button below actually reaches it, since the
@@ -74,7 +79,9 @@ const CalendarPage = () => {
       >
         {activeTab === 0 && <SetCalendarTab onUpdate={handleCalendarUpdate} />}
         {activeTab === 1 && <HolidaySection ref={holidayTourRef} refreshKey={refreshKey} />}
-        {activeTab === 2 && <WeeklyActivityRoster />}
+        {activeTab === 2 && (
+          <WeeklyActivityRoster highlightWeekTermId={location.state?.highlightWeekTermId} />
+        )}
       </ParentCard>
     </Box>
   );

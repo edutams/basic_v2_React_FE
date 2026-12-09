@@ -284,7 +284,7 @@ const AISuggestionsCard = ({ suggestions, loading }) => {
   );
 };
 
-const WeeklyActivityRoster = () => {
+const WeeklyActivityRoster = ({ highlightWeekTermId = null }) => {
   const theme = useTheme();
   const notify = useNotification();
   const isDark = theme.palette.mode === 'dark';
@@ -294,6 +294,10 @@ const WeeklyActivityRoster = () => {
   const [firstPlanLoad, setFirstPlanLoad] = useState(true);
   const [sessionTerm, setSessionTerm] = useState(null);
   const [weeks, setWeeks] = useState([]);
+  // The week to land on + highlight when deep-linked in (e.g. from the
+  // dashboard's "Nothing posted for this week yet" prompt) — resolved to a
+  // page number below, then faded out a few seconds after the row renders.
+  const [highlightedWeekTermId, setHighlightedWeekTermId] = useState(highlightWeekTermId);
   const [total, setTotal] = useState(0);
   const [stats, setStats] = useState(null);
   const [staffOptions, setStaffOptions] = useState([]);
@@ -537,6 +541,43 @@ const WeeklyActivityRoster = () => {
       active = false;
     };
   }, [sessionTerm?.id, debouncedSearch, page, rowsPerPage, loadTermPlan]);
+
+  // Deep-linked in with a target week (see the `highlightWeekTermId` prop):
+  // look it up in the full, unpaginated term plan to find which page it
+  // falls on given the current page size, then jump there. Ignores any
+  // search filter already in place — a highlighted deep link should always
+  // win over a stale search box.
+  useEffect(() => {
+    if (!sessionTerm?.id || !highlightWeekTermId) return undefined;
+    let active = true;
+    fetchTermPlan(sessionTerm.id, { perPage: 100 })
+      .then((res) => {
+        if (!active || !res?.status) return;
+        const index = (res.data || []).findIndex((w) => w.wk_id === highlightWeekTermId);
+        if (index === -1) return;
+        setPage(Math.ceil((index + 1) / rowsPerPage));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // Only ever needs to resolve once per deep link, not on every
+    // rowsPerPage/search change the user makes afterwards.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionTerm?.id, highlightWeekTermId]);
+
+  // Once the target week's row is actually on the page, scroll it into view
+  // and fade the highlight out after a few seconds rather than leaving it
+  // on indefinitely.
+  useEffect(() => {
+    if (!highlightedWeekTermId) return undefined;
+    if (!weeks.some((w) => w.wk_id === highlightedWeekTermId)) return undefined;
+    document
+      .getElementById(`week-row-${highlightedWeekTermId}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const timer = setTimeout(() => setHighlightedWeekTermId(null), 6000);
+    return () => clearTimeout(timer);
+  }, [weeks, highlightedWeekTermId]);
 
   const [insightsLoading, setInsightsLoading] = useState(true);
   const [topStaff, setTopStaff] = useState([]);
@@ -1097,6 +1138,7 @@ const WeeklyActivityRoster = () => {
                         staffOptions={staffOptions}
                         draft={drafts[w.wk_id] || draftFromWeek(w)}
                         dirty={!draftsEqual(drafts[w.wk_id], savedSnapshots[w.wk_id])}
+                        highlighted={w.wk_id === highlightedWeekTermId}
                         onDraftChange={(patch) => handleDraftChange(w.wk_id, patch)}
                         onPreviewEmail={handlePreviewEmail}
                         onRequestDelete={(activityId, weekLabel) =>

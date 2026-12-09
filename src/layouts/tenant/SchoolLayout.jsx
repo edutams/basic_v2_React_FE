@@ -31,19 +31,8 @@ const PageWrapper = styled('div')(({ theme }) => ({
   flexGrow: 1,
   flexDirection: 'column',
   zIndex: 1,
-  // Just a background-color swap — no margin, padding, or wrapper added
-  // anywhere, so the layout is pixel-identical to before this. The school's
-  // custom "body" color (when set) only ever becomes visible wherever this
-  // backdrop was ALREADY exposed by existing whitespace (the content Box's
-  // own `py: 1` above/below the page, around the footer, etc.) — it never
-  // reaches behind actual page content, so there's no risk of the
-  // bleed-through this caused the first time (see the Admission Dashboard
-  // incident). `--body-bg` is only ever set by CustomizerContext when a
-  // school has actually picked a custom body color (removed otherwise), so
-  // this falls through to the exact same default for every other school.
-  backgroundColor: `var(--body-bg, ${
-    theme.palette.mode === 'dark' ? theme.palette.background.default : '#e4e4e4a9'
-  })`,
+  backgroundColor:
+    theme.palette.mode === 'dark' ? theme.palette.background.default : '#e4e4e4a9',
   overflowX: 'auto',
 }));
 

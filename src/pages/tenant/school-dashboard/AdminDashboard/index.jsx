@@ -317,6 +317,7 @@ const AdminDashboard = () => {
           <Box sx={{ flex: 1, minHeight: 0 }}>
             <AnnouncementsCard
               weeklyActivity={weeklyActivity.data?.activity || null}
+              weekTermId={weeklyActivity.data?.week_term_id || null}
               coordinatorName={weeklyActivity.data?.coordinator_name || null}
               rosterNames={weeklyActivity.data?.roster_names || []}
               loading={weeklyActivity.loading}

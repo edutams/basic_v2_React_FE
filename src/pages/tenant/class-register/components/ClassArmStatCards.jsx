@@ -67,7 +67,7 @@ const StatCard = ({ icon, iconBg, iconColor, label, children, onClick }) => (
       p: '8px 10px',
       borderRadius: '10px',
       border: '1px solid',
-      borderColor: 'divider',
+      borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.14)' : '#CBD5E1'),
       bgcolor: 'background.paper',
       height: '100%',
       width: '100%',
@@ -107,7 +107,14 @@ const StatCard = ({ icon, iconBg, iconColor, label, children, onClick }) => (
 const CardSkeleton = () => (
   <Paper
     elevation={0}
-    sx={{ p: '8px 10px', borderRadius: '10px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', height: '100%' }}
+    sx={{
+      p: '8px 10px',
+      borderRadius: '10px',
+      border: '1px solid',
+      borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.14)' : '#CBD5E1'),
+      bgcolor: 'background.paper',
+      height: '100%',
+    }}
   >
     <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.5 }}>
       <Skeleton variant="rounded" width={26} height={26} sx={{ borderRadius: '7px' }} />

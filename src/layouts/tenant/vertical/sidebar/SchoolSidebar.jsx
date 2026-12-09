@@ -61,11 +61,6 @@ const SchoolSidebar = () => {
                   duration: theme.transitions.duration.shortest,
                 }),
                 width: toggleWidth,
-                // Falls back to the normal paper background when no school
-                // color scheme is set — see CustomizerContext's
-                // --sidebar-bg/--sidebar-text (already mode-aware).
-                backgroundColor: `var(--sidebar-bg, ${theme.palette.background.paper})`,
-                color: `var(--sidebar-text, ${theme.palette.text.primary})`,
               },
             },
           }}
@@ -101,8 +96,6 @@ const SchoolSidebar = () => {
             width: SidebarWidth,
             border: '0 !important',
             boxShadow: (theme) => theme.shadows[8],
-            backgroundColor: (theme) => `var(--sidebar-bg, ${theme.palette.background.paper})`,
-            color: (theme) => `var(--sidebar-text, ${theme.palette.text.primary})`,
           },
         },
       }}

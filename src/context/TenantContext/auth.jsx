@@ -155,7 +155,8 @@ export const TenantAuthProvider = ({ children }) => {
   const refreshTenantInfo = useCallback(async () => {
     try {
       const res = await tenantApi.get('/school_setup/get_academic_info');
-      const { academic_session, academic_term, academic_week, logo_url, colors } = res.data;
+      const { academic_session, academic_term, academic_week, logo_url, colors, primary_color } =
+        res.data;
       setTenantInfo((prev) => ({
         ...prev,
         academic_session,
@@ -163,14 +164,22 @@ export const TenantAuthProvider = ({ children }) => {
         academic_week,
         logo_url,
         colors,
+        primary_color,
       }));
       if (colors) {
         setSchoolColors(colors);
       }
+      // Already resolved on the backend (the school's own override if it set
+      // one, else the agent's) — applying it live here is what makes saving
+      // a new Primary Color on the School Settings tab repaint every button/
+      // tab immediately, without needing a full page reload.
+      if (primary_color) {
+        setPrimaryColor(primary_color);
+      }
     } catch (err) {
       console.error('Failed to refresh academic info', err);
     }
-  }, [setSchoolColors]);
+  }, [setSchoolColors, setPrimaryColor]);
 
   // Resolved grace/lock tier for the tenant's active session-term — see
   // SubscriptionStatusService on the backend. Safe to call even when the

@@ -70,34 +70,6 @@ export const getSchoolDivisions = async () => {
   }
 };
 
-// Category Management
-export const storeSchoolCategory = async (data) => {
-  try {
-    const res = await api.post('/v1/landlord/school_categories', data);
-    return res.data;
-  } catch (error) {
-    throw error.response?.data || error;
-  }
-};
-
-export const updateSchoolCategory = async (id, data) => {
-  try {
-    const res = await api.put(`/v1/landlord/school_categories/${id}`, data);
-    return res.data;
-  } catch (error) {
-    throw error.response?.data || error;
-  }
-};
-
-export const deleteSchoolCategory = async (id) => {
-  try {
-    const res = await api.delete(`/v1/landlord/school_categories/${id}`);
-    return res.data;
-  } catch (error) {
-    throw error.response?.data || error;
-  }
-};
-
 // Division Management
 export const storeSchoolDivision = async (data) => {
   try {

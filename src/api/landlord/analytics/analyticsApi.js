@@ -12,3 +12,5 @@ export const fetchGeographic = () => api.get('/v1/landlord/analytics/geographic'
 export const fetchOnboardingFunnel = () => api.get('/v1/landlord/analytics/onboarding-funnel').then(r => r.data);
 
 export const fetchPerSchool = (params) => api.get('/v1/landlord/analytics/per-school', { params }).then(r => r.data);
+
+export const fetchTransactionTrend = (params) => api.get('/v1/landlord/analytics/transaction-trend', { params }).then(r => r.data);

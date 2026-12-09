@@ -44,7 +44,13 @@ const DivisionList = () => {
   const [loading, setLoading] = useState(false);
   const [openModal, setOpenModal] = useState(false);
   const [editingDivision, setEditingDivision] = useState(null);
-  const [formData, setFormData] = useState({ name: '', description: '', status: 'active' });
+  const [formData, setFormData] = useState({
+    division_name: '',
+    division_title: '',
+    division_code: '',
+    order: 0,
+    status: 'active',
+  });
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [divisionToDelete, setDivisionToDelete] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -74,13 +80,15 @@ const DivisionList = () => {
     if (division) {
       setEditingDivision(division);
       setFormData({
-        name: division.name,
-        description: division.description || '',
+        division_name: division.division_name,
+        division_title: division.division_title || '',
+        division_code: division.division_code || '',
+        order: division.order ?? 0,
         status: division.status,
       });
     } else {
       setEditingDivision(null);
-      setFormData({ name: '', description: '', status: 'active' });
+      setFormData({ division_name: '', division_title: '', division_code: '', order: 0, status: 'active' });
     }
     setOpenModal(true);
   };
@@ -126,7 +134,7 @@ const DivisionList = () => {
   };
 
   const filteredDivisions = divisions.filter((div) =>
-    div.name.toLowerCase().includes(searchTerm.toLowerCase()),
+    div.division_name.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
@@ -158,7 +166,9 @@ const DivisionList = () => {
           <TableHead>
             <TableRow>
               <TableCell>Name</TableCell>
-              <TableCell>Description</TableCell>
+              <TableCell>Title</TableCell>
+              <TableCell>Code</TableCell>
+              <TableCell>Order</TableCell>
               <TableCell>Status</TableCell>
               <TableCell align="right">Actions</TableCell>
             </TableRow>
@@ -168,8 +178,10 @@ const DivisionList = () => {
               .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
               .map((div) => (
                 <TableRow key={div.id}>
-                  <TableCell>{div.name}</TableCell>
-                  <TableCell>{div.description}</TableCell>
+                  <TableCell>{div.division_name}</TableCell>
+                  <TableCell>{div.division_title}</TableCell>
+                  <TableCell>{div.division_code}</TableCell>
+                  <TableCell>{div.order}</TableCell>
                   <TableCell>
                     <Chip
                       label={div.status}
@@ -244,16 +256,27 @@ const DivisionList = () => {
             <TextField
               fullWidth
               label="Name"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              value={formData.division_name}
+              onChange={(e) => setFormData({ ...formData, division_name: e.target.value })}
             />
             <TextField
               fullWidth
-              label="Description"
-              multiline
-              rows={3}
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              label="Title"
+              value={formData.division_title}
+              onChange={(e) => setFormData({ ...formData, division_title: e.target.value })}
+            />
+            <TextField
+              fullWidth
+              label="Code"
+              value={formData.division_code}
+              onChange={(e) => setFormData({ ...formData, division_code: e.target.value })}
+            />
+            <TextField
+              fullWidth
+              type="number"
+              label="Order"
+              value={formData.order}
+              onChange={(e) => setFormData({ ...formData, order: Number(e.target.value) })}
             />
             <TextField
               select
@@ -278,7 +301,7 @@ const DivisionList = () => {
         onClose={() => setOpenDeleteDialog(false)}
         onConfirm={handleDelete}
         title="Delete Division"
-        message={`Are you sure you want to delete ${divisionToDelete?.name}? This cannot be undone if it's in use.`}
+        message={`Are you sure you want to delete ${divisionToDelete?.division_name}? This cannot be undone if it's in use.`}
         confirmText="Delete"
         severity="error"
       />

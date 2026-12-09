@@ -9,10 +9,16 @@ import {
   Grid,
   Button,
   Card,
+  Skeleton,
 } from '@mui/material';
 import { IconCash, IconTrendingUp, IconCoins } from '@tabler/icons-react';
 import ReusableModal from '@/components/shared/ReusableModal';
 import Chart from 'react-apexcharts';
+import { fetchTransactionTrend } from '@/api/landlord/analytics/analyticsApi';
+
+function formatNaira(value) {
+  return Number(value ?? 0).toLocaleString('en-NG', { maximumFractionDigits: 2 });
+}
 const schemeMap = [
   { bg: '#DBEAFE', color: '#2563EB' },
   { bg: '#DCFCE7', color: '#16A34A' },
@@ -20,7 +26,7 @@ const schemeMap = [
   { bg: '#FEF3C7', color: '#D97706' },
 ];
 
-const TopCard = ({ label, value, colorIndex = 0, icon: Icon }) => {
+const TopCard = ({ label, value, prefix = '₦ ', colorIndex = 0, icon: Icon }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const scheme = schemeMap[colorIndex % schemeMap.length];
@@ -64,7 +70,8 @@ const TopCard = ({ label, value, colorIndex = 0, icon: Icon }) => {
             fontWeight={800}
             sx={{ fontSize: '20px', color: isDark ? '#ffffff' : '#0f172a', lineHeight: 1.2 }}
           >
-            ₦ {value}
+            {prefix}
+            {value}
           </Typography>
           <Typography
             variant="caption"
@@ -125,8 +132,24 @@ const SideStatRow = ({ label, value, colorIndex = 0, icon: Icon }) => {
 const TotalTransactionModal = ({ open, onClose }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const [year, setYear] = React.useState('2026');
+  const [year, setYear] = React.useState(String(new Date().getFullYear()));
   const [option, setOption] = React.useState('All');
+  const [loading, setLoading] = React.useState(true);
+  const [trend, setTrend] = React.useState({
+    monthly: Array(12).fill(0),
+    totals: { value: 0, volume: 0, commission: 0, today: 0, thisWeek: 0, thisMonth: 0, thisYear: 0 },
+  });
+
+  React.useEffect(() => {
+    if (!open) return;
+    setLoading(true);
+    fetchTransactionTrend({ year })
+      .then((res) => {
+        if (res?.status) setTrend(res.data);
+      })
+      .catch((err) => console.error('Failed to fetch transaction trend', err))
+      .finally(() => setLoading(false));
+  }, [open, year]);
 
   const chartOptions = {
     chart: {
@@ -189,10 +212,7 @@ const TotalTransactionModal = ({ open, onClose }) => {
   const chartSeries = [
     {
       name: 'Transactions',
-      data: [
-        3500000, 4200000, 4200000, 4200000, 4200000, 4200000, 4200000, 4200000, 3500000, 2300000, 0,
-        0,
-      ],
+      data: trend.monthly,
     },
   ];
 
@@ -211,28 +231,41 @@ const TotalTransactionModal = ({ open, onClose }) => {
       {/* Top 3 stat cards */}
       <Grid container spacing={2} mb={3}>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <TopCard
-            label="Total Transaction Value"
-            value="7,000,234.00"
-            colorIndex={0}
-            icon={IconCash}
-          />
+          {loading ? (
+            <Skeleton variant="rounded" height={84} sx={{ borderRadius: '14px' }} />
+          ) : (
+            <TopCard
+              label="Total Transaction Value"
+              value={formatNaira(trend.totals.value)}
+              colorIndex={0}
+              icon={IconCash}
+            />
+          )}
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <TopCard
-            label="Total Transaction Volume"
-            value="7,000,234.00"
-            colorIndex={1}
-            icon={IconTrendingUp}
-          />
+          {loading ? (
+            <Skeleton variant="rounded" height={84} sx={{ borderRadius: '14px' }} />
+          ) : (
+            <TopCard
+              label="Total Transaction Volume"
+              value={trend.totals.volume.toLocaleString()}
+              prefix=""
+              colorIndex={1}
+              icon={IconTrendingUp}
+            />
+          )}
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <TopCard
-            label="Total Commission"
-            value="1,000,234.00"
-            colorIndex={2}
-            icon={IconCoins}
-          />
+          {loading ? (
+            <Skeleton variant="rounded" height={84} sx={{ borderRadius: '14px' }} />
+          ) : (
+            <TopCard
+              label="Total Commission"
+              value={formatNaira(trend.totals.commission)}
+              colorIndex={2}
+              icon={IconCoins}
+            />
+          )}
         </Grid>
       </Grid>
 
@@ -339,7 +372,11 @@ const TotalTransactionModal = ({ open, onClose }) => {
               p: 1,
             }}
           >
-            <Chart options={chartOptions} series={chartSeries} type="bar" height={360} />
+            {loading ? (
+              <Skeleton variant="rounded" height={360} sx={{ borderRadius: 2 }} />
+            ) : (
+              <Chart options={chartOptions} series={chartSeries} type="bar" height={360} />
+            )}
           </Box>
         </Grid>
 
@@ -363,25 +400,25 @@ const TotalTransactionModal = ({ open, onClose }) => {
             </Typography>
             <SideStatRow
               label="Transaction Today"
-              value="7,000,234.00"
+              value={formatNaira(trend.totals.today)}
               colorIndex={1}
               icon={IconCash}
             />
             <SideStatRow
               label="Transaction This Month"
-              value="7,000,234.00"
+              value={formatNaira(trend.totals.thisMonth)}
               colorIndex={4}
               icon={IconCash}
             />
             <SideStatRow
               label="Transaction This Week"
-              value="7,000,234.00"
+              value={formatNaira(trend.totals.thisWeek)}
               colorIndex={1}
               icon={IconCash}
             />
             <SideStatRow
               label="Transaction This Year"
-              value="7,000,234.00"
+              value={formatNaira(trend.totals.thisYear)}
               colorIndex={0}
               icon={IconCash}
             />

@@ -104,12 +104,12 @@ const statusOptions = [
   { value: 'Inactive', label: 'Inactive' },
 ];
 const schoolSummaryDefault = {
-  total: 350,
-  active: 200,
-  inactive: 100,
+  total: 0,
+  active: 0,
+  inactive: 0,
   subAgents: 0,
-  primary: 30,
-  secondary: 900,
+  primary: 0,
+  secondary: 0,
 };
 const PLAN_DISTRIBUTION_COLORS = ['#EC468C', '#7987FF', '#FFA5CB', '#8B48E3', '#4CAF50', '#FF9800'];
 
@@ -350,28 +350,6 @@ const Partner = () => {
     primary: 0,
   });
   const [subscriptionStatsLoading, setSubscriptionStatsLoading] = useState(true);
-
-  // Revenue Trend Mock Data
-  const revenueSeries = [
-    {
-      name: 'Revenue',
-      data: [3.0, 0.5, 0.2, 4.5, 4.0, 2.7, 6.0, 2.3, 0.5, 4.5, 4.0, 5.5],
-    },
-  ];
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
 
   const schoolSummary = {
     total: analytics?.totalSchools ?? schoolSummaryDefault.total,
@@ -1801,6 +1779,8 @@ const Partner = () => {
         <TotalTransactionModal
           open={isTransactionModalOpen}
           onClose={() => setIsTransactionModalOpen(false)}
+          transactionVolume={analytics?.transactionVolume ?? 0}
+          transactionPending={analytics?.transactionPending ?? 0}
         />
         <PlanDistributionModal
           open={isPlanModalOpen}

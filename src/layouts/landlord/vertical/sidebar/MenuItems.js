@@ -115,6 +115,13 @@ const Menuitems = [
   },
   {
     id: uniqueId(),
+    title: 'School Divisions',
+    icon: IconListCheck,
+    href: '/school/divisions',
+    permission: ['landlord.school.index'],
+  },
+  {
+    id: uniqueId(),
     title: 'EduTier',
     icon: IconListTree,
     href: '/plan',

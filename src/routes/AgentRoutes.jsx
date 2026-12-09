@@ -29,6 +29,9 @@ const CalendarManagement = Loadable(
 const ViewSchool = Loadable(
   lazy(() => import('@/components/landlord/add-school/component/ViewSchool')),
 );
+const SchoolDivisionsManager = Loadable(
+  lazy(() => import('@/pages/landlord/dashboard/SchoolDivisionsManager')),
+);
 const DataMigration = Loadable(lazy(() => import('@/pages/landlord/data-migration/DataMigration')));
 const AgentSubscriptionManagement = Loadable(
   lazy(() => import('@/pages/landlord/views/agent/subscriptions/AgentSubscriptionIndex')),
@@ -221,6 +224,14 @@ const AgentRoutes = [
         ),
       },
       { path: 'view-school/:id', element: <ViewSchool /> },
+      {
+        path: 'school/divisions',
+        element: (
+          <LandlordProtectedRoute permission="landlord.school.index">
+            <SchoolDivisionsManager />
+          </LandlordProtectedRoute>
+        ),
+      },
       {
         path: 'organization/subscriptions',
         element: (

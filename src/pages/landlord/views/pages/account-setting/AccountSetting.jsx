@@ -11,7 +11,8 @@ import Divider from '@mui/material/Divider';
 
 // components
 import AccountTab from '@/pages/landlord/account-setting/AccountTab';
-import { IconUserCircle } from '@tabler/icons';
+import AgentColorSchemeTab from '@/pages/landlord/account-setting/AgentColorSchemeTab';
+import { IconUserCircle, IconPalette } from '@tabler/icons';
 import BlankCard from '@/components/shared/BlankCard';
 // Notifications/Bills/Security tabs disabled on request (not ready yet).
 // import { IconArticle, IconBell, IconLock } from '@tabler/icons';
@@ -82,25 +83,31 @@ const AccountSetting = () => {
                   label="Account"
                   {...a11yProps(0)}
                 />
+                <Tab
+                  iconPosition="start"
+                  icon={<IconPalette size="22" />}
+                  label="Agent Color Scheme"
+                  {...a11yProps(1)}
+                />
 
                 {/* Notifications/Bills/Security tabs disabled on request (not ready yet).
                 <Tab
                   iconPosition="start"
                   icon={<IconBell size="22" />}
                   label="Notifications"
-                  {...a11yProps(1)}
+                  {...a11yProps(2)}
                 />
                 <Tab
                   iconPosition="start"
                   icon={<IconArticle size="22" />}
                   label="Bills"
-                  {...a11yProps(2)}
+                  {...a11yProps(3)}
                 />
                 <Tab
                   iconPosition="start"
                   icon={<IconLock size="22" />}
                   label="Security"
-                  {...a11yProps(3)}
+                  {...a11yProps(4)}
                 />
                 */}
               </Tabs>
@@ -110,14 +117,17 @@ const AccountSetting = () => {
               <TabPanel value={value} index={0}>
                 <AccountTab />
               </TabPanel>
-              {/* Notifications/Bills/Security tabs disabled on request (not ready yet).
               <TabPanel value={value} index={1}>
+                <AgentColorSchemeTab />
+              </TabPanel>
+              {/* Notifications/Bills/Security tabs disabled on request (not ready yet).
+              <TabPanel value={value} index={2}>
                 <NotificationTab />
               </TabPanel>
-              <TabPanel value={value} index={2}>
+              <TabPanel value={value} index={3}>
                 <BillsTab />
               </TabPanel>
-              <TabPanel value={value} index={3}>
+              <TabPanel value={value} index={4}>
                 <SecurityTab />
               </TabPanel>
               */}

@@ -120,6 +120,9 @@ const AgentModal = ({
       primaryColor: shouldPrefillForm
         ? selectedAgent?.primaryColor || selectedAgent?.primary_color || ''
         : '',
+      headerColor: shouldPrefillForm
+        ? selectedAgent?.headerColor || selectedAgent?.header_color || ''
+        : '',
       fname: shouldPrefillForm ? selectedAgent?.fname || selectedAgent?.first_name || '' : '',
       lname: shouldPrefillForm ? selectedAgent?.lname || selectedAgent?.last_name || '' : '',
       mname: shouldPrefillForm ? selectedAgent?.mname || '' : '',
@@ -166,6 +169,7 @@ const AgentModal = ({
           state_lga_id: values.lga,
           access_level: selectedAgent?.access_level,
           primary_color: values.primaryColor || null,
+          header_color: values.headerColor || null,
           status:
             selectedAgent?.status === 'Active' || selectedAgent?.status === 'active'
               ? 'active'
@@ -232,6 +236,7 @@ const AgentModal = ({
           organization_address: values.contactAddress,
           state_lga_id: values.lga,
           primary_color: values.primaryColor || null,
+          header_color: values.headerColor || null,
           fname: values.fname,
           lname: values.lname,
           mname: values.mname,

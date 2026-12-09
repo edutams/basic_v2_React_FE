@@ -2,18 +2,18 @@ import React, { useState, useRef } from 'react';
 import { Box, Typography, TextField, InputAdornment, Paper, ClickAwayListener } from '@mui/material';
 import { HexColorPicker } from 'react-colorful';
 
-const ColorSchemeSelector = ({ formik }) => {
+const ColorSchemeSelector = ({ formik, field = 'primaryColor', label = 'Primary Color' }) => {
     const [open, setOpen] = useState(false);
-    const value = formik.values.primaryColor || '';
+    const value = formik.values[field] || '';
     const displayValue = value.startsWith('#') ? value.slice(1) : value;
 
     const handleHexInput = (e) => {
         let raw = e.target.value.slice(0, 6);
-        formik.setFieldValue('primaryColor', raw ? `#${raw}` : '');
+        formik.setFieldValue(field, raw ? `#${raw}` : '');
     };
 
     const handlePickerChange = (color) => {
-        formik.setFieldValue('primaryColor', color);
+        formik.setFieldValue(field, color);
     };
 
     return (
@@ -22,7 +22,7 @@ const ColorSchemeSelector = ({ formik }) => {
                     <TextField
                         fullWidth
                         size="small"
-                        label="Primary Color"
+                        label={label}
                         value={displayValue.toUpperCase()}
                         onChange={handleHexInput}
                         onFocus={() => setOpen(true)}
@@ -53,10 +53,7 @@ const ColorSchemeSelector = ({ formik }) => {
                         <Paper
                             elevation={8}
                             sx={{
-                                position: 'absolute',
-                                zIndex: 1400,
-                                top: 'calc(100% + 8px)',
-                                left: 0,
+                                mt: 1,
                                 borderRadius: '12px',
                                 overflow: 'hidden',
                                 p: 1.5,

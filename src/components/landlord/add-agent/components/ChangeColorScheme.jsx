@@ -6,50 +6,61 @@ import ColorSchemeSelector from './ColorSchemeSelector';
 
 const validationSchema = yup.object({
   primaryColor: yup.string().required('Primary color is required'),
+  headerColor: yup.string().nullable(),
 });
 
 const ChangeColorScheme = ({ selectedAgent, onSave, onClose }) => {
   const originalColor = selectedAgent?.primaryColor || selectedAgent?.primary_color || '#1976d2';
+  const originalHeaderColor =
+    selectedAgent?.headerColor || selectedAgent?.header_color || originalColor;
 
   const formik = useFormik({
-    initialValues: { primaryColor: originalColor },
+    initialValues: { primaryColor: originalColor, headerColor: originalHeaderColor },
     validationSchema,
     enableReinitialize: true,
     onSubmit: (values) => {
-      onSave({ ...selectedAgent, primaryColor: values.primaryColor });
+      onSave({ ...selectedAgent, primaryColor: values.primaryColor, headerColor: values.headerColor });
       onClose();
     },
   });
 
-  const hasChanged = formik.values.primaryColor !== originalColor;
+  const hasChanged =
+    formik.values.primaryColor !== originalColor || formik.values.headerColor !== originalHeaderColor;
+
+  const swatch = (label, color) => (
+    <Box
+      sx={{
+        width: '100%',
+        height: 40,
+        bgcolor: color,
+        borderRadius: 1,
+        border: '1px solid #ddd',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Typography variant="caption" sx={{ color: 'white', fontWeight: 'bold' }}>
+        {label}: {color}
+      </Typography>
+    </Box>
+  );
 
   return (
     <Box>
       <Alert severity="info" sx={{ mb: 3 }}>
-        Customize the primary color for this agent's dashboard interface.
+        Customize the header background and primary color for this agent's dashboard interface.
       </Alert>
 
       <form onSubmit={formik.handleSubmit}>
         <Grid container spacing={3}>
           <Grid item xs={hasChanged ? 6 : 12}>
             <Typography variant="subtitle2" color="textSecondary" mb={1}>
-              Current Color
+              Current Colors
             </Typography>
-            <Box
-              sx={{
-                width: '100%',
-                height: 40,
-                bgcolor: originalColor,
-                borderRadius: 1,
-                border: '1px solid #ddd',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Typography variant="caption" sx={{ color: 'white', fontWeight: 'bold' }}>
-                {originalColor}
-              </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {swatch('Header', originalHeaderColor)}
+              {swatch('Primary', originalColor)}
             </Box>
           </Grid>
 
@@ -58,31 +69,25 @@ const ChangeColorScheme = ({ selectedAgent, onSave, onClose }) => {
               <Typography variant="subtitle2" color="textSecondary" mb={1}>
                 New Color Preview
               </Typography>
-              <Box
-                sx={{
-                  width: '100%',
-                  height: 40,
-                  bgcolor: formik.values.primaryColor,
-                  borderRadius: 1,
-                  border: '1px solid #ddd',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'background-color 0.3s ease',
-                }}
-              >
-                <Typography variant="caption" sx={{ color: 'white', fontWeight: 'bold' }}>
-                  {formik.values.primaryColor}
-                </Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {swatch('Header', formik.values.headerColor)}
+                {swatch('Primary', formik.values.primaryColor)}
               </Box>
             </Grid>
           )}
 
           <Grid item xs={12}>
             <Typography variant="h6" color="primary" mb={2}>
-              Select New Color
+              Select New Colors
             </Typography>
-            <ColorSchemeSelector formik={formik} />
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <ColorSchemeSelector formik={formik} field="headerColor" label="Header Color" />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <ColorSchemeSelector formik={formik} field="primaryColor" label="Primary Color" />
+              </Grid>
+            </Grid>
           </Grid>
         </Grid>
 
@@ -91,7 +96,7 @@ const ChangeColorScheme = ({ selectedAgent, onSave, onClose }) => {
             Cancel
           </Button>
           <Button size="small" type="submit" disabled={!formik.isValid || formik.isSubmitting}>
-            Apply Color
+            Apply Colors
           </Button>
         </Box>
       </form>

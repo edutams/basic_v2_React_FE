@@ -36,7 +36,10 @@ const Header = () => {
 
   const AppBarStyled = styled(AppBar)(({ theme }) => ({
     boxShadow: 'none',
-    backgroundColor: theme.palette.background.paper,
+    // Falls back to the normal paper background when no agent color scheme
+    // is set. The color itself (--header-bg) is already resolved mode-aware
+    // in CustomizerContext (see generatePrimaryPalette).
+    backgroundColor: `var(--header-bg, ${theme.palette.background.paper})`,
     justifyContent: 'center',
     backdropFilter: 'blur(4px)',
     zIndex: 1200,
@@ -54,7 +57,7 @@ const Header = () => {
   }));
   const ToolbarStyled = styled(Toolbar)(({ theme }) => ({
     width: '100%',
-    color: `${theme.palette.text.primary} !important`,
+    color: `var(--header-text, ${theme.palette.text.primary}) !important`,
     paddingLeft: '288px !important',
     paddingRight: '16px !important',
     // On smaller screens, reduce padding

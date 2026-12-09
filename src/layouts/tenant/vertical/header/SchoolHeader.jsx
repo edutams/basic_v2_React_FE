@@ -32,10 +32,9 @@ const SchoolHeader = () => {
     isLayout,
     schoolPalettes,
   } = useContext(CustomizerContext);
-  // null on an agent-portal header (no such concept there) and for a
-  // tenant with no custom header color — only overrides the fixed
-  // theme.palette.text.* defaults when a custom header color is genuinely
-  // in play, same pattern as the sidebar's NavItem/NavCollapse/NavGroup.
+  // null for a tenant with no custom header color — only overrides the
+  // fixed theme.palette.text.* defaults when a custom header color is
+  // genuinely in play, same pattern as the sidebar's NavItem/NavCollapse/NavGroup.
   const headerTextColor = schoolPalettes?.header?.contrastText;
   const headerSecondaryTextColor = headerTextColor ? `${headerTextColor}cc` : undefined;
 

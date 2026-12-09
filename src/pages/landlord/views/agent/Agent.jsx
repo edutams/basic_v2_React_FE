@@ -60,6 +60,7 @@ import {
   IconBuilding,
   IconBuildingBank,
   IconCoins,
+  IconPalette,
 } from '@tabler/icons-react';
 // import { IconCreditCard } from '@tabler/icons-react'; // Manage Payment Gateway — disabled, see ActionMenuCell
 import { usePermissions } from '@/context/AgentContext/permissions';
@@ -117,6 +118,7 @@ const PLAN_DISTRIBUTION_COLORS = ['#EC468C', '#7987FF', '#FFA5CB', '#8B48E3', '#
 const ActionMenuCell = ({
   agent,
   navigate,
+  accessLevel,
   handleImpersonate,
   handleUpdateAgent,
   handleViewSchools,
@@ -125,6 +127,7 @@ const ActionMenuCell = ({
   handleManageReferral,
   handleManageBankService,
   // handleManageGateway,
+  handleChangeColorScheme,
   handleDeleteAgent,
   handleDeleteOrganization,
 }) => {
@@ -201,6 +204,19 @@ const ActionMenuCell = ({
           </ListItemIcon>
           <ListItemText primary="Update Partner Info" />
         </MenuItem>
+        {accessLevel === 1 && (
+          <MenuItem
+            onClick={() => {
+              handleClose();
+              handleChangeColorScheme(agent);
+            }}
+          >
+            <ListItemIcon>
+              <IconPalette size={18} />
+            </ListItemIcon>
+            <ListItemText primary="Change Color Scheme" />
+          </MenuItem>
+        )}
         {can('landlord.commission.manage') && (
           <MenuItem
             onClick={() => {
@@ -493,6 +509,7 @@ const Partner = () => {
             sub_agents_count: agent.sub_organizations_count || 0,
             access_level: agent.access_level,
             primaryColor: agent.primary_color || null,
+            headerColor: agent.header_color || null,
             status: agent.status,
             lga: agent.lga_id || agent.state_lga_id,
             state_name: agent.state_lga?.state?.state_name || agent.state_name,
@@ -1348,7 +1365,7 @@ const Partner = () => {
                       'Total School',
                       'Commission',
                       'Bank Service',
-                      'Primary Color',
+                      'Color Scheme',
                       'Status',
                       'Action',
                     ].map((label) => (
@@ -1574,16 +1591,43 @@ const Partner = () => {
                             </Typography>
                           </TableCell>
                           <TableCell>
-                            <Box
-                              sx={{
-                                width: 24,
-                                height: 24,
-                                borderRadius: '50%',
-                                bgcolor: agent.primaryColor || theme.palette.primary.main,
-                                border: '2px solid rgba(255,255,255,0.8)',
-                                boxShadow: '0 0 0 1px rgba(0,0,0,0.12)',
-                              }}
-                            />
+                            <Tooltip
+                              title={`Header: ${agent.headerColor || 'Default'} · Primary: ${agent.primaryColor || 'Default'}`}
+                            >
+                              <Box
+                                sx={{
+                                  width: 24,
+                                  height: 24,
+                                  borderRadius: '50%',
+                                  overflow: 'hidden',
+                                  position: 'relative',
+                                  border: '2px solid rgba(255,255,255,0.8)',
+                                  boxShadow: '0 0 0 1px rgba(0,0,0,0.12)',
+                                }}
+                              >
+                                <Box
+                                  sx={{
+                                    position: 'absolute',
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    height: '50%',
+                                    bgcolor:
+                                      agent.headerColor || agent.primaryColor || theme.palette.primary.main,
+                                  }}
+                                />
+                                <Box
+                                  sx={{
+                                    position: 'absolute',
+                                    top: '50%',
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    bgcolor: agent.primaryColor || theme.palette.primary.main,
+                                  }}
+                                />
+                              </Box>
+                            </Tooltip>
                           </TableCell>
                           <TableCell>
                             {editRowId === agent.id ? (
@@ -1626,6 +1670,7 @@ const Partner = () => {
                             <ActionMenuCell
                               agent={agent}
                               navigate={navigate}
+                              accessLevel={user?.organization?.access_level ?? 1}
                               handleImpersonate={confirmImpersonate}
                               handleUpdateAgent={handleUpdateAgent}
                               handleViewSchools={handleViewSchools}
@@ -1634,6 +1679,7 @@ const Partner = () => {
                               handleManageReferral={handleManageReferral}
                               handleManageBankService={handleManageBankService}
                               // handleManageGateway={handleManageGateway}
+                              handleChangeColorScheme={handleChangeColorScheme}
                               handleDeleteAgent={handleDeleteAgent}
                               handleDeleteOrganization={handleDeleteOrganization}
                             />

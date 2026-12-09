@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }) => {
   const [impersonatorId, setImpersonatorId] = useState(null);
   const [originalUser, setOriginalUser] = useState(null);
 
-  const { setPrimaryColor } = useContext(CustomizerContext);
+  const { setPrimaryColor, setSchoolColors } = useContext(CustomizerContext);
 
   useEffect(() => {
     const token = tokenManager.get();
@@ -93,6 +93,7 @@ export const AuthProvider = ({ children }) => {
         if (freshUser?.organization?.primary_color) {
           setPrimaryColor(freshUser.organization.primary_color);
         }
+        setSchoolColors({ header: freshUser?.organization?.header_color || null });
       } catch (e) {
         // Token is invalid or expired — clear everything
         console.error(e);
@@ -114,6 +115,7 @@ export const AuthProvider = ({ children }) => {
       setIsImpersonating(false);
       setImpersonatorId(null);
       setPrimaryColor(null);
+      setSchoolColors({ header: null });
     };
 
     window.addEventListener('auth:expired', handleAuthExpired);
@@ -152,6 +154,7 @@ export const AuthProvider = ({ children }) => {
       if (userData?.organization?.primary_color) {
         setPrimaryColor(userData.organization.primary_color);
       }
+      setSchoolColors({ header: userData?.organization?.header_color || null });
 
       return { success: true, user: userData };
     } catch (err) {
@@ -161,7 +164,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [setPrimaryColor]);
+  }, [setPrimaryColor, setSchoolColors]);
 
   const logout = useCallback(async () => {
     setIsLoading(true);
@@ -176,10 +179,11 @@ export const AuthProvider = ({ children }) => {
       setIsImpersonating(false);
       setImpersonatorId(null);
       setPrimaryColor(null);
+      setSchoolColors({ header: null });
       setIsLoading(false);
     }
     return { success: true };
-  }, [setPrimaryColor]);
+  }, [setPrimaryColor, setSchoolColors]);
 
   const register = useCallback(async (credentials) => {
     setIsLoading(true);
@@ -273,6 +277,7 @@ export const AuthProvider = ({ children }) => {
       if (newUser?.organization?.primary_color) {
         setPrimaryColor(newUser.organization.primary_color);
       }
+      setSchoolColors({ header: newUser?.organization?.header_color || null });
 
       return { success: true, user: newUser };
     } catch (err) {
@@ -282,7 +287,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [user, setPrimaryColor]);
+  }, [user, setPrimaryColor, setSchoolColors]);
 
   const impersonateTenant = useCallback(async (id) => {
     setIsLoading(true);
@@ -346,6 +351,7 @@ export const AuthProvider = ({ children }) => {
       if (restoredUser?.organization?.primary_color) {
         setPrimaryColor(restoredUser.organization.primary_color);
       }
+      setSchoolColors({ header: restoredUser?.organization?.header_color || null });
 
       window.location.href = '/dashboard';
       return { success: true };
@@ -356,9 +362,21 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [setPrimaryColor]);
+  }, [setPrimaryColor, setSchoolColors]);
 
   const clearError = useCallback(() => setError(null), []);
+
+  // Lets a settings screen apply a change it just saved (e.g. the agent's
+  // own organization color scheme) to the in-memory user object immediately,
+  // without waiting for the next login/restoreUser round trip. Persists to
+  // localStorage too, matching every other place user state is written here.
+  const updateUser = useCallback((updater) => {
+    setUser((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   // ---------------- Context value ----------------
   const contextValue = useMemo(
@@ -381,6 +399,7 @@ export const AuthProvider = ({ children }) => {
       isImpersonating,
       clearError,
       permissions,
+      updateUser,
     }),
     [
       user,
@@ -401,6 +420,7 @@ export const AuthProvider = ({ children }) => {
       isImpersonating,
       clearError,
       permissions,
+      updateUser,
     ]
   );
 

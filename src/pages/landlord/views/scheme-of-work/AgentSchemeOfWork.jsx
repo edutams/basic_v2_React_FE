@@ -121,6 +121,12 @@ const AgentSchemeOfWork = ({ isTab = false }) => {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const printRef = useRef(null);
 
+  // Guards against an older, slower fetch (e.g. a previous Programme/Class/
+  // Subject/Term selection) resolving after a newer one and overwriting its
+  // correct rows/stats with stale data — every fetchScheme()/fetchAnalytics()
+  // call checks this before committing state.
+  const latestRequestId = useRef(0);
+
   // Print handler
   const handlePrint = useReactToPrint({
     contentRef: printRef,
@@ -246,25 +252,40 @@ const AgentSchemeOfWork = ({ isTab = false }) => {
 
   const fetchScheme = async (filters, termId) => {
     if (!filters.subject || !filters.classLevel || !termId) return;
+    const requestId = ++latestRequestId.current;
     setLoading(true);
     try {
-      const data = await landlordSchemeApi.fetchScheme({
-        filters: {
-          subject_id: filters.subject,
-          class_id: filters.classLevel,
-        },
-        term_id: termId,
-      });
+      // Run together and commit together: previously the analytics call
+      // was fired without waiting for it, so `loading` (and the stat
+      // cards' skeletons) flipped off as soon as the table rows arrived,
+      // showing the PREVIOUS filter's stats for a moment until the
+      // analytics response eventually caught up.
+      const [data] = await Promise.all([
+        landlordSchemeApi.fetchScheme({
+          filters: {
+            subject_id: filters.subject,
+            class_id: filters.classLevel,
+          },
+          term_id: termId,
+        }),
+        fetchAnalytics(filters, termId, requestId),
+      ]);
+
+      // A newer request (another filter/term change) already started —
+      // drop this one so its older response can't clobber the newer rows.
+      if (requestId !== latestRequestId.current) return;
       setRows(data);
-      fetchAnalytics(filters, termId);
     } catch (error) {
+      if (requestId !== latestRequestId.current) return;
       notify.error(
         error.response?.data?.error ||
           error.response?.data?.message ||
           'Failed to fetch scheme of work',
       );
     } finally {
-      setLoading(false);
+      if (requestId === latestRequestId.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -463,14 +484,19 @@ const AgentSchemeOfWork = ({ isTab = false }) => {
     setDeleteModalOpen(true);
   };
 
-  const fetchAnalytics = async (filters, termId) => {
+  const fetchAnalytics = async (filters, termId, requestId) => {
     try {
       const data = await landlordSchemeApi.getAnalytics({
         subject_id: filters.subject,
         class_id: filters.classLevel,
         term_id: termId,
       });
-      setAnalytics(data);
+      // Same stale-response guard as fetchScheme() — without it, switching
+      // filters/terms quickly could leave the stat cards showing an older
+      // selection's numbers after a newer one's table rows already loaded.
+      if (requestId === latestRequestId.current) {
+        setAnalytics(data);
+      }
     } catch (error) {
       console.error('Failed to fetch analytics', error);
     }

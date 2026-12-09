@@ -172,7 +172,7 @@ const OverviewTab = ({ data }) => {
                   color="textSecondary"
                   sx={{ display: 'block', lineHeight: 1.4 }}
                 >
-                  {row.handle} | {row.location}
+                  {row.handle}
                 </Typography>
               </Box>
             </Stack>
@@ -369,9 +369,9 @@ const OverviewTab = ({ data }) => {
   return (
     <Box sx={{ p: { xs: 1, md: 1.5 } }}>
       {/* alignItems: 'flex-start' — without it, Grid's default stretch makes
-          the shorter Recent Onboarding / Credit Facilities+Plan cards match
-          the tall Transaction chart's height, leaving a large dead blank
-          area at the bottom of each shorter card. */}
+          the shorter Recent Onboarding / Plan Distribution cards match the
+          tall Transaction chart's height, leaving a large dead blank area
+          at the bottom of each shorter card. */}
       <Grid container spacing={1.5} alignItems="flex-start">
         {/* Column 1: Transaction Chart */}
         <Grid size={{ xs: 12, md: 5 }}>
@@ -436,140 +436,14 @@ const OverviewTab = ({ data }) => {
           </Card>
         </Grid>
 
-        {/* Column 2: Credit Facilities + Plan Distribution side by side, with
-            Recent Onboarding School spanning the full width beneath both. */}
+        {/* Column 2: Plan Distribution, with Recent Onboarding School
+            spanning the full width beneath it. */}
         <Grid size={{ xs: 12, md: 7 }}>
           <Grid container spacing={1.5}>
-            {/* Credit Facilities Card */}
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Card
-                sx={{
-                  px: '3px',
-                  py: '3px',
-                  borderRadius: '14px',
-                  bgcolor: isDarkMode ? theme.palette.background.paper : '#ffffff',
-                  border: '1px solid',
-                  borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : '#E5E7EB',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                  transition:
-                    'transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease',
-                  cursor: 'pointer',
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    borderColor: '#94a3b8',
-                    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
-                  },
-                  overflow: 'hidden',
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                {/* Header Section */}
-                <Box
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Typography
-                      sx={{
-                        fontWeight: 700,
-                        color: theme.palette.text.primary,
-                        fontSize: '14px',
-                        letterSpacing: '0.2px',
-                      }}
-                    >
-                      Credit Facilities
-                    </Typography>
-                  </Box>
-                  <Box
-                    sx={{
-                      p: 0.6,
-                      background: schemeMap[1].bg,
-                      borderRadius: '4px',
-                      display: 'flex',
-                      color: schemeMap[1].color,
-                    }}
-                  >
-                    <IconChartBar size={18} strokeWidth={2.5} />
-                  </Box>
-                </Box>
-
-                {/* Content Section */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Box
-                    sx={{
-                      flex: 1.8,
-                      bgcolor: schemeMap[1].bg,
-                      borderRadius: '4px',
-                      p: 2,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'center',
-                      height: '100px',
-                      minWidth: 0,
-                    }}
-                  >
-                    <Typography
-                      variant="subtitle2"
-                      fontWeight={800}
-                      sx={{
-                        color: theme.palette.text.primary,
-                        mb: 1,
-                        fontSize: '12px',
-                        letterSpacing: '0.1px',
-                      }}
-                    >
-                      Total Credit
-                    </Typography>
-                    <Typography
-                      fontWeight={800}
-                      sx={{
-                        color: schemeMap[1].color,
-                        fontSize: '18px',
-                        lineHeight: 1,
-                        wordBreak: 'break-word',
-                      }}
-                    >
-                      ₦ 100,000,000
-                    </Typography>
-                  </Box>
-                  <Box
-                    sx={{
-                      flex: 1,
-                      textAlign: 'center',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Typography
-                      fontWeight={800}
-                      sx={{ color: theme.palette.text.primary, fontSize: '28px', lineHeight: 1 }}
-                    >
-                      1,000
-                    </Typography>
-                    <Typography
-                      sx={{
-                        fontWeight: 700,
-                        color: theme.palette.text.secondary,
-                        fontSize: '14px',
-                        mt: 0.5,
-                      }}
-                    >
-                      Schools
-                    </Typography>
-                  </Box>
-                </Box>
-              </Card>
-            </Grid>
-
-            {/* Plan Distribution Card */}
-            <Grid size={{ xs: 12, sm: 6 }}>
+            {/* Plan Distribution Card — full width now that Credit
+                Facilities (removed; not a real feature yet) no longer
+                shares this row. */}
+            <Grid size={{ xs: 12 }}>
               <Card
                 sx={{
                   px: '3px',
@@ -675,9 +549,9 @@ const OverviewTab = ({ data }) => {
               </Card>
             </Grid>
 
-            {/* Recent Onboarding School — spans the full width beneath both
-                cards above, with its own internal scroll since this list
-                only grows over time. */}
+            {/* Recent Onboarding School — spans the full width beneath the
+                Plan Distribution card above, with its own internal scroll
+                since this list only grows over time. */}
             <Grid size={{ xs: 12 }}>
               <Paper
                 elevation={0}

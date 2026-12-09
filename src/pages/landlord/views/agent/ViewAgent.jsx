@@ -32,6 +32,7 @@ import { AuthContext } from '@/context/AgentContext/auth';
 import { usePermissions } from '@/context/AgentContext/permissions';
 
 import agentApi from '@/api/landlord/organizations/agent';
+import { fetchTopRevenueTables } from './utils/topRevenueTables';
 import SchoolsTab from './components/SchoolsTab/SchoolsTab';
 import AgentModal from '@/components/landlord/add-agent/components/AgentModal';
 import ReusableModal from '@/components/shared/ReusableModal';
@@ -237,6 +238,15 @@ const ViewAgent = () => {
     fetchAnalytics();
   }, [refreshKey]);
 
+  const [topRevenue, setTopRevenue] = useState({ topAgents: [], topRevenueSchools: [] });
+
+  useEffect(() => {
+    if (!id) return;
+    fetchTopRevenueTables(id)
+      .then(setTopRevenue)
+      .catch((e) => console.error('Failed to fetch top revenue tables', e));
+  }, [id, refreshKey]);
+
   const mergedStats = useMemo(
     () => ({
       ...(agentData?.stats || {}),
@@ -413,7 +423,7 @@ const ViewAgent = () => {
 
               <Box>
                 <TabPanel value="1" sx={{ p: 0 }}>
-                  <OverviewTab data={agentData} />
+                  <OverviewTab data={{ ...agentData, ...topRevenue }} />
                 </TabPanel>
 
                 <TabPanel value="2" sx={{ p: 1.5 }}>
@@ -478,6 +488,8 @@ const ViewAgent = () => {
       <TotalTransactionModal
         open={isTransactionModalOpen}
         onClose={() => setIsTransactionModalOpen(false)}
+        transactionVolume={analytics?.transactionVolume ?? 0}
+        transactionPending={analytics?.transactionPending ?? 0}
       />
 
       <TotalSubAgentModal

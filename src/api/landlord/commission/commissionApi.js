@@ -29,9 +29,14 @@ export const getTransactions = async ({ organizationId, from, to, search, type }
 
 // Every organization under the caller (their full subtree), each with its
 // own commission%, commission_type, school count, and computed earnings —
-// powers the Overview/Manage/by-Subscription/by-Transaction tabs.
-export const getOrganizations = async () => {
-  const res = await api.get('/v1/landlord/commission/organizations');
+// powers the Overview/Manage/by-Subscription/by-Transaction tabs. Pass
+// organizationId to report on a specific agent's own sub-organizations
+// instead of the caller's (e.g. the "Top Agents by Revenue" table on that
+// agent's own view page).
+export const getOrganizations = async ({ organizationId } = {}) => {
+  const res = await api.get('/v1/landlord/commission/organizations', {
+    params: { organization_id: organizationId },
+  });
   return res.data;
 };
 

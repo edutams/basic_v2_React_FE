@@ -21,6 +21,7 @@ import { AuthContext } from '@/context/AgentContext/auth';
 
 import agentApi from '@/api/landlord/organizations/agent';
 import activityLogApi from '@/api/landlord/activity-log/activityLogApi';
+import { fetchTopRevenueTables } from './utils/topRevenueTables';
 import SchoolsTab from './components/SchoolsTab/SchoolsTab';
 import AgentModal from '@/components/landlord/add-agent/components/AgentModal';
 import RegisterSchoolForm from '@/components/landlord/add-school/component/RegisterSchool';
@@ -176,6 +177,15 @@ const AgentDashboard = () => {
     };
     fetchLoginActivities();
   }, [refreshKey]);
+
+  const [topRevenue, setTopRevenue] = useState({ topAgents: [], topRevenueSchools: [] });
+
+  useEffect(() => {
+    if (!id) return;
+    fetchTopRevenueTables(id)
+      .then(setTopRevenue)
+      .catch((e) => console.error('Failed to fetch top revenue tables', e));
+  }, [id, refreshKey]);
 
   const BCrumb = [{ to: '/dashboard', title: 'Home' }, { title: 'Dashboard' }];
   const isDark = theme.palette.mode === 'dark';
@@ -342,6 +352,7 @@ const AgentDashboard = () => {
                         ...agentData,
                         planDistribution: analytics?.planDistribution ?? agentData?.planDistribution ?? [],
                         totalOrganizations: analytics?.totalOrganizations ?? 0,
+                        ...topRevenue,
                       }}
                     />
                   </TabPanel>
@@ -407,6 +418,8 @@ const AgentDashboard = () => {
         <TotalTransactionModal
           open={isTransactionModalOpen}
           onClose={() => setIsTransactionModalOpen(false)}
+          transactionVolume={analytics?.transactionVolume ?? 0}
+          transactionPending={analytics?.transactionPending ?? 0}
         />
         <TotalSubAgentModal
           open={isSubAgentModalOpen}

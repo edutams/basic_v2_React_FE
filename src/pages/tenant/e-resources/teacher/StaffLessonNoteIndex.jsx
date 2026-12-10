@@ -25,8 +25,11 @@ import {
   IconArrowLeft,
   IconBook,
   IconCheck,
+  IconClipboardList,
   IconExternalLink,
   IconGauge,
+  IconListCheck,
+  IconMessageChatbot,
   IconNotes,
   IconProgressCheck,
   IconUserCircle,
@@ -44,6 +47,7 @@ import {
 import { tenantLessonNoteApi } from '@/api/tenant/e-resources/lessonNoteApi';
 import StatCard from '@/components/shared/StatCard';
 import LessonContentTab from './LessonContentTab';
+import AiChatTab from './AiChatTab';
 
 const BCrumb = [
   { to: '/', title: 'Dashboard' },
@@ -55,12 +59,17 @@ const BCrumb = [
 // base64url-encoded token (see handleOpenSubject) instead of named ids.
 const SUBJECT_WORKSPACE_PATH = '/e-resources/lesson-note';
 
-// Workspace tabs — same order as the basic app's SubjectContentView:
-// 1 Lesson Plan, 2 Lesson Note, 3 Video Content.
+// Workspace tabs — Lesson Plan / Lesson Note / Video Content match the basic
+// app's SubjectContentView; Activity, Assessment and Ai Chat are new, carried
+// over from sef_project's ELearningController (Activity and Assessment are
+// distinct generated artefacts from Lesson Note, not the same content).
 const CONTENT_TABS = [
   { key: 'plan', label: 'Lesson Plan', Icon: IconBook },
   { key: 'note', label: 'Lesson Note', Icon: IconNotes },
   { key: 'video', label: 'Video Content', Icon: IconVideo },
+  { key: 'activity', label: 'Activity', Icon: IconClipboardList },
+  { key: 'assessment', label: 'Assessment', Icon: IconListCheck },
+  { key: 'chat', label: 'Ai Chat', Icon: IconMessageChatbot },
 ];
 
 // Class Register-style Session options: unique sessions from session terms
@@ -375,6 +384,66 @@ const SubjectCard = ({ item, onSelect }) => {
         >
           Manage Content
         </Button>
+      </Box>
+    </Paper>
+  );
+};
+
+// Mirrors SubjectCard's header/progress/banner/footer sections so the
+// loading state reserves the same height — a flat `height={140}` rectangle
+// collapses then pops to the real ~280px card the instant data arrives.
+const SubjectCardSkeleton = () => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        borderRadius: '16px',
+        border: '2px solid',
+        borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#e2e8f0',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        overflow: 'hidden',
+      }}
+    >
+      <Box
+        sx={{
+          p: 1.5,
+          borderBottom: '1px solid',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.06)',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexGrow: 1 }}>
+            <Skeleton variant="rounded" width={36} height={36} sx={{ borderRadius: '10px', flexShrink: 0 }} />
+            <Skeleton variant="text" width="60%" height={22} />
+          </Box>
+          <Skeleton variant="rounded" width={64} height={22} sx={{ borderRadius: '6px', flexShrink: 0 }} />
+        </Box>
+        <Skeleton variant="text" width="45%" height={16} sx={{ mb: 1 }} />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Skeleton variant="text" width="30%" height={16} />
+          <Skeleton variant="rounded" width={72} height={22} sx={{ borderRadius: '6px' }} />
+        </Box>
+      </Box>
+
+      <Box sx={{ p: 1.5, flexGrow: 1, display: 'flex', flexDirection: 'column', gap: 1.75 }}>
+        <Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+            <Skeleton variant="text" width="50%" height={18} />
+            <Skeleton variant="text" width="10%" height={18} />
+          </Box>
+          <Skeleton variant="rounded" height={7} sx={{ borderRadius: 4 }} />
+          <Skeleton variant="text" width="70%" height={16} sx={{ mx: 'auto', mt: 0.5 }} />
+        </Box>
+        <Skeleton variant="rounded" height={28} sx={{ borderRadius: '8px', mt: 'auto' }} />
+      </Box>
+
+      <Box sx={{ p: 1.25, pt: 1, borderTop: '1px solid', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F3F4F6' }}>
+        <Skeleton variant="rounded" height={32} sx={{ borderRadius: '8px' }} />
       </Box>
     </Paper>
   );
@@ -1110,9 +1179,9 @@ const StaffLessonNoteIndex = () => {
             <>
               {loadingSubjects ? (
                 <Grid container spacing={2}>
-                  {[0, 1, 2].map((item) => (
-                    <Grid key={item} size={{ xs: 12, md: 4 }}>
-                      <Skeleton variant="rounded" height={140} sx={{ borderRadius: '14px' }} />
+                  {Array.from({ length: 8 }, (_, item) => (
+                    <Grid key={item} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+                      <SubjectCardSkeleton />
                     </Grid>
                   ))}
                 </Grid>
@@ -1204,6 +1273,26 @@ const StaffLessonNoteIndex = () => {
                     <LessonContentTab
                       key={`video-${editorContext.schemeOfWorkId}-${editorContext.subTopicsId}`}
                       type="video"
+                      context={editorContext}
+                    />
+                  )}
+                  {activeContentTab === 3 && (
+                    <LessonContentTab
+                      key={`activity-${editorContext.schemeOfWorkId}-${editorContext.subTopicsId}`}
+                      type="activity"
+                      context={editorContext}
+                    />
+                  )}
+                  {activeContentTab === 4 && (
+                    <LessonContentTab
+                      key={`assessment-${editorContext.schemeOfWorkId}-${editorContext.subTopicsId}`}
+                      type="assessment"
+                      context={editorContext}
+                    />
+                  )}
+                  {activeContentTab === 5 && (
+                    <AiChatTab
+                      key={`chat-${editorContext.schemeOfWorkId}-${editorContext.subTopicsId}`}
                       context={editorContext}
                     />
                   )}

@@ -136,6 +136,50 @@ export const tenantLessonNoteApi = {
     );
     return response.data;
   },
+  // Activity (new, distinct from Lesson Note — generated via /activity/create)
+  getLessonActivity: async (schemeOfWorkId, data = {}) => {
+    const response = await tenantApi.post(`/e-resources/lesson-note/activity/${schemeOfWorkId}`, data);
+    return response.data;
+  },
+  generateLessonActivityAi: async (schemeOfWorkId, teacherId, data) => {
+    const response = await tenantApi.post(
+      `/e-resources/lesson-note/activity/${schemeOfWorkId}/${teacherId}/generate-ai`,
+      data,
+    );
+    return response.data;
+  },
+  updateLessonActivity: async (data) => {
+    const response = await tenantApi.post('/e-resources/lesson-note/activity/update', data);
+    return response.data;
+  },
+  // Assessment (new — generated via /assessment/formative/automatic)
+  getLessonAssessment: async (schemeOfWorkId, data = {}) => {
+    const response = await tenantApi.post(`/e-resources/lesson-note/assessment/${schemeOfWorkId}`, data);
+    return response.data;
+  },
+  generateLessonAssessmentAi: async (schemeOfWorkId, teacherId, data) => {
+    const response = await tenantApi.post(
+      `/e-resources/lesson-note/assessment/${schemeOfWorkId}/${teacherId}/generate-ai`,
+      data,
+    );
+    return response.data;
+  },
+  updateLessonAssessment: async (data) => {
+    const response = await tenantApi.post('/e-resources/lesson-note/assessment/update', data);
+    return response.data;
+  },
+  // AI Chat ("Ask AI" tip) — question/answer transcript per subtopic
+  getLessonChatHistory: async (schemeOfWorkId, data = {}) => {
+    const response = await tenantApi.post(`/e-resources/lesson-note/chat/${schemeOfWorkId}`, data);
+    return response.data;
+  },
+  askLessonChatAi: async (schemeOfWorkId, teacherId, data) => {
+    const response = await tenantApi.post(
+      `/e-resources/lesson-note/chat/${schemeOfWorkId}/${teacherId}/ask`,
+      data,
+    );
+    return response.data;
+  },
   getTeacherProgress: async (schemeOfWorkId, data) => {
     const response = await tenantApi.post(
       `/e-resources/lesson-note/teacher-progress/${schemeOfWorkId}`,

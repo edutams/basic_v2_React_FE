@@ -27,7 +27,9 @@ import {
   IconBulb,
   IconCheck,
   IconChevronRight,
+  IconClipboardList,
   IconInfoCircle,
+  IconListCheck,
   IconNotes,
   IconPlayerPlay,
   IconRefresh,
@@ -107,6 +109,39 @@ const TAB_CONFIG = {
       'AI will generate a video link for this topic based on your subject, class and subtopic. Any existing AI video link will be overwritten. Continue?',
     aiSuccess: 'Video link generated successfully',
     viewLabel: 'Video Preview',
+  },
+  activity: {
+    label: 'Activity',
+    Icon: IconClipboardList,
+    accent: '#0EA5E9',
+    accentLight: 'rgba(14,165,233,0.1)',
+    storedKey: null,
+    aiKey: 'lesson_activity',
+    emptyTitle: 'No activity yet',
+    emptyHint: 'Let AI draft a classroom activity for this subtopic.',
+    aiConfirmTitle: 'Generate Activity with AI',
+    aiConfirmText:
+      'AI will draft a classroom activity for this topic based on your subject, class and subtopic. Any existing AI content will be overwritten. Continue?',
+    aiSuccess: 'Activity generated successfully',
+    viewLabel: 'Activity Preview',
+    noUpload: true,
+  },
+  assessment: {
+    label: 'Assessment',
+    Icon: IconListCheck,
+    accent: '#DC2626',
+    accentLight: 'rgba(220,38,38,0.1)',
+    storedKey: null,
+    aiKey: 'lesson_assessment',
+    emptyTitle: 'No assessment yet',
+    emptyHint: 'Let AI draft formative assessment questions for this subtopic.',
+    aiConfirmTitle: 'Generate Assessment with AI',
+    aiConfirmText:
+      'AI will draft formative assessment questions for this topic based on your subject and subtopic. Any existing AI content will be overwritten. Continue?',
+    aiSuccess: 'Assessment generated successfully',
+    viewLabel: 'Assessment Preview',
+    noUpload: true,
+    isQuestionList: true,
   },
 };
 
@@ -299,6 +334,7 @@ const LessonContentTab = ({ type, context }) => {
   const { user } = useAuth();
   const cfg = TAB_CONFIG[type] ?? TAB_CONFIG.note;
   const isVideo = type === 'video';
+  const showSidebar = type === 'plan' || type === 'note' || isVideo;
 
   const schemeOfWorkId = context?.schemeOfWorkId ?? '';
   const staffSubjectId = context?.staffSubjectId ?? '';
@@ -318,10 +354,10 @@ const LessonContentTab = ({ type, context }) => {
   const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
   const [approving, setApproving] = useState(false);
 
-  const stored = record?.[cfg.storedKey] ?? null;
+  const stored = cfg.storedKey ? (record?.[cfg.storedKey] ?? null) : null;
   const aiContent = record?.[cfg.aiKey] ?? null;
-  const hasContent = Boolean(stored || aiContent);
-  const hasAiContent = Boolean(aiContent);
+  const hasAiContent = Array.isArray(aiContent) ? aiContent.length > 0 : Boolean(aiContent);
+  const hasContent = Boolean(stored) || hasAiContent;
   const status = record?.status ?? null;
   const contextMissing = !schemeOfWorkId || !staffSubjectId;
   const isApproved = status === 'active';
@@ -335,23 +371,27 @@ const LessonContentTab = ({ type, context }) => {
     // array would re-run this effect on every render.
     const scope = subTopicsId ? { sub_topics_id: Number(subTopicsId) } : {};
     try {
+      const scopedPayload = { staff_subject_id: staffSubjectId, ...scope };
       const res =
         type === 'plan'
-          ? await tenantLessonNoteApi.getLessonPlans(schemeOfWorkId, {
-              staff_subject_id: staffSubjectId,
-              ...scope,
-            })
+          ? await tenantLessonNoteApi.getLessonPlans(schemeOfWorkId, scopedPayload)
           : type === 'video'
-            ? await tenantLessonNoteApi.getLessonVideos(schemeOfWorkId, {
-                staff_subject_id: staffSubjectId,
-                ...scope,
-              })
-            : await tenantLessonNoteApi.getLessonNotes(schemeOfWorkId, {
-                staff_subject_id: staffSubjectId,
-                ...scope,
-              });
+            ? await tenantLessonNoteApi.getLessonVideos(schemeOfWorkId, scopedPayload)
+            : type === 'activity'
+              ? await tenantLessonNoteApi.getLessonActivity(schemeOfWorkId, scopedPayload)
+              : type === 'assessment'
+                ? await tenantLessonNoteApi.getLessonAssessment(schemeOfWorkId, scopedPayload)
+                : await tenantLessonNoteApi.getLessonNotes(schemeOfWorkId, scopedPayload);
       const payload =
-        type === 'plan' ? res?.lesson_plans : type === 'video' ? res?.lesson_videos : res?.lesson_notes;
+        type === 'plan'
+          ? res?.lesson_plans
+          : type === 'video'
+            ? res?.lesson_videos
+            : type === 'activity'
+              ? (res?.lesson_activity ? { lesson_activity: res.lesson_activity } : null)
+              : type === 'assessment'
+                ? (res?.lesson_assessment?.length ? { lesson_assessment: res.lesson_assessment } : null)
+                : res?.lesson_notes;
       setRecord(payload ?? null);
     } catch (err) {
       notify.error(apiErrorMessage(err, `Failed to load the ${cfg.label.toLowerCase()}`));
@@ -407,6 +447,10 @@ const LessonContentTab = ({ type, context }) => {
         await tenantLessonNoteApi.generateLessonPlanAi(schemeOfWorkId, user?.id, payload);
       } else if (type === 'video') {
         await tenantLessonNoteApi.generateLessonVideoAi(schemeOfWorkId, user?.id, payload);
+      } else if (type === 'activity') {
+        await tenantLessonNoteApi.generateLessonActivityAi(schemeOfWorkId, user?.id, payload);
+      } else if (type === 'assessment') {
+        await tenantLessonNoteApi.generateLessonAssessmentAi(schemeOfWorkId, user?.id, payload);
       } else {
         await tenantLessonNoteApi.generateLessonNoteAi(schemeOfWorkId, user?.id, payload);
       }
@@ -492,11 +536,26 @@ const LessonContentTab = ({ type, context }) => {
     <Box>
       <Grid container spacing={1}>
         {/* ── Main column ─────────────────────────────────────────────── */}
-        <Grid size={{ xs: 12, lg: 8 }}>
+        <Grid size={{ xs: 12, lg: showSidebar ? 8 : 12 }}>
 
           {/* ── Action chooser row (matches basic: Upload | AI) ───────── */}
           <Grid container spacing={1} mb={1}>
-            {isVideo ? (
+            {cfg.noUpload ? (
+              <Grid size={{ xs: 12 }}>
+                <ActionCard
+                  icon={hasAiContent ? IconRefresh : IconSparkles}
+                  title={hasAiContent ? 'Re-generate with AI' : 'Generate with AI'}
+                  subtitle={
+                    hasAiContent
+                      ? `Generate fresh ${cfg.label.toLowerCase()} content for this subtopic`
+                      : `Let AI draft the ${cfg.label.toLowerCase()} for this subtopic`
+                  }
+                  variant={hasAiContent ? 'regenerate' : 'ai'}
+                  busy={generating}
+                  onClick={() => setConfirmOpen(true)}
+                />
+              </Grid>
+            ) : isVideo ? (
               <>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <ActionCard
@@ -586,8 +645,74 @@ const LessonContentTab = ({ type, context }) => {
             </Paper>
           )}
 
-          {/* ── Saved content viewer (plan / note) ──────────────────── */}
-          {!loading && hasContent && !isVideo && (
+          {/* ── Saved assessment viewer (question list, not free text) ── */}
+          {!loading && hasContent && cfg.isQuestionList && (
+            <Card
+              variant="outlined"
+              sx={{
+                borderRadius: '14px',
+                borderWidth: 2,
+                borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#E5E7EB',
+                boxShadow: cardElevation,
+              }}
+            >
+              <CardContent>
+                <Stack direction="row" spacing={1} alignItems="center" mb={1.5}>
+                  <cfg.Icon size={18} color={cfg.accent} />
+                  <Typography variant="subtitle1" fontWeight={700}>
+                    Saved {cfg.label}
+                  </Typography>
+                  <Chip
+                    label="AI generated"
+                    size="small"
+                    icon={<IconSparkles size={11} />}
+                    sx={{ fontSize: 10, fontWeight: 600, bgcolor: 'rgba(139,92,246,0.1)', color: '#7C3AED' }}
+                  />
+                </Stack>
+                <Divider sx={{ mb: 1.5 }} />
+                <Stack spacing={1.5}>
+                  {(aiContent || []).map((q, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: '10px',
+                        bgcolor: isDark ? 'rgba(255,255,255,0.02)' : '#FAFAFA',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                      }}
+                    >
+                      <Stack direction="row" spacing={1} alignItems="flex-start" justifyContent="space-between">
+                        <Typography variant="body2" fontWeight={600} sx={{ flex: 1 }}>
+                          {i + 1}. {q.question || q.text || JSON.stringify(q)}
+                        </Typography>
+                        {q.type && (
+                          <Chip size="small" label={q.type} sx={{ fontSize: 10, fontWeight: 600, flexShrink: 0 }} />
+                        )}
+                      </Stack>
+                      {Array.isArray(q.options) && q.options.length > 0 && (
+                        <Stack spacing={0.4} mt={1} pl={2}>
+                          {q.options.map((opt, oi) => (
+                            <Typography key={oi} variant="caption" color="text.secondary">
+                              {String.fromCharCode(65 + oi)}. {opt}
+                            </Typography>
+                          ))}
+                        </Stack>
+                      )}
+                      {q.answer && (
+                        <Typography variant="caption" color="success.main" sx={{ display: 'block', mt: 1, fontWeight: 600 }}>
+                          Answer: {q.answer}
+                        </Typography>
+                      )}
+                    </Box>
+                  ))}
+                </Stack>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ── Saved content viewer (plan / note / activity) ───────── */}
+          {!loading && hasContent && !isVideo && !cfg.isQuestionList && (
             <Card
               variant="outlined"
               sx={{
@@ -846,7 +971,9 @@ const LessonContentTab = ({ type, context }) => {
           )}
         </Grid>
 
-        {/* ── Sidebar ─────────────────────────────────────────────────── */}
+        {/* ── Sidebar (plan / note / video only — activity & assessment are
+            self-contained, single-purpose tabs with nothing else to show) ── */}
+        {showSidebar && (
         <Grid size={{ xs: 12, lg: 4 }}>
 
           {/* Tips (Lesson Plan) — neutral, bordered, no color wash */}
@@ -1096,6 +1223,7 @@ const LessonContentTab = ({ type, context }) => {
             </Card>
           )}
         </Grid>
+        )}
       </Grid>
 
       {/* ── AI generation confirmation modal ───────────────────────────── */}

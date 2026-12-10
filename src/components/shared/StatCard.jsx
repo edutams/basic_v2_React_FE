@@ -57,35 +57,87 @@ StatSubtitleParts.propTypes = {
   ).isRequired,
 };
 
-const StatCardSkeleton = ({ isDark, theme }) => (
-  <Paper
-    elevation={0}
-    sx={{
-      borderRadius: '14px',
-      p: '14px',
-      width: '100%',
-      height: '100%',
-      boxSizing: 'border-box',
-      bgcolor: isDark ? theme.palette.background.paper : '#ffffff',
-      border: '1px solid',
-      borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#94a3b8',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    }}
-  >
-    <Skeleton
-      variant="rounded"
-      width={40}
-      height={40}
-      sx={{ borderRadius: '12px', flexShrink: 0 }}
-    />
-    <Box sx={{ flexGrow: 1, pl: 1, textAlign: 'right' }}>
-      <Skeleton variant="text" width="50%" height={28} sx={{ ml: 'auto' }} />
-      <Skeleton variant="text" width="40%" height={16} sx={{ ml: 'auto' }} />
-    </Box>
-  </Paper>
-);
+// Mirrors cardContent's exact structure (icon row + content column + the
+// reserved progress row) instead of a generic fixed shape — a skeleton
+// shaped differently from what replaces it causes the whole stats row to
+// jump/leave blank space the instant real data arrives.
+const StatCardSkeleton = ({
+  isDark,
+  theme,
+  hideIcon = false,
+  align = 'right',
+  subtitle,
+  reserveProgressRow = true,
+  countFontSize,
+}) => {
+  const isLeft = align === 'left';
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        borderRadius: '14px',
+        p: '14px',
+        width: '100%',
+        height: '100%',
+        boxSizing: 'border-box',
+        bgcolor: isDark ? theme.palette.background.paper : '#ffffff',
+        border: '1px solid',
+        borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#94a3b8',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+      }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: isLeft ? 'flex-start' : 'space-between',
+          gap: isLeft ? 1.25 : 0,
+        }}
+      >
+        {!hideIcon && (
+          <Skeleton
+            variant="rounded"
+            width={40}
+            height={40}
+            sx={{ borderRadius: '12px', flexShrink: 0 }}
+          />
+        )}
+        <Box
+          sx={{
+            flexGrow: isLeft ? 0 : 1,
+            minWidth: 0,
+            pl: isLeft ? 0 : 1,
+            textAlign: isLeft ? 'left' : 'right',
+          }}
+        >
+          <Skeleton
+            variant="text"
+            width={isLeft ? '70%' : '50%'}
+            height={countFontSize ?? (isLeft ? 24 : 22)}
+            sx={{ ml: isLeft ? 0 : 'auto' }}
+          />
+          <Skeleton
+            variant="text"
+            width="60%"
+            height={16}
+            sx={{ mt: 0.5, ml: isLeft ? 0 : 'auto' }}
+          />
+          {subtitle && (
+            <Skeleton
+              variant="text"
+              width="40%"
+              height={14}
+              sx={{ mt: 0.25, ml: isLeft ? 0 : 'auto' }}
+            />
+          )}
+        </Box>
+      </Box>
+      {reserveProgressRow && <Box sx={{ minHeight: 20 }} />}
+    </Paper>
+  );
+};
 
 const StatCard = ({
   count,
@@ -121,7 +173,17 @@ const StatCard = ({
   const isLeft = align === 'left';
 
   if (loading) {
-    return <StatCardSkeleton isDark={isDark} theme={theme} />;
+    return (
+      <StatCardSkeleton
+        isDark={isDark}
+        theme={theme}
+        hideIcon={hideIcon}
+        align={align}
+        subtitle={subtitle}
+        reserveProgressRow={reserveProgressRow}
+        countFontSize={countFontSize}
+      />
+    );
   }
 
   const cardContent = (

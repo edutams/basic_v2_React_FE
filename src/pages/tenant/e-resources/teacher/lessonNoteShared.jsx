@@ -394,7 +394,7 @@ export const DocxPreview = ({ url, height = 480 }) => {
   );
 };
 
-const parseChatMessage = (raw) => {
+export const parseChatMessage = (raw) => {
   if (!raw) return { text: '', media: '' };
   if (typeof raw === 'object') return { text: raw.text ?? '', media: raw.media ?? '' };
   try {
@@ -575,20 +575,20 @@ const AVATAR_PALETTE = [
   { bg: '#CCFBF1', color: '#0D9488' },
 ];
 
-const avatarScheme = (seed) => {
+export const avatarScheme = (seed) => {
   const text = String(seed ?? '');
   let hash = 0;
   for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
   return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
 };
 
-const initialsOf = (name) => {
+export const initialsOf = (name) => {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
   return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase();
 };
 
-const relativeTime = (value) => {
+export const relativeTime = (value) => {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';

@@ -493,7 +493,7 @@ const MessagingTab = () => {
         </Box>
         <Box sx={{ p: 2, pb: 1.5 }}>
           <Grid container spacing={1.5} alignItems="center">
-            <Grid size={{ xs: 12, sm: 6, md: 2.5 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 2 }}>
               <FormControl fullWidth size="small">
                 <InputLabel>Session</InputLabel>
                 <Select
@@ -517,7 +517,7 @@ const MessagingTab = () => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 2.5 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 2 }}>
               <FormControl fullWidth size="small">
                 <InputLabel>Term</InputLabel>
                 <Select
@@ -535,7 +535,7 @@ const MessagingTab = () => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 2.5 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 2 }}>
               <FormControl fullWidth size="small">
                 <InputLabel>Programme</InputLabel>
                 <Select
@@ -554,7 +554,7 @@ const MessagingTab = () => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 2.5 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 2 }}>
               <FormControl fullWidth size="small">
                 <InputLabel>Class(es)</InputLabel>
                 <Select
@@ -581,7 +581,7 @@ const MessagingTab = () => {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid size={{ xs: 12, md: 2 }}>
+            <Grid size={{ xs: 12, sm: 12, md: 4 }}>
               <Stack
                 direction={{ xs: 'row', sm: 'row' }}
                 spacing={1}
@@ -605,7 +605,7 @@ const MessagingTab = () => {
                       flex: {
                         xs: '1 1 calc(50% - 4px)',
                         sm: '1 1 calc(33.33% - 8px)',
-                        md: '1 1 calc(100% - 8px)',
+                        md: '1 1 calc(33.33% - 8px)',
                       },
                       minWidth: { xs: 0, md: 0 },
                       px: { xs: 1, md: 1.5 },

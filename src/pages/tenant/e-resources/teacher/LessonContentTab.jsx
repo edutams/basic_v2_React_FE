@@ -443,18 +443,36 @@ const LessonContentTab = ({ type, context }) => {
         staff_subject_id: staffSubjectId,
         ...subtopicScope,
       };
+      let res;
       if (type === 'plan') {
-        await tenantLessonNoteApi.generateLessonPlanAi(schemeOfWorkId, user?.id, payload);
+        res = await tenantLessonNoteApi.generateLessonPlanAi(schemeOfWorkId, user?.id, payload);
       } else if (type === 'video') {
-        await tenantLessonNoteApi.generateLessonVideoAi(schemeOfWorkId, user?.id, payload);
+        res = await tenantLessonNoteApi.generateLessonVideoAi(schemeOfWorkId, user?.id, payload);
       } else if (type === 'activity') {
-        await tenantLessonNoteApi.generateLessonActivityAi(schemeOfWorkId, user?.id, payload);
+        res = await tenantLessonNoteApi.generateLessonActivityAi(schemeOfWorkId, user?.id, payload);
       } else if (type === 'assessment') {
-        await tenantLessonNoteApi.generateLessonAssessmentAi(schemeOfWorkId, user?.id, payload);
+        res = await tenantLessonNoteApi.generateLessonAssessmentAi(schemeOfWorkId, user?.id, payload);
       } else {
-        await tenantLessonNoteApi.generateLessonNoteAi(schemeOfWorkId, user?.id, payload);
+        res = await tenantLessonNoteApi.generateLessonNoteAi(schemeOfWorkId, user?.id, payload);
       }
-      notify.success(cfg.aiSuccess);
+
+      // The AI service can report success before the content for this
+      // artefact has actually finished generating on its end (confirmed
+      // live: a note can come back with data: "" the moment it's created).
+      // A plain "success" toast with nothing to show for it just looks
+      // broken, so tell the teacher to check back instead.
+      const generatedContent = res?.data;
+      const isEmpty = Array.isArray(generatedContent)
+        ? generatedContent.length === 0
+        : !generatedContent;
+
+      if (isEmpty) {
+        notify.warning(
+          `${cfg.label} generation was accepted, but the AI service hasn't finished writing the content yet. Check back in a minute and click Generate again if it's still empty.`,
+        );
+      } else {
+        notify.success(cfg.aiSuccess);
+      }
       await load();
     } catch (err) {
       notify.error(aiErrorMessage(err));
@@ -563,7 +581,6 @@ const LessonContentTab = ({ type, context }) => {
                     title={hasContent ? 'Re-upload' : 'Create from scratch'}
                     subtitle={hasContent ? 'Upload a new video file' : 'Upload a video file to start'}
                     variant="upload"
-                    busy={generating}
                     onClick={() => setUploadModalOpen(true)}
                   />
                 </Grid>
@@ -586,7 +603,6 @@ const LessonContentTab = ({ type, context }) => {
                     title={hasContent ? 'Re-upload' : 'Create from scratch'}
                     subtitle={hasContent ? 'Upload a new Word document' : 'Upload a Word document (.doc, .docx)'}
                     variant="upload"
-                    busy={generating}
                     onClick={() => setUploadModalOpen(true)}
                   />
                 </Grid>

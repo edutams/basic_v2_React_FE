@@ -657,6 +657,7 @@ const AgentSchemeOfWork = ({ isTab = false }) => {
               count={stat.count}
               icon={stat.icon}
               colorIndex={stat.colorIndex}
+              loading={loading}
             />
           </Grid>
         ))}

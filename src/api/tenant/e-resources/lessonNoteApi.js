@@ -152,6 +152,10 @@ export const tenantLessonNoteApi = {
     const response = await tenantApi.post('/e-resources/lesson-note/activity/update', data);
     return response.data;
   },
+  uploadLessonActivity: async (data) => {
+    const response = await tenantApi.post('/e-resources/lesson-note/activity/upload', data);
+    return response.data;
+  },
   // Assessment (new — generated via /assessment/formative/automatic)
   getLessonAssessment: async (schemeOfWorkId, data = {}) => {
     const response = await tenantApi.post(`/e-resources/lesson-note/assessment/${schemeOfWorkId}`, data);

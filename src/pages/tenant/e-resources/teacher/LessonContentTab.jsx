@@ -118,13 +118,12 @@ const TAB_CONFIG = {
     storedKey: null,
     aiKey: 'lesson_activity',
     emptyTitle: 'No activity yet',
-    emptyHint: 'Let AI draft a classroom activity for this subtopic.',
+    emptyHint: 'Upload a Word document or let AI draft a classroom activity for this subtopic.',
     aiConfirmTitle: 'Generate Activity with AI',
     aiConfirmText:
-      'AI will draft a classroom activity for this topic based on your subject, class and subtopic. Any existing AI content will be overwritten. Continue?',
+      'AI will draft a classroom activity for this topic based on your subject, class and subtopic. Any existing content will be overwritten. Continue?',
     aiSuccess: 'Activity generated successfully',
     viewLabel: 'Activity Preview',
-    noUpload: true,
   },
   assessment: {
     label: 'Assessment',
@@ -499,6 +498,14 @@ const LessonContentTab = ({ type, context }) => {
         ...subtopicScope,
       });
       notify.success('Lesson plan document uploaded successfully');
+    } else if (type === 'activity') {
+      await tenantLessonNoteApi.uploadLessonActivity({
+        scheme_of_work_id: Number(schemeOfWorkId),
+        staff_subject_id: staffSubjectId,
+        textData: dataUrl,
+        ...subtopicScope,
+      });
+      notify.success('Activity document uploaded successfully');
     } else {
       await tenantLessonNoteApi.addlessonNoteContent({
         scheme_of_work_id: Number(schemeOfWorkId),

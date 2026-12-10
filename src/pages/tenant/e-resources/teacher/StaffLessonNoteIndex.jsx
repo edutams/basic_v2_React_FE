@@ -67,9 +67,10 @@ const CONTENT_TABS = [
   { key: 'plan', label: 'Lesson Plan', Icon: IconBook },
   { key: 'note', label: 'Lesson Note', Icon: IconNotes },
   { key: 'video', label: 'Video Content', Icon: IconVideo },
-  { key: 'activity', label: 'Activity', Icon: IconClipboardList },
-  { key: 'assessment', label: 'Assessment', Icon: IconListCheck },
-  { key: 'chat', label: 'Ai Chat', Icon: IconMessageChatbot },
+  // Activity / Assessment / Ai Chat tabs disabled on request (not ready yet).
+  // { key: 'activity', label: 'Activity', Icon: IconClipboardList },
+  // { key: 'assessment', label: 'Assessment', Icon: IconListCheck },
+  // { key: 'chat', label: 'Ai Chat', Icon: IconMessageChatbot },
 ];
 
 // Class Register-style Session options: unique sessions from session terms
@@ -1281,6 +1282,7 @@ const StaffLessonNoteIndex = () => {
                       context={editorContext}
                     />
                   )}
+                  {/* Activity / Assessment / Ai Chat tabs disabled on request (not ready yet).
                   {activeContentTab === 3 && (
                     <LessonContentTab
                       key={`activity-${editorContext.schemeOfWorkId}-${editorContext.subTopicsId}`}
@@ -1301,6 +1303,7 @@ const StaffLessonNoteIndex = () => {
                       context={editorContext}
                     />
                   )}
+                  */}
                 </Box>
               )}
             </>

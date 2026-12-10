@@ -78,8 +78,18 @@ const renderInlineMarkdown = (text) => {
   return html;
 };
 
+// The curri AI service sometimes returns several "### Heading" sections
+// run together on one line with no newline in between (seen in lesson
+// activity content) — markdownToHtml only recognises a heading at the
+// start of a line, so without this the first heading swallows every
+// later "### " marker as plain text instead of starting a new block.
+const normalizeSquashedMarkdown = (text) =>
+  String(text)
+    .replace(/\s*(#{1,6}\s+)/g, '\n$1')
+    .trim();
+
 export const markdownToHtml = (markdown) => {
-  const lines = String(markdown).replace(/\r\n/g, '\n').split('\n');
+  const lines = normalizeSquashedMarkdown(markdown).replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let listType = null;
   let codeBlock = null;

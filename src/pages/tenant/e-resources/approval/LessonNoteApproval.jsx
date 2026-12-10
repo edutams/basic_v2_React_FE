@@ -50,6 +50,7 @@ import Breadcrumb from '@/layouts/landlord/shared/breadcrumb/Breadcrumb';
 import StatCard from '@/components/shared/StatCard';
 import useNotification from '@/hooks/useNotification';
 import { fetchActiveTenantSessionTerm, fetchSessionTerms } from '@/api/tenant/session-term/sessionTermApi';
+import { fetchSessions, fetchTerms } from '@/api/tenant/curriculum/tenantCurriculumApi';
 import { tenantApprovalApi } from '@/api/tenant/e-resources/lessonNoteApi';
 import { RichContentView, apiErrorMessage, firstFileUrl, getYouTubeId, toAbsoluteUrl } from '../teacher/lessonNoteShared';
 
@@ -135,6 +136,10 @@ const LessonNoteApproval = () => {
   const notify = useNotification();
 
   const [sessionTerms, setSessionTerms] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [terms, setTerms] = useState([]);
+  const [sessionId, setSessionId] = useState('');
+  const [termId, setTermId] = useState('');
   const [selectedSesTerm, setSelectedSesTerm] = useState('');
   const [category, setCategory] = useState('lesson_note');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -158,23 +163,49 @@ const LessonNoteApproval = () => {
   useEffect(() => {
     const init = async () => {
       try {
-        const res = await fetchSessionTerms();
-        const list = res?.data ?? [];
+        const [stRes, sessRes, termRes] = await Promise.all([
+          fetchSessionTerms(),
+          fetchSessions(),
+          fetchTerms(),
+        ]);
+        const list = stRes?.data ?? [];
         setSessionTerms(list);
-        let activeId = null;
+        setSessions(
+          Array.isArray(sessRes?.data?.data || sessRes?.data) ? sessRes.data?.data || sessRes.data : [],
+        );
+        setTerms(
+          Array.isArray(termRes?.data?.data || termRes?.data) ? termRes.data?.data || termRes.data : [],
+        );
+
+        let activeRow = null;
         try {
           const active = await fetchActiveTenantSessionTerm();
-          activeId = active?.data?.id ?? active?.id ?? null;
+          activeRow = active?.data ?? active ?? null;
         } catch {
-          activeId = null;
+          activeRow = null;
         }
-        setSelectedSesTerm(activeId ?? list.find((row) => row.status === 'active')?.id ?? list[0]?.id ?? '');
+        const fallback = list.find((row) => row.status === 'active') ?? list[0];
+        const resolved = activeRow ?? fallback;
+        setSessionId(resolved?.session_id ?? '');
+        setTermId(resolved?.term_id ?? '');
       } catch (err) {
         notify.error(apiErrorMessage(err, 'Failed to load session terms'));
       }
     };
     init();
   }, [notify]);
+
+  // Resolve the session-term id whenever session/term change, mirroring
+  // MessagingTab's pattern — the queue/stats endpoints key off this id, not
+  // the separate session/term ids.
+  useEffect(() => {
+    if (!sessionId || !termId) {
+      setSelectedSesTerm((prev) => (prev ? '' : prev));
+      return;
+    }
+    const match = sessionTerms.find((st) => st.session_id === sessionId && st.term_id === termId);
+    setSelectedSesTerm((prev) => (prev !== (match?.id ?? '') ? match?.id ?? '' : prev));
+  }, [sessionId, termId, sessionTerms]);
 
   const loadQueue = useCallback(
     async (customTerm, customCategory) => {
@@ -267,11 +298,17 @@ const LessonNoteApproval = () => {
     loadQueue(selectedSesTerm, value);
   };
 
-  const handleTermChange = (value) => {
-    setSelectedSesTerm(value);
+  const handleSessionChange = (value) => {
+    setSessionId(value);
+    setTermId('');
     setPage(0);
     setSelectedRow(null);
-    loadQueue(value, category);
+  };
+
+  const handleTermFilterChange = (value) => {
+    setTermId(value);
+    setPage(0);
+    setSelectedRow(null);
   };
 
   const openDetail = (row) => {
@@ -419,26 +456,43 @@ const LessonNoteApproval = () => {
       >
         <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
         <Grid container spacing={1.5} alignItems="center">
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
             <FormControl fullWidth size="small">
-              <InputLabel id="term-select-label">Session Term</InputLabel>
+              <InputLabel id="session-select-label">Session</InputLabel>
               <Select
-                labelId="term-select-label"
-                label="Session Term"
-                value={selectedSesTerm}
-                onChange={(e) => handleTermChange(e.target.value)}
+                labelId="session-select-label"
+                label="Session"
+                value={sessionId}
+                onChange={(e) => handleSessionChange(e.target.value)}
               >
-                {sessionTerms.map((term) => (
-                  <MenuItem key={term.id} value={term.id}>
-                    {term.session?.session_name || term.session?.sesname || 'Session'} -{' '}
-                    {term.term?.term_name || term.term_name || 'Term'}
+                {sessions.map((s) => (
+                  <MenuItem key={s.id} value={s.id}>
+                    {s.session_name}
                   </MenuItem>
                 ))}
               </Select>
             </FormControl>
           </Grid>
 
-          <Grid size={{ xs: 12, sm: 6, md: 2.2 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 1.5 }}>
+            <FormControl fullWidth size="small" disabled={!sessionId}>
+              <InputLabel id="term-filter-select-label">Term</InputLabel>
+              <Select
+                labelId="term-filter-select-label"
+                label="Term"
+                value={termId}
+                onChange={(e) => handleTermFilterChange(e.target.value)}
+              >
+                {terms.map((t) => (
+                  <MenuItem key={t.id} value={t.id}>
+                    {t.term_name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Grid>
+
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
             <FormControl fullWidth size="small">
               <InputLabel id="category-select-label">Content Type</InputLabel>
               <Select
@@ -456,7 +510,7 @@ const LessonNoteApproval = () => {
             </FormControl>
           </Grid>
 
-          <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 1.5 }}>
             <FormControl fullWidth size="small">
               <InputLabel id="status-select-label">Status</InputLabel>
               <Select
@@ -473,7 +527,7 @@ const LessonNoteApproval = () => {
             </FormControl>
           </Grid>
 
-          <Grid size={{ xs: 12, sm: 6, md: 2.8 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <TextField
               fullWidth
               size="small"
@@ -523,12 +577,33 @@ const LessonNoteApproval = () => {
         )}
 
           {loading ? (
-            <Stack spacing={1}>
-              <Skeleton variant="rounded" height={48} />
-              <Skeleton variant="rounded" height={52} />
-              <Skeleton variant="rounded" height={52} />
-              <Skeleton variant="rounded" height={52} />
-            </Stack>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.04)' : '#f8fafc' }}>
+                    <TableCell sx={{ fontWeight: 600 }}>Subtopic / Topic</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Teacher</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Submitted Date</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>Actions</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {[...Array(5)].map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell>
+                        <Skeleton variant="text" width="70%" />
+                        <Skeleton variant="text" width="40%" />
+                      </TableCell>
+                      <TableCell><Skeleton variant="text" width="60%" /></TableCell>
+                      <TableCell><Skeleton variant="text" width={90} /></TableCell>
+                      <TableCell><Skeleton variant="text" width={70} /></TableCell>
+                      <TableCell align="right"><Skeleton variant="text" width={32} sx={{ ml: 'auto' }} /></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           ) : filteredRows.length === 0 ? (
             <Alert severity="info">
               {rows.length === 0

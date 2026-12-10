@@ -544,6 +544,7 @@ const SchoolPermissionBased = () => {
               sx={{
                 border: "2px solid #94a3b8",
               }}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -558,6 +559,7 @@ const SchoolPermissionBased = () => {
               sx={{
                 border: "2px solid #94a3b8",
               }}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -572,6 +574,7 @@ const SchoolPermissionBased = () => {
               sx={{
                 border: "2px solid #94a3b8",
               }}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -586,6 +589,7 @@ const SchoolPermissionBased = () => {
               sx={{
                 border: "2px solid #94a3b8",
               }}
+              reserveProgressRow={false}
             />
           </Grid>
         </Grid>

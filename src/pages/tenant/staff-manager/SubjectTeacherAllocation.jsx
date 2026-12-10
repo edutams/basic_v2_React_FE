@@ -679,6 +679,7 @@ const SubjectTeacherAllocation = ({ activeTab, onTabChange, onOpenMigrate }) => 
               colorIndex={card.colorIndex}
               subtitle={card.subtitle}
               tooltip={card.tooltip}
+              reserveProgressRow={false}
             />
           </Grid>
         ))}

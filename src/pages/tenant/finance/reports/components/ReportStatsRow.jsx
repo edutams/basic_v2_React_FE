@@ -44,6 +44,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle={changeSubtitle(stats?.total_income_change_pct, 'vs. compare period')}
             icon={IconCoins}
             colorIndex={0}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -56,6 +57,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle="vs. compare period"
             icon={IconTrendingUp}
             colorIndex={3}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -68,6 +70,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle="income accounts posted this period"
             icon={IconGift}
             colorIndex={2}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -80,6 +83,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle={stats?.top_account_name || 'of total income'}
             icon={IconSchool}
             colorIndex={1}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -92,6 +96,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             subtitle="of expected school fees"
             icon={IconTarget}
             colorIndex={4}
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>
@@ -117,6 +122,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             icon={IconReportMoney}
             colorIndex={4}
             hideIcon
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -130,6 +136,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             icon={IconClipboardList}
             colorIndex={2}
             hideIcon
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -143,6 +150,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             icon={IconCash}
             colorIndex={1}
             hideIcon
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -156,6 +164,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             icon={IconCircleCheck}
             colorIndex={1}
             hideIcon
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -169,6 +178,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             icon={IconClockHour4}
             colorIndex={3}
             hideIcon
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2 }}>
@@ -184,6 +194,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
             iconBg="#F3E8FF"
             iconColor="#9333EA"
             hideIcon
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>
@@ -205,6 +216,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
           subtitle={changeSubtitle(summary?.total_income_change_pct)}
           icon={IconCoins}
           colorIndex={1}
+          reserveProgressRow={false}
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -217,6 +229,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
           subtitle={changeSubtitle(summary?.total_expenditure_change_pct)}
           icon={IconReportMoney}
           colorIndex={4}
+          reserveProgressRow={false}
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -229,6 +242,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
           subtitle={changeSubtitle(summary?.surplus_change_pct)}
           icon={IconScale}
           colorIndex={0}
+          reserveProgressRow={false}
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -241,6 +255,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
           subtitle="of total income"
           icon={IconPercentage}
           colorIndex={2}
+          reserveProgressRow={false}
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -253,6 +268,7 @@ const ReportStatsRow = ({ tab, data, loading }) => {
           subtitle="vs. compare period"
           icon={IconTrendingUp}
           colorIndex={3}
+          reserveProgressRow={false}
         />
       </Grid>
     </Grid>

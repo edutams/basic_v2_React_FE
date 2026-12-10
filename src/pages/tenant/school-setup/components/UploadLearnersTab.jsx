@@ -249,6 +249,7 @@ const UploadLearnersTab = ({ onLearnerAdded, onReadyChange }) => {
           colorIndex={0}
           loading={loading}
           tooltip="Classes with arms generated, ready to receive learners."
+          reserveProgressRow={false}
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -259,6 +260,7 @@ const UploadLearnersTab = ({ onLearnerAdded, onReadyChange }) => {
           colorIndex={2}
           loading={loading}
           tooltip="Learners added across every class so far."
+          reserveProgressRow={false}
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -269,6 +271,7 @@ const UploadLearnersTab = ({ onLearnerAdded, onReadyChange }) => {
           colorIndex={1}
           loading={loading}
           tooltip="Classes that already have at least one learner."
+          reserveProgressRow={false}
         />
       </Grid>
       <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -279,6 +282,7 @@ const UploadLearnersTab = ({ onLearnerAdded, onReadyChange }) => {
           colorIndex={4}
           loading={loading}
           tooltip="Classes with no learners added yet."
+          reserveProgressRow={false}
         />
       </Grid>
     </Grid>

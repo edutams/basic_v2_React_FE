@@ -166,13 +166,19 @@ const VerifyTab = ({ tenantId, selectedDomains, onStartNewRun }) => {
 
       <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <StatCard align="left" icon={IconFileCheck} colorIndex={1} loading={loading} count={totalMigrated.toLocaleString()} label={anyDryRun ? 'Would copy (dry run)' : 'Copied'} />
+          <StatCard align="left" icon={IconFileCheck} colorIndex={1} loading={loading} count={totalMigrated.toLocaleString()} label={anyDryRun ? 'Would copy (dry run)' : 'Copied'}
+            reserveProgressRow={false}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <StatCard align="left" icon={IconListDetails} colorIndex={2} loading={loading} count={totalSkipped.toLocaleString()} label="Skipped" subtitle="Already in V2 or unresolved" />
+          <StatCard align="left" icon={IconListDetails} colorIndex={2} loading={loading} count={totalSkipped.toLocaleString()} label="Skipped" subtitle="Already in V2 or unresolved"
+            reserveProgressRow={false}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 4 }}>
-          <StatCard align="left" icon={IconAlertCircle} colorIndex={4} accent loading={loading} count={totalErrors.toLocaleString()} label="Not copied" subtitle="Need a fix in V1" />
+          <StatCard align="left" icon={IconAlertCircle} colorIndex={4} accent loading={loading} count={totalErrors.toLocaleString()} label="Not copied" subtitle="Need a fix in V1"
+            reserveProgressRow={false}
+          />
         </Grid>
       </Grid>
 

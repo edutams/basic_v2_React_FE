@@ -913,6 +913,7 @@ const StaffLessonNoteIndex = () => {
               icon={IconNotes}
               colorIndex={0}
               loading={loadingSubjects}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -923,6 +924,7 @@ const StaffLessonNoteIndex = () => {
               icon={IconUsers}
               colorIndex={1}
               loading={loadingSubjects}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -933,6 +935,7 @@ const StaffLessonNoteIndex = () => {
               icon={IconGauge}
               colorIndex={2}
               loading={loadingSubjects}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -943,6 +946,7 @@ const StaffLessonNoteIndex = () => {
               icon={IconCheck}
               colorIndex={3}
               loading={loadingSubjects}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
@@ -953,6 +957,7 @@ const StaffLessonNoteIndex = () => {
               icon={IconAlertTriangle}
               colorIndex={4}
               loading={loadingSubjects}
+              reserveProgressRow={false}
             />
           </Grid>
         </Grid>

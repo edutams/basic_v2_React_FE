@@ -951,10 +951,14 @@ const ReportSheetTab = () => {
               {/* ── Stat cards ──────────────────────────────────── */}
               <Grid container spacing={1.5} sx={{ mb: 2 }} alignItems="stretch">
                 <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }} sx={{ display: 'flex' }}>
-                  <StatCard count={stats.total ?? 0} label="Total Students" subtitle={`${stats.male ?? 0} Male  ${stats.female ?? 0} Female`} icon={IconUsers} colorIndex={0} loading={loading} sx={{ minHeight: 92 }} />
+                  <StatCard count={stats.total ?? 0} label="Total Students" subtitle={`${stats.male ?? 0} Male  ${stats.female ?? 0} Female`} icon={IconUsers} colorIndex={0} loading={loading} sx={{ minHeight: 92 }}
+                    reserveProgressRow={false}
+                  />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }} sx={{ display: 'flex' }}>
-                  <StatCard count={totalSubjects} label="Subjects" subtitle="All students registered" icon={IconBook} colorIndex={1} loading={loading} sx={{ minHeight: 92 }} />
+                  <StatCard count={totalSubjects} label="Subjects" subtitle="All students registered" icon={IconBook} colorIndex={1} loading={loading} sx={{ minHeight: 92 }}
+                    reserveProgressRow={false}
+                  />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }} sx={{ display: 'flex' }}>
                   <StatCard
@@ -965,6 +969,7 @@ const ReportSheetTab = () => {
                     colorIndex={2}
                     loading={loading}
                     sx={{ minHeight: 92 }}
+                    reserveProgressRow={false}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }} sx={{ display: 'flex' }}>
@@ -976,6 +981,7 @@ const ReportSheetTab = () => {
                     colorIndex={3}
                     loading={loading}
                     sx={{ minHeight: 92 }}
+                    reserveProgressRow={false}
                   />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }} sx={{ display: 'flex' }}>
@@ -987,6 +993,7 @@ const ReportSheetTab = () => {
                     colorIndex={4}
                     loading={loading}
                     sx={{ minHeight: 92 }}
+                    reserveProgressRow={false}
                   />
                 </Grid>
               </Grid>

@@ -715,6 +715,7 @@ const SchoolAlcManager = () => {
                   icon={IconUsers}
                   colorIndex={0}
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
@@ -725,6 +726,7 @@ const SchoolAlcManager = () => {
                   icon={IconUserCheck}
                   colorIndex={1}
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
@@ -735,6 +737,7 @@ const SchoolAlcManager = () => {
                   icon={IconUserOff}
                   colorIndex={2}
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
 
@@ -746,6 +749,7 @@ const SchoolAlcManager = () => {
                   icon={IconUserPlus}
                   colorIndex={3}
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
@@ -756,6 +760,7 @@ const SchoolAlcManager = () => {
                   icon={IconShieldLock}
                   colorIndex={4}
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
             </Grid>

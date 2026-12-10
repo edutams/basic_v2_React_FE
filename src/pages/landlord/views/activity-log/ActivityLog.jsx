@@ -451,6 +451,7 @@ const ActivityLog = () => {
               icon={IconListCheck}
               colorIndex={0}
               loading={statsLoading}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -462,6 +463,7 @@ const ActivityLog = () => {
               icon={IconUserCheck}
               colorIndex={1}
               loading={statsLoading}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -473,6 +475,7 @@ const ActivityLog = () => {
               icon={IconCalendar}
               colorIndex={3}
               loading={statsLoading}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -484,6 +487,7 @@ const ActivityLog = () => {
               icon={IconShield}
               colorIndex={2}
               loading={statsLoading}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -499,6 +503,7 @@ const ActivityLog = () => {
               icon={IconClock}
               colorIndex={4}
               loading={statsLoading}
+              reserveProgressRow={false}
             />
           </Grid>
         </Grid>

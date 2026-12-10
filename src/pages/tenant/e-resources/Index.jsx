@@ -185,6 +185,7 @@ const Index = () => {
           icon={IconPlayerPlay}
           colorIndex={0}
           onClick={() => navigate('/e-resources/video-tutorials')}
+          reserveProgressRow={false}
         />
         <StatCard
           count="Author"
@@ -193,6 +194,7 @@ const Index = () => {
           icon={IconNotes}
           colorIndex={2}
           onClick={() => navigate('/e-resources/lesson-note')}
+          reserveProgressRow={false}
         />
         <StatCard
           count="Plan"
@@ -201,6 +203,7 @@ const Index = () => {
           icon={IconFileText}
           colorIndex={3}
           onClick={() => navigate('/e-resources/lesson-note/plan')}
+          reserveProgressRow={false}
         />
         <StatCard
           count="Review"
@@ -209,6 +212,7 @@ const Index = () => {
           icon={IconCircleCheck}
           colorIndex={1}
           onClick={() => navigate('/e-resources/approval')}
+          reserveProgressRow={false}
         />
         <StatCard
           count="Learn"

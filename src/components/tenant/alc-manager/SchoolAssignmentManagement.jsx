@@ -470,6 +470,7 @@ const SchoolAssignmentManagement = () => {
               icon={IconUsers}
               colorIndex={0}
               loading={loading}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -481,6 +482,7 @@ const SchoolAssignmentManagement = () => {
               icon={IconUserCheck}
               colorIndex={1}
               loading={loading}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -492,6 +494,7 @@ const SchoolAssignmentManagement = () => {
               icon={IconUserOff}
               colorIndex={2}
               loading={loading}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -503,6 +506,7 @@ const SchoolAssignmentManagement = () => {
               icon={IconUsers}
               colorIndex={3}
               loading={loading}
+              reserveProgressRow={false}
             />
           </Grid>
 
@@ -525,6 +529,7 @@ const SchoolAssignmentManagement = () => {
                   icon={IconUserPlus}
                   colorIndex={4}
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Box>
             </Tooltip>

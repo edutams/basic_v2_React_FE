@@ -628,6 +628,7 @@ const ParentManagement = () => {
             loading={statsLoading}
             subtitle="All registered parents/guardians"
             tooltip="All registered parents/guardians."
+            reserveProgressRow={false}
           />
           <StatCard
             align="left"
@@ -638,6 +639,7 @@ const ParentManagement = () => {
             loading={statsLoading}
             subtitle="Parents with active access"
             tooltip="Parents with active portal access."
+            reserveProgressRow={false}
           />
           <StatCard
             align="left"
@@ -648,6 +650,7 @@ const ParentManagement = () => {
             loading={statsLoading}
             subtitle="Not yet activated"
             tooltip="Parents whose access has been deactivated."
+            reserveProgressRow={false}
           />
           <StatCard
             align="left"
@@ -658,6 +661,7 @@ const ParentManagement = () => {
             loading={statsLoading}
             subtitle="Connected to at least one ward"
             tooltip="Connected to at least one ward."
+            reserveProgressRow={false}
           />
           <StatCard
             align="left"
@@ -668,6 +672,7 @@ const ParentManagement = () => {
             loading={statsLoading}
             subtitle="No ward linked"
             tooltip="No ward linked yet."
+            reserveProgressRow={false}
           />
         </Stack>
       </Box>

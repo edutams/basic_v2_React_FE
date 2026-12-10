@@ -263,19 +263,29 @@ const MailTab = ({ autoOpenCompose = false }) => {
     <Box>
       <Grid container spacing={1.5} sx={{ mb: 2.5 }}>
         <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
-          <StatCard count={stats.all ?? 0} label="Total Messages" subtitle="All mail in your mailbox" icon={IconMail} colorIndex={0} />
+          <StatCard count={stats.all ?? 0} label="Total Messages" subtitle="All mail in your mailbox" icon={IconMail} colorIndex={0}
+            reserveProgressRow={false}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
-          <StatCard count={stats.term_message ?? 0} label="This Term" subtitle="Messages this academic term" icon={IconMailForward} colorIndex={1} />
+          <StatCard count={stats.term_message ?? 0} label="This Term" subtitle="Messages this academic term" icon={IconMailForward} colorIndex={1}
+            reserveProgressRow={false}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
-          <StatCard count={stats.received ?? 0} label="Received" subtitle="Inbox messages received" icon={IconMailOpened} colorIndex={2} />
+          <StatCard count={stats.received ?? 0} label="Received" subtitle="Inbox messages received" icon={IconMailOpened} colorIndex={2}
+            reserveProgressRow={false}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
-          <StatCard count={stats.sent ?? 0} label="Sent Mails" subtitle="Mails you have sent" icon={IconSend} colorIndex={3} accent />
+          <StatCard count={stats.sent ?? 0} label="Sent Mails" subtitle="Mails you have sent" icon={IconSend} colorIndex={3} accent
+            reserveProgressRow={false}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
-          <StatCard count={stats.archive ?? 0} label="Archived Mails" subtitle="Mails in your archive" icon={IconArchive} colorIndex={4} accent />
+          <StatCard count={stats.archive ?? 0} label="Archived Mails" subtitle="Mails in your archive" icon={IconArchive} colorIndex={4} accent
+            reserveProgressRow={false}
+          />
         </Grid>
       </Grid>
 

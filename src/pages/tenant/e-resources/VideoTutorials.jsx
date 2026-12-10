@@ -852,6 +852,7 @@ const VideoTutorials = () => {
             icon={IconCalendarWeek}
             colorIndex={0}
             loading={loading}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -862,6 +863,7 @@ const VideoTutorials = () => {
             icon={IconPlayerPlay}
             colorIndex={1}
             loading={loading}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -872,6 +874,7 @@ const VideoTutorials = () => {
             icon={IconFileText}
             colorIndex={2}
             loading={loading}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -882,6 +885,7 @@ const VideoTutorials = () => {
             icon={IconNotes}
             colorIndex={3}
             loading={loading}
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>

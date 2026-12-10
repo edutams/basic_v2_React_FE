@@ -654,6 +654,7 @@ const SchemeOfWork = () => {
               icon={stat.icon}
               colorIndex={i}
               loading={loading}
+              reserveProgressRow={false}
             />
           </Grid>
         ))}

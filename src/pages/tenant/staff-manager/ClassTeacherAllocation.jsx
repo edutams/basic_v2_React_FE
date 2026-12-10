@@ -728,6 +728,7 @@ const ClassTeacherAllocation = ({ activeTab, onTabChange, onOpenMigrate }) => {
               icon={card.icon}
               colorIndex={card.colorIndex}
               subtitle={card.subtitle}
+              reserveProgressRow={false}
             />
           </Grid>
         ))}

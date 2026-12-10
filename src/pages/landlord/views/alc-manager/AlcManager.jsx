@@ -553,6 +553,7 @@ const AlcManager = () => {
                   color="primary"
                   subtitle="All defined roles"
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -564,6 +565,7 @@ const AlcManager = () => {
                   color="success"
                   subtitle="Platform default roles"
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -575,6 +577,7 @@ const AlcManager = () => {
                   color="warning"
                   subtitle="Custom created roles"
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -586,6 +589,7 @@ const AlcManager = () => {
                   color="info"
                   subtitle="Users with roles"
                   loading={loading}
+                  reserveProgressRow={false}
                 />
               </Grid>
             </Grid>

@@ -387,6 +387,7 @@ const PerformanceAnalyticsTab = () => {
                   icon={IconUsers}
                   colorIndex={0}
                   loading={false}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
@@ -397,6 +398,7 @@ const PerformanceAnalyticsTab = () => {
                   icon={IconTrophy}
                   colorIndex={1}
                   loading={false}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
@@ -407,6 +409,7 @@ const PerformanceAnalyticsTab = () => {
                   icon={IconArrowUp}
                   colorIndex={2}
                   loading={false}
+                  reserveProgressRow={false}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
@@ -417,6 +420,7 @@ const PerformanceAnalyticsTab = () => {
                   icon={IconArrowDown}
                   colorIndex={3}
                   loading={false}
+                  reserveProgressRow={false}
                 />
               </Grid>
               {isOverall && (
@@ -428,6 +432,7 @@ const PerformanceAnalyticsTab = () => {
                     icon={IconPercentage}
                     colorIndex={4}
                     loading={false}
+                    reserveProgressRow={false}
                   />
                 </Grid>
               )}
@@ -440,6 +445,7 @@ const PerformanceAnalyticsTab = () => {
                     icon={IconPercentage}
                     colorIndex={4}
                     loading={false}
+                    reserveProgressRow={false}
                   />
                 </Grid>
               )}

@@ -229,6 +229,7 @@ const CommissionManagement = () => {
               icon={stat.icon}
               colorIndex={index}
               loading={statsLoading}
+              reserveProgressRow={false}
             />
           ))}
         </Stack>

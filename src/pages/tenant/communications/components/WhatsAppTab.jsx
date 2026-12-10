@@ -115,6 +115,7 @@ const WhatsAppTab = () => {
             subtitle="WhatsApp packages available"
             icon={IconBrandWhatsapp}
             colorIndex={1}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -124,6 +125,7 @@ const WhatsAppTab = () => {
             subtitle="Across all packages"
             icon={IconCoin}
             colorIndex={0}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -135,6 +137,7 @@ const WhatsAppTab = () => {
             subtitle="Theoretical capacity"
             icon={IconMessageCircle}
             colorIndex={2}
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>

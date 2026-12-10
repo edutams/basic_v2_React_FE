@@ -434,6 +434,7 @@ const MessagingTab = () => {
             icon={IconMailForward}
             colorIndex={0}
             loading={statsLoading}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -444,6 +445,7 @@ const MessagingTab = () => {
             icon={IconDeviceMobileMessage}
             colorIndex={1}
             loading={statsLoading}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -454,6 +456,7 @@ const MessagingTab = () => {
             icon={IconBrandWhatsapp}
             colorIndex={2}
             loading={statsLoading}
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>

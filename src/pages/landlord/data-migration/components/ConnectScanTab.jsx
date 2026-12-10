@@ -69,13 +69,19 @@ const ConnectScanTab = ({ tenantId, school, dependencyGraph = {}, onContinue }) 
     <Box>
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <StatCard align="left" icon={IconDatabase} colorIndex={0} loading={loading} count={totalInV1.toLocaleString()} label="Records found in V1" />
+          <StatCard align="left" icon={IconDatabase} colorIndex={0} loading={loading} count={totalInV1.toLocaleString()} label="Records found in V1"
+            reserveProgressRow={false}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <StatCard align="left" icon={IconCategory} colorIndex={1} loading={loading} count={DATA_TYPES.filter((r) => r.available).length} label="Data types ready to migrate" />
+          <StatCard align="left" icon={IconCategory} colorIndex={1} loading={loading} count={DATA_TYPES.filter((r) => r.available).length} label="Data types ready to migrate"
+            reserveProgressRow={false}
+          />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <StatCard align="left" icon={IconCircleCheck} colorIndex={1} loading={loading} count="—" label="Already in V2" subtitle="Computed during Review" />
+          <StatCard align="left" icon={IconCircleCheck} colorIndex={1} loading={loading} count="—" label="Already in V2" subtitle="Computed during Review"
+            reserveProgressRow={false}
+          />
         </Grid>
       </Grid>
 

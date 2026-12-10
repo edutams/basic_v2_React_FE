@@ -1527,6 +1527,7 @@ const BroadsheetTab = () => {
                 icon={IconUsers}
                 colorIndex={0}
                 loading={loading}
+                reserveProgressRow={false}
               />
               <StatCard
                 count={stats.total_subjects ?? subjects.length}
@@ -1535,6 +1536,7 @@ const BroadsheetTab = () => {
                 icon={IconBook}
                 colorIndex={1}
                 loading={loading}
+                reserveProgressRow={false}
               />
               <StatCard
                 count={`${stats.class_average ?? 0}%`}
@@ -1543,6 +1545,7 @@ const BroadsheetTab = () => {
                 icon={IconChartBar}
                 colorIndex={2}
                 loading={loading}
+                reserveProgressRow={false}
               />
               <StatCard
                 count={
@@ -1557,6 +1560,7 @@ const BroadsheetTab = () => {
                 icon={IconAward}
                 colorIndex={3}
                 loading={loading}
+                reserveProgressRow={false}
               />
             </Stack>
           )}
@@ -1614,7 +1618,9 @@ const BroadsheetTab = () => {
                       sx={{ mt: 1.5, alignItems: 'stretch' }}
                     >
                       {[IconUsers, IconChartBar, IconBook, IconAlertTriangle].map((Icon, i) => (
-                        <StatCard key={i} icon={Icon} label="" loading />
+                        <StatCard key={i} icon={Icon} label="" loading
+                          reserveProgressRow={false}
+                        />
                       ))}
                     </Stack>
                   </Box>
@@ -2002,6 +2008,7 @@ const BroadsheetTab = () => {
                         colorIndex={card.colorIndex}
                         onClick={card.onClick}
                         tooltip={card.tooltip}
+                        reserveProgressRow={false}
                       />
                     ))}
                   </Stack>

@@ -586,6 +586,7 @@ const AssignmentManagement = () => {
             icon={IconUsers}
             color="primary"
             subtitle="All registered accounts"
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -595,6 +596,7 @@ const AssignmentManagement = () => {
             icon={IconUserCheck}
             color="success"
             subtitle="Accounts with roles"
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -604,6 +606,7 @@ const AssignmentManagement = () => {
             icon={IconUserOff}
             color="warning"
             subtitle="Accounts without roles"
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -613,6 +616,7 @@ const AssignmentManagement = () => {
             icon={IconShieldCheck}
             color="info"
             subtitle="Accounts with multiple roles"
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>

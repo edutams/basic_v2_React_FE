@@ -903,6 +903,7 @@ const SchoolCalendarModal = ({ open, onClose, weeks, holidays, termStats }) => {
               label="Total School Days"
               icon={CalendarTodayOutlinedIcon}
               colorIndex={0}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
@@ -911,6 +912,7 @@ const SchoolCalendarModal = ({ open, onClose, weeks, holidays, termStats }) => {
               label="Days Spent"
               icon={CheckCircleOutlineOutlinedIcon}
               colorIndex={1}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
@@ -919,6 +921,7 @@ const SchoolCalendarModal = ({ open, onClose, weeks, holidays, termStats }) => {
               label="Days Left"
               icon={AccessTimeOutlinedIcon}
               colorIndex={2}
+              reserveProgressRow={false}
             />
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
@@ -927,6 +930,7 @@ const SchoolCalendarModal = ({ open, onClose, weeks, holidays, termStats }) => {
               label="Holidays"
               icon={BeachAccessOutlinedIcon}
               colorIndex={3}
+              reserveProgressRow={false}
             />
           </Grid>
         </Grid>

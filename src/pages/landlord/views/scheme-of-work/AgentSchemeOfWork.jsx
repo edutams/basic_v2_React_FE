@@ -658,6 +658,7 @@ const AgentSchemeOfWork = ({ isTab = false }) => {
               icon={stat.icon}
               colorIndex={stat.colorIndex}
               loading={loading}
+              reserveProgressRow={false}
             />
           </Grid>
         ))}

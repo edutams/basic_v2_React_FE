@@ -378,6 +378,7 @@ const UploadTeachersTab = ({ onTeacherAdded, onReadyChange }) => {
             colorIndex={0}
             loading={initialLoading}
             tooltip="Every staff member added so far."
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -388,6 +389,7 @@ const UploadTeachersTab = ({ onTeacherAdded, onReadyChange }) => {
             colorIndex={1}
             loading={initialLoading}
             tooltip="Staff marked as teaching."
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -398,6 +400,7 @@ const UploadTeachersTab = ({ onTeacherAdded, onReadyChange }) => {
             colorIndex={2}
             loading={initialLoading}
             tooltip="Staff marked as non-teaching."
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -408,6 +411,7 @@ const UploadTeachersTab = ({ onTeacherAdded, onReadyChange }) => {
             colorIndex={3}
             loading={initialLoading}
             tooltip="Teachers already assigned as a class arm's class teacher."
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>

@@ -565,6 +565,7 @@ const AgentCurriculumManager = () => {
                 colorIndex={1}
                 loading={statsLoading}
                 sx={{ height: '100%' }}
+                reserveProgressRow={false}
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -581,6 +582,7 @@ const AgentCurriculumManager = () => {
                 loading={statsLoading}
                 tooltip="A subject with no programme mapping silently disappears from every programme-scoped subject list."
                 sx={{ height: '100%' }}
+                reserveProgressRow={false}
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -596,6 +598,7 @@ const AgentCurriculumManager = () => {
                 colorIndex={2}
                 loading={statsLoading}
                 sx={{ height: '100%' }}
+                reserveProgressRow={false}
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -610,6 +613,7 @@ const AgentCurriculumManager = () => {
                 loading={statsLoading}
                 tooltip="A curriculum that has never been assigned to a single class in any session/term — likely worth reviewing or removing."
                 sx={{ height: '100%' }}
+                reserveProgressRow={false}
               />
             </Grid>
           </Grid>

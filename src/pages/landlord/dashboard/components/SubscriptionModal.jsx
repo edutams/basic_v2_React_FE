@@ -151,6 +151,7 @@ const SubscriptionModal = ({ open, onClose }) => {
                   tooltip={card.tooltip}
                   tooltipPlacement="top"
                   onClick={() => handleStatCardClick(card.category)}
+                  reserveProgressRow={false}
                 />
               </Grid>
             ))}

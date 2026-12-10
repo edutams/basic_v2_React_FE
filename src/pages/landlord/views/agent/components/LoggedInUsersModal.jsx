@@ -246,6 +246,7 @@ const LoggedInUsersModal = ({ onClose, open, onViewUserList, stats = [] }) => {
                     count={statValue}
                     icon={stat.icon}
                     colorIndex={idx}
+                    reserveProgressRow={false}
                   />
                 </Box>
               </Grid>

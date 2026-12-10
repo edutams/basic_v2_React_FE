@@ -232,6 +232,7 @@ const SmsTab = () => {
             subtitle="All messages sent"
             icon={IconMessage2}
             colorIndex={0}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -241,6 +242,7 @@ const SmsTab = () => {
             subtitle="Sent this academic term"
             icon={IconCalendarStats}
             colorIndex={2}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
@@ -250,6 +252,7 @@ const SmsTab = () => {
             subtitle="SMS units left on your plan"
             icon={IconCoin}
             colorIndex={1}
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>

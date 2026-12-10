@@ -367,6 +367,7 @@ const LessonNoteApproval = () => {
             colorIndex={0}
             loading={loading}
             onClick={() => setStatusFilter('all')}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -378,6 +379,7 @@ const LessonNoteApproval = () => {
             colorIndex={3}
             loading={loading}
             onClick={() => setStatusFilter('pending')}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -389,6 +391,7 @@ const LessonNoteApproval = () => {
             colorIndex={1}
             loading={loading}
             onClick={() => setStatusFilter('approved')}
+            reserveProgressRow={false}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -400,6 +403,7 @@ const LessonNoteApproval = () => {
             colorIndex={4}
             loading={loading}
             onClick={() => setStatusFilter('rejected')}
+            reserveProgressRow={false}
           />
         </Grid>
       </Grid>

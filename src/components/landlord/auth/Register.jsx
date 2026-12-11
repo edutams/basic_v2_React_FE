@@ -77,7 +77,7 @@ const Register = () => (
                 </Typography>
                 <Typography
                   component={Link}
-                  to="/agent/login"
+                  to="/login"
                   fontWeight="500"
                   sx={{
                     textDecoration: 'none',

@@ -155,12 +155,17 @@ const LessonNoteEditor = ({ context, embedded = false }) => {
     setSaveError('');
     try {
       if (record?.id) {
-        await tenantLessonNoteApi.updateLessonNote(schemeOfWorkId, {
+        const res = await tenantLessonNoteApi.updateLessonNote(schemeOfWorkId, {
           staff_subject_id: staffSubjectId,
           scheme_of_work_id: Number(schemeOfWorkId),
           updated_lesson_note: value,
           ...subtopicScope,
         });
+        notify.success(
+          res?.requires_approval
+            ? 'Your changes have been submitted for approval.'
+            : 'Lesson note saved successfully',
+        );
       } else {
         await tenantLessonNoteApi.addlessonNoteContent({
           scheme_of_work_id: Number(schemeOfWorkId),
@@ -168,8 +173,8 @@ const LessonNoteEditor = ({ context, embedded = false }) => {
           textData: textToDataUrl(value),
           ...subtopicScope,
         });
+        notify.success('Lesson note saved successfully');
       }
-      notify.success('Lesson note saved successfully');
       await loadNote();
     } catch (err) {
       setSaveError(apiErrorMessage(err, 'Failed to save the lesson note'));

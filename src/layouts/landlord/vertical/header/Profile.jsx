@@ -50,7 +50,7 @@ const Profile = () => {
       const result = await logout();
       if (result.success) {
         notify.success('Logged out successfully', 'Goodbye!');
-        navigate('/agent/login');
+        navigate('/login');
       } else {
         notify.error('Logout failed', 'Error');
       }

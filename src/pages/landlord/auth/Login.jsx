@@ -10,6 +10,7 @@ import {
 
 import PageContainer from '@/components/container/PageContainer';
 import Logo from '@/layouts/landlord/shared/logo/Logo';
+import EduTAMSLogo from '@/assets/images/logos/EduTAMS.jpeg';
 import AuthLogin from '@/components/landlord/auth/AuthLogin';
 import AuthForgotPassword from '@/components/landlord/auth/AuthForgotPassword';
 import AuthVerifyOtp from '@/components/landlord/auth/AuthVerifyOtp';
@@ -64,11 +65,6 @@ const Login = () => {
             },
           }}
         >
-          {/* Header Logo */}
-          <Box sx={{ position: 'relative', zIndex: 2 }}>
-            <Logo />
-          </Box>
-
           {/* Center Hero Content */}
           <Box sx={{ position: 'relative', zIndex: 2, my: 'auto', maxWidth: 680 }}>
             <Chip
@@ -249,7 +245,7 @@ const Login = () => {
                     Verify OTP 📩
                   </Typography>
                   <Typography color="#64748b" variant="subtitle2" fontWeight="400" mb={3}>
-                    Enter the OTP sent to your email to verify your agent account identity.
+                    Enter the OTP sent to your email to verify your account identity.
                   </Typography>
                   <AuthVerifyOtp
                     emailProp={resetEmail}
@@ -312,6 +308,26 @@ const Login = () => {
                 </Box>
               )}
             </Paper>
+
+            <Box
+              sx={{
+                mt: 3,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 1,
+              }}
+            >
+              <Typography variant="caption" color="text.secondary">
+                Powered by
+              </Typography>
+              <Box
+                component="img"
+                src={EduTAMSLogo}
+                alt="EduTAMS"
+                sx={{ height: 24, objectFit: 'contain', borderRadius: '4px' }}
+              />
+            </Box>
           </Box>
         </Grid>
       </Grid>

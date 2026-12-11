@@ -16,7 +16,7 @@ const LandlordProtectedRoute = ({ children, permission = null, anyOf = null }) =
   }
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/agent/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (permission && !can(permission)) {

@@ -124,7 +124,7 @@ const AgentRoutes = [
   // Root — redirect to login
   {
     path: '/',
-    element: <Navigate to="/agent/login" replace />,
+    element: <Navigate to="/login" replace />,
   },
 
   // Shared layout route — FullLayout (sidebar/header/footer) is declared
@@ -338,10 +338,10 @@ const AgentRoutes = [
     element: <BlankLayout />,
     children: [
       { path: '/auth/404', element: <Error /> },
-      { path: '/agent/login', element: <Login /> },
-      { path: '/agent/forgot_password', element: <AuthForgotPassword /> },
-      { path: '/agent/verify_otp', element: <VerifyOtp /> },
-      { path: '/agent/reset_password', element: <ResetPassword /> },
+      { path: '/login', element: <Login /> },
+      { path: '/forgot_password', element: <AuthForgotPassword /> },
+      { path: '/verify_otp', element: <VerifyOtp /> },
+      { path: '/reset_password', element: <ResetPassword /> },
       // Same public result link as TenantRoutes, so a localhost/central-domain
       // dev server resolves it instead of falling through to the 404 catch-all.
       { path: '/verifyresult/:tenantId/:regId', element: <VerifyResult /> },

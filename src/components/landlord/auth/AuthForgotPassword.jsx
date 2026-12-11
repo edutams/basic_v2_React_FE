@@ -1,22 +1,16 @@
 import React, { useState } from 'react';
 import { Box, Button, Alert, CircularProgress, Stack } from '@mui/material';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import agentApi from '@/api/landlord/landlord_api';
-import tenantApi from '@/api/tenant/tenant_api';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '@/api/landlord/landlord_api';
 
 import CustomTextField from '@/components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '@/components/forms/theme-elements/CustomFormLabel';
 
-const AuthForgotPassword = ({ loginPath, verifyOtpPath, onBackToLogin, onSuccess }) => {
-  const location = useLocation();
+const AuthForgotPassword = ({ loginPath = '/login', verifyOtpPath = '/verify_otp', onBackToLogin, onSuccess }) => {
+  const resolvedLoginPath = loginPath;
+  const resolvedVerifyOtpPath = verifyOtpPath;
 
-  const isAgentFlow = location.pathname.startsWith('/agent');
-  const resolvedLoginPath = loginPath ?? (isAgentFlow ? '/agent/login' : '/login');
-  const resolvedVerifyOtpPath =
-    verifyOtpPath ?? (isAgentFlow ? '/agent/verify_otp' : '/verify_otp');
-
-  const api = isAgentFlow ? agentApi : tenantApi;
-  const apiEndpoint = isAgentFlow ? '/v1/landlord/auth/forgot_password' : '/forgot_password';
+  const apiEndpoint = '/v1/landlord/auth/forgot_password';
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');

@@ -1,18 +1,13 @@
 import React, { useState } from 'react';
 import { Box, Button, TextField, Alert, CircularProgress } from '@mui/material';
-import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
-import agentApi from '@/api/landlord/landlord_api';
-import tenantApi from '@/api/tenant/tenant_api';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import api from '@/api/landlord/landlord_api';
 
-const AuthVerifyOtp = ({ emailProp, onSuccess }) => {
+const AuthVerifyOtp = ({ emailProp, onSuccess, resetPath = '/reset_password' }) => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const isAgentFlow = location.pathname.startsWith('/agent');
-  const api = isAgentFlow ? agentApi : tenantApi;
-  const apiEndpoint = isAgentFlow ? '/v1/landlord/auth/verify_otp' : '/verify_otp';
-  const resetPath = isAgentFlow ? '/agent/reset_password' : '/reset_password';
+  const apiEndpoint = '/v1/landlord/auth/verify_otp';
 
   const [formData, setFormData] = useState({
     email: emailProp || searchParams.get('email') || '',

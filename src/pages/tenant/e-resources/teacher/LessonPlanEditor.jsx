@@ -154,12 +154,17 @@ const LessonPlanEditor = ({ context, embedded = false }) => {
     setSaveError('');
     try {
       if (record?.id) {
-        await tenantLessonNoteApi.updateLessonPlan(schemeOfWorkId, {
+        const res = await tenantLessonNoteApi.updateLessonPlan(schemeOfWorkId, {
           staff_subject_id: staffSubjectId,
           scheme_of_work_id: Number(schemeOfWorkId),
           updated_lesson_plan: value,
           ...subtopicScope,
         });
+        notify.success(
+          res?.requires_approval
+            ? 'Your changes have been submitted for approval.'
+            : 'Lesson plan saved successfully',
+        );
       } else {
         await tenantLessonNoteApi.lessonPlanContent({
           ssi: staffSubjectId,
@@ -167,8 +172,8 @@ const LessonPlanEditor = ({ context, embedded = false }) => {
           textData: textToDataUrl(value),
           ...subtopicScope,
         });
+        notify.success('Lesson plan saved successfully');
       }
-      notify.success('Lesson plan saved successfully');
       await loadPlan();
     } catch (err) {
       setSaveError(apiErrorMessage(err, 'Failed to save the lesson plan'));

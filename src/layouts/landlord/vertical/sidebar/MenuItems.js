@@ -41,7 +41,6 @@ import {
   IconShoppingCart,
   IconAperture,
   IconLayout,
-  IconSettings,
   IconHelp,
   IconZoomCode,
   IconBoxAlignBottom,
@@ -61,9 +60,11 @@ import {
   IconSchool,
   IconTimeline,
   IconMap,
-  IconListCheck,
   IconCalendarTime,
   IconHistory,
+  IconShieldLock,
+  IconHierarchy2,
+  IconCreditCard,
 } from '@tabler/icons-react';
 
 const Menuitems = [
@@ -81,7 +82,7 @@ const Menuitems = [
   {
     id: uniqueId(),
     title: 'ACL Manager',
-    icon: IconSettings,
+    icon: IconShieldLock,
     href: '/acl_manager',
     // permission: ['landlord.acl.index'],
   },
@@ -116,7 +117,7 @@ const Menuitems = [
   {
     id: uniqueId(),
     title: 'School Divisions',
-    icon: IconListCheck,
+    icon: IconHierarchy2,
     href: '/school/divisions',
     permission: ['landlord.school.index'],
   },
@@ -168,7 +169,7 @@ const Menuitems = [
   {
     id: uniqueId(),
     title: 'Tenant Subscriptions',
-    icon: IconAppWindow,
+    icon: IconCreditCard,
     href: '/organization/subscriptions',
     permission: ['landlord.subscription.index'],
   },

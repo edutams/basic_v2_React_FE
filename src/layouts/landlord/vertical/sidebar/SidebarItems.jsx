@@ -24,18 +24,22 @@ import {
   IconPoint,
   IconCircle,
   IconShieldLock,
+  IconShieldX,
   IconCalendarClock,
   IconArchive,
   IconTimeline,
   IconCloudUpload,
+  IconUsers,
+  IconBook,
+  IconLink,
 } from '@tabler/icons-react';
 import { useParams } from 'react-router-dom';
 import api from '@/api/landlord/landlord_api';
 
 const iconMapper = {
-  ChartPie: IconTimeline,
+  ChartPie: IconChartPie,
   CurrencyDollar: IconCurrencyDollar,
-  ShieldX: IconShieldLock,
+  ShieldX: IconShieldX,
   CalendarClock: IconCalendarClock,
   UserCircle: IconUserCircle,
   History: IconHistory,
@@ -49,6 +53,9 @@ const iconMapper = {
   Settings: IconSettings,
   Archive: IconArchive,
   CloudUpload: IconCloudUpload,
+  Users: IconUsers,
+  Book: IconBook,
+  Link: IconLink,
 };
 
 const SidebarItems = () => {

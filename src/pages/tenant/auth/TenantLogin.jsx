@@ -244,7 +244,7 @@ const TenantLogin = () => {
   // Defaults to "nothing to show yet" so the cards never claim something is
   // open/out before the real state has loaded (or if the call fails).
   const [landingStatus, setLandingStatus] = useState({
-    admission: { open: false, batch_count: 0 },
+    admission: { open: false, batch_count: 0, session_label: null },
     result: { published: false, session_term_label: null },
   });
 
@@ -276,6 +276,7 @@ const TenantLogin = () => {
   };
 
   const admissionOpen = landingStatus.admission?.open ?? false;
+  const admissionSessionLabel = landingStatus.admission?.session_label;
   const resultPublished = landingStatus.result?.published ?? false;
   const resultTermLabel = landingStatus.result?.session_term_label;
 
@@ -361,7 +362,7 @@ const TenantLogin = () => {
                 <Grid item xs={12} sm={6} md={4}>
                   <StatusCard
                     themeKey="admission"
-                    eyebrow="2026/2027 Admission"
+                    eyebrow={`${admissionSessionLabel || '2026/2027'} Admission`}
                     headline={admissionOpen ? 'NOW OPEN' : 'CLOSED'}
                     disabled={!admissionOpen}
                     buttonLabel="Apply Now"

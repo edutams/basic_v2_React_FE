@@ -357,6 +357,10 @@ const LessonContentTab = ({ type, context }) => {
   const aiContent = record?.[cfg.aiKey] ?? null;
   const hasAiContent = Array.isArray(aiContent) ? aiContent.length > 0 : Boolean(aiContent);
   const hasContent = Boolean(stored) || hasAiContent;
+  // "Re-upload" only makes sense when a teacher actually uploaded something
+  // manually before — hasContent also counts AI-only content, which would
+  // otherwise mislabel a first-time upload as a "re"-upload.
+  const hasManualUpload = Boolean(stored);
   const status = record?.status ?? null;
   const contextMissing = !schemeOfWorkId || !staffSubjectId;
   const isApproved = status === 'active';
@@ -585,8 +589,8 @@ const LessonContentTab = ({ type, context }) => {
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <ActionCard
                     icon={IconUpload}
-                    title={hasContent ? 'Re-upload' : 'Create from scratch'}
-                    subtitle={hasContent ? 'Upload a new video file' : 'Upload a video file to start'}
+                    title={hasManualUpload ? 'Re-upload' : 'Create from scratch'}
+                    subtitle={hasManualUpload ? 'Upload a new video file' : 'Upload a video file to start'}
                     variant="upload"
                     onClick={() => setUploadModalOpen(true)}
                   />
@@ -607,8 +611,8 @@ const LessonContentTab = ({ type, context }) => {
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <ActionCard
                     icon={IconUpload}
-                    title={hasContent ? 'Re-upload' : 'Create from scratch'}
-                    subtitle={hasContent ? 'Upload a new Word document' : 'Upload a Word document (.doc, .docx)'}
+                    title={hasManualUpload ? 'Re-upload' : 'Create from scratch'}
+                    subtitle={hasManualUpload ? 'Upload a new Word document' : 'Upload a Word document (.doc, .docx)'}
                     variant="upload"
                     onClick={() => setUploadModalOpen(true)}
                   />
@@ -963,7 +967,7 @@ const LessonContentTab = ({ type, context }) => {
                     onClick={() => setUploadModalOpen(true)}
                     sx={{ borderColor: cfg.accent, color: cfg.accent }}
                   >
-                    Re-upload
+                    {hasManualUpload ? 'Re-upload' : 'Upload Video'}
                   </Button>
                 </Stack>
               </CardContent>
@@ -1371,8 +1375,8 @@ const LessonContentTab = ({ type, context }) => {
         onClose={() => setUploadModalOpen(false)}
         title={
           isVideo
-            ? hasContent ? 'Re-upload Video' : 'Upload Video'
-            : hasContent ? `Re-upload ${cfg.label}` : `Upload ${cfg.label}`
+            ? hasManualUpload ? 'Re-upload Video' : 'Upload Video'
+            : hasManualUpload ? `Re-upload ${cfg.label}` : `Upload ${cfg.label}`
         }
         subtitle={isVideo ? 'MP4, MPEG or AVI supported' : 'Word document (.doc, .docx)'}
         accept={isVideo ? 'video/*' : '.doc,.docx'}

@@ -52,6 +52,11 @@ import {
   IconCashBanknote,
   IconStack2,
   IconReportMoney,
+  IconFileInvoice,
+  IconBuildingCommunity,
+  IconNotebook,
+  IconReceipt,
+  IconCertificate,
 } from '@tabler/icons-react';
 
 const iconMapper = {
@@ -64,9 +69,9 @@ const iconMapper = {
   BuildingBank: IconBuildingBank,
   CreditCard: IconCreditCard,
   ReportAnalytics: IconChartPie,
-  ChartBar: IconChartPie,
-  ChartPie: IconTimeline,
-  FileInvoice: IconClipboardList,
+  ChartBar: IconChartBar,
+  ChartPie: IconChartPie,
+  FileInvoice: IconFileInvoice,
   UsersPay: IconUsers,
   Package: IconBox,
   Report: IconChartPie,
@@ -106,6 +111,12 @@ const iconMapper = {
   CashBanknote: IconCashBanknote,
   Stack2: IconStack2,
   ReportMoney: IconReportMoney,
+  Timeline: IconTimeline,
+  AcademicCap: IconSchool,
+  BuildingSchool: IconBuildingCommunity,
+  Notebook: IconNotebook,
+  Receipt: IconReceipt,
+  Certificate: IconCertificate,
 };
 
 const SchoolSidebarItems = () => {

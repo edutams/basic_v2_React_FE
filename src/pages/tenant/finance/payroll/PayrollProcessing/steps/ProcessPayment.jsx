@@ -32,7 +32,7 @@ function downloadBlob(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const tdCell = { py: 0.75, px: 1.25, fontSize: 13 };
 
 const SectionHeader = ({ icon: Icon, title, isDark }) => (
@@ -249,7 +249,8 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
             <Box
               sx={{
-                border: `1px solid ${theme.palette.divider}`,
+                border: '1px solid',
+                borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#94a3b8',
                 borderRadius: '10px',
                 width: '100%',
                 display: 'flex',
@@ -289,7 +290,8 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
           <Grid size={{ xs: 12, sm: 6 }} sx={{ display: 'flex' }}>
             <Box
               sx={{
-                border: `1px solid ${theme.palette.divider}`,
+                border: '1px solid',
+                borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#94a3b8',
                 borderRadius: '10px',
                 width: '100%',
                 display: 'flex',

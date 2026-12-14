@@ -100,6 +100,16 @@ const SectionHeader = ({ icon: Icon, title, subtitle, accent = '#2563EB', accent
 // rows are dropped here since a student's subject list carries no teacher
 // or roster data; the per-subject class/arm chip instead reuses the
 // student's own class/arm, which is the same for every card.
+// Brand-independent status palette — mirrors the teacher workspace's
+// SubjectCard (StaffLessonNoteIndex): every decorative/brand accent (badge,
+// border hover, progress bar + %, button) uses the school's own primary
+// color instead; status is conveyed only via the chip + banner below.
+const STATUS_COLORS = {
+  complete: '#059669',
+  started: '#2563EB',
+  notStarted: '#6B7280',
+};
+
 const StudentSubjectCard = ({ sub, className, armName, opening, onOpen }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -111,21 +121,14 @@ const StudentSubjectCard = ({ sub, className, armName, opening, onOpen }) => {
   const isStarted = percent > 0;
 
   const statusLabel = isComplete ? 'Fully read' : isStarted ? 'In progress' : 'Not started';
-  // Same trio as the teacher card's SubjectCard — keeps both lesson-note
-  // experiences on one palette instead of two different ones.
-  const accentColor = isComplete ? '#059669' : isStarted ? '#7C3AED' : '#F59E0B';
-
-  const headerTint = isComplete
-    ? isDark
-      ? 'rgba(5,150,105,0.16)'
-      : '#D1FAE5'
+  const statusColor = isComplete
+    ? STATUS_COLORS.complete
     : isStarted
-      ? isDark
-        ? 'rgba(124,58,237,0.16)'
-        : '#EDE9FE'
-      : isDark
-        ? 'rgba(245,158,11,0.16)'
-        : '#FEF3C7';
+      ? STATUS_COLORS.started
+      : STATUS_COLORS.notStarted;
+  const accentColor = theme.palette.primary.main;
+
+  const headerTint = isDark ? alpha(accentColor, 0.16) : alpha(accentColor, 0.1);
 
   const classLabel = [className, armName].filter(Boolean).join(' - ');
 
@@ -253,9 +256,9 @@ const StudentSubjectCard = ({ sub, className, armName, opening, onOpen }) => {
               fontWeight: 600,
               fontSize: '11px',
               height: '22px',
-              bgcolor: alpha(accentColor, isDark ? 0.22 : 0.14),
-              color: accentColor,
-              '& .MuiChip-icon': { color: accentColor },
+              bgcolor: alpha(statusColor, isDark ? 0.22 : 0.14),
+              color: statusColor,
+              '& .MuiChip-icon': { color: statusColor },
             }}
           />
         </Box>
@@ -315,22 +318,12 @@ const StudentSubjectCard = ({ sub, className, armName, opening, onOpen }) => {
             py: 0.6,
             px: 1,
             borderRadius: '8px',
-            backgroundColor: isComplete
-              ? isDark
-                ? 'rgba(76, 175, 80, 0.15)'
-                : '#EAF4D8'
-              : isStarted
-                ? isDark
-                  ? 'rgba(33, 150, 243, 0.15)'
-                  : '#D7EEFD'
-                : isDark
-                  ? 'rgba(230, 126, 34, 0.15)'
-                  : '#FDF0E1',
+            backgroundColor: alpha(statusColor, isDark ? 0.18 : 0.12),
             mt: 'auto',
           }}
         >
           <Box
-            sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: accentColor, flexShrink: 0 }}
+            sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: statusColor, flexShrink: 0 }}
           />
           <Typography
             variant="caption"
@@ -343,7 +336,7 @@ const StudentSubjectCard = ({ sub, className, armName, opening, onOpen }) => {
               component="span"
               variant="caption"
               fontWeight={700}
-              sx={{ fontSize: '0.725rem', color: accentColor }}
+              sx={{ fontSize: '0.725rem', color: statusColor }}
             >
               {statusLabel}
             </Typography>

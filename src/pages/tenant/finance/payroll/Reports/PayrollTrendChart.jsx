@@ -3,7 +3,7 @@ import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Respons
 import { useTheme } from '@mui/material/styles';
 import { Box } from '@mui/material';
 
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const compact = (v) => `${(v / 1000000).toFixed(0)}M`;
 
 // Jan–Nov payroll cost trend — stacked Gross Earnings + Deductions bars

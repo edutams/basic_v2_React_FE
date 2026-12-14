@@ -22,7 +22,7 @@ import payrollProcessingApi from '@/api/tenant/payroll/payrollProcessingApi';
 import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 import { CellInput } from '../SalaryStructure/GradeStructureTab';
 
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Mirrors the backend's own guard in PayrollService::guardPayslipEditable —
 // kept in sync so the UI disables editing before the user hits the 422,

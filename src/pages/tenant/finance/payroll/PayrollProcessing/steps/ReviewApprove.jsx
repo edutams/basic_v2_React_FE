@@ -90,7 +90,7 @@ const TABLE_HEAD_BG = (isDark) => (isDark ? 'rgba(99,102,241,0.16)' : '#E0E7FF')
 
 const thCell = { fontWeight: 700, py: 0.75, px: 1.25 };
 const tdCell = { py: 0.5, px: 1.25 };
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ROWS_PER_PAGE = 8;
 
 const SUB_TABS = [

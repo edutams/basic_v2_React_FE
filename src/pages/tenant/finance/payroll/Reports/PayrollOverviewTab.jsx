@@ -24,7 +24,7 @@ import payrollReportsApi from '@/api/tenant/payroll/payrollReportsApi';
 import PayrollTrendChart from './PayrollTrendChart';
 import { formatPeriodLabel } from '../PayrollProcessing/runStatusMeta';
 
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const tdCell = { py: 0.6, px: 1, fontSize: 12.5 };
 const CATEGORY_COLORS = { Teaching: '#2563EB', 'Non-Teaching': '#9333EA' };
 

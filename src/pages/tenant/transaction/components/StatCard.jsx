@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { Card, CardContent, Box, Typography } from '@mui/material';
+import { Card, CardContent, Box, Typography, useTheme } from '@mui/material';
 
 const StatCard = ({
   title,
@@ -11,12 +11,17 @@ const StatCard = ({
   onClick,
   sx = {},
 }) => {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
   return (
     <Card
       onClick={onClick}
       sx={{
         borderRadius: '18px',
         bgcolor: '#F7F8FA',
+        border: '1px solid',
+        borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#94a3b8',
         boxShadow: '0px 8px 20px rgba(0,0,0,0.04)',
         height: '100%',
         display: 'flex',

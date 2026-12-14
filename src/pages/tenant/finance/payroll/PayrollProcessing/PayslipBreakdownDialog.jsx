@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Read-only payslip breakdown — shared by Generate Payroll's "View Payslip"
 // and Review & Approve's "View Breakdown" menu items so both tabs show

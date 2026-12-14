@@ -48,7 +48,7 @@ import { RUN_STATUS_META, formatPeriodLabel } from '../runStatusMeta';
 
 const thCell = { fontWeight: 700, py: 0.75, px: 1 };
 const tdCell = { py: 0.5, px: 1 };
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ROWS_PER_PAGE = 8;
 
 // Replaces the old fixed 10-field shape: derives the earning/deduction

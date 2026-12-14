@@ -35,7 +35,7 @@ import { formatPeriodLabel } from '../PayrollProcessing/runStatusMeta';
 
 const thCell = { fontWeight: 700, py: 0.6, px: 1, fontSize: 12 };
 const tdCell = { py: 0.5, px: 1, fontSize: 12.5 };
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ROWS_PER_PAGE = 5;
 const AVATAR_PALETTE = ['#2563EB', '#16A34A', '#9333EA', '#D97706', '#DC2626'];
 const periodKey = (periodMonth, payrollType) => `${periodMonth}|${payrollType}`;
@@ -348,7 +348,8 @@ const StaffPayslipAccessTab = () => {
                   <Grid size={6} sx={{ display: 'flex' }}>
                     <Box
                       sx={{
-                        border: `1px solid ${theme.palette.divider}`,
+                        border: '1px solid',
+                        borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#94a3b8',
                         borderRadius: '10px',
                         width: '100%',
                         display: 'flex',
@@ -389,7 +390,8 @@ const StaffPayslipAccessTab = () => {
                   <Grid size={6} sx={{ display: 'flex' }}>
                     <Box
                       sx={{
-                        border: `1px solid ${theme.palette.divider}`,
+                        border: '1px solid',
+                        borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#94a3b8',
                         borderRadius: '10px',
                         width: '100%',
                         display: 'flex',

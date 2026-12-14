@@ -661,6 +661,22 @@ const MarkAttendanceTab = ({ metrics, onFilter }) => {
     });
   };
 
+  /** Set (not toggle) a single day's checkbox to a specific value and persist it to localStorage. */
+  const setDaySelected = (day, selected) => {
+    setSelectedDays((prev) => {
+      const next = { ...prev, [day]: selected };
+      const storageKey = attArm && attWeek ? `attendance_selectedDays_${attArm}_${attWeek}` : null;
+      if (storageKey) {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {
+          /* localStorage full or unavailable */
+        }
+      }
+      return next;
+    });
+  };
+
   /** Toggle selected day for checkbox and persist to localStorage. */
   const toggleDaySelection = (day) => {
     // Future days aren't markable yet — today and every day before it
@@ -917,7 +933,12 @@ const MarkAttendanceTab = ({ metrics, onFilter }) => {
 
   // ── Quick Actions / sidebar handlers (new design) ───────────
   const handleMarkAllPresentToday = () => {
-    if (focusDate) bulkSetDayStatus(focusDate, 'present');
+    if (!focusDate) return;
+    bulkSetDayStatus(focusDate, 'present');
+    // Marking everyone present only has an effect once today's date is also
+    // included in the submission — without this the Submit button stayed
+    // disabled even though every learner now shows "present".
+    setDaySelected(focusDate, true);
   };
 
   const handleOpenFollowUpModal = async () => {

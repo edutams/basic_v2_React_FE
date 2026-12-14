@@ -41,7 +41,7 @@ import salaryStructureApi from '@/api/tenant/payroll/salaryStructureApi';
 
 const thCell = { fontWeight: 700, py: 0.75, px: 1 };
 const tdCell = { py: 0.5, px: 1 };
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);

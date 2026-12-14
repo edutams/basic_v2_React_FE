@@ -23,6 +23,8 @@ const MetricCardsSkeleton = () => {
               display: 'flex',
               flexDirection: 'column',
               background: isDark ? theme.palette.background.paper : '#fff',
+              border: '1px solid',
+              borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB',
               boxShadow: isDark ? '0 10px 30px rgba(0,0,0,0.35)' : '0 4px 20px rgba(0,0,0,0.07)',
             }}
           >

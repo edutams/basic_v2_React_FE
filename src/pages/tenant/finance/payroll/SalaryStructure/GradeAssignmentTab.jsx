@@ -61,7 +61,7 @@ import { CATEGORY_META } from './mockData';
 
 const thCell = { fontWeight: 700, py: 0.75, px: 1.25 };
 const tdCell = { py: 0.5, px: 1.25 };
-const nf = new Intl.NumberFormat('en-NG');
+const nf = new Intl.NumberFormat('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Avatar initial — names are now titled ("Mrs Jane Doe"), so a plain
 // split(' ')[1] would grab the first name instead of the surname once the

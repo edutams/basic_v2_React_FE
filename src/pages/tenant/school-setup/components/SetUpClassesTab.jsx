@@ -819,28 +819,13 @@ const SetUpClassesTab = forwardRef(
       };
     }, [classes]);
 
-    if (loading) {
-      return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Grid container spacing={1.5}>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Grid key={i} size={{ xs: 12, sm: 6, md: 3 }}>
-                <Skeleton variant="rounded" height={90} />
-              </Grid>
-            ))}
-          </Grid>
-          <Skeleton variant="rounded" height={260} />
-          <Skeleton variant="rounded" height={260} />
-        </Box>
-      );
-    }
-
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {/* ── Completeness stats — one card each, same style used elsewhere ── */}
         <Grid container spacing={1.5} alignItems="stretch">
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <StatCard
+              loading={loading}
               count={stats.totalClasses}
               label="Total Classes"
               icon={IconSchool}
@@ -853,6 +838,7 @@ const SetUpClassesTab = forwardRef(
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <StatCard
+              loading={loading}
               count={`${stats.configuredClasses}/${stats.totalClasses}`}
               label="Arms Configured"
               icon={IconListCheck}
@@ -869,6 +855,7 @@ const SetUpClassesTab = forwardRef(
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <StatCard
+              loading={loading}
               count={stats.totalArms}
               label="Total Arms"
               icon={IconLayoutGrid}
@@ -881,6 +868,7 @@ const SetUpClassesTab = forwardRef(
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <StatCard
+              loading={loading}
               count={`${stats.setupProgress}%`}
               label="Setup Progress"
               icon={IconTrendingUp}
@@ -911,15 +899,22 @@ const SetUpClassesTab = forwardRef(
         >
           {/* ── Header actions ── */}
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-            <Button size="small" onClick={collapseAll}>
+            <Button size="small" onClick={collapseAll} disabled={loading}>
               Collapse all
             </Button>
-            <Button size="small" variant="outlined" onClick={expandAll}>
+            <Button size="small" variant="outlined" onClick={expandAll} disabled={loading}>
               Expand all
             </Button>
           </Box>
 
-          {groups.map((group) => {
+          {loading
+            ? Array.from({ length: 3 }).map((_, i) => (
+                <Box key={i} sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+                  <Skeleton variant="text" width="30%" height={24} />
+                  <Skeleton variant="text" width="20%" height={16} />
+                </Box>
+              ))
+            : groups.map((group) => {
             const collapsed = collapsedGroups.has(group.key);
             const armsInGroup = group.items.reduce(
               (sum, c) => sum + (c.class_arm_names?.length || 0),

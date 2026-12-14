@@ -93,7 +93,9 @@ const TenantNotification = () => {
         .then(() => {
           setUnreadCount((prev) => Math.max(0, prev - 1));
           setNotifications((prev) =>
-            prev.map((n) => (n.id === notification.id ? { ...n, read_at: dayjs().toISOString() } : n)),
+            prev.map((n) =>
+              n.id === notification.id ? { ...n, read_at: dayjs().toISOString() } : n,
+            ),
           );
         })
         .catch(() => {});
@@ -105,7 +107,9 @@ const TenantNotification = () => {
       .markAllRead()
       .then(() => {
         setUnreadCount(0);
-        setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? dayjs().toISOString() })));
+        setNotifications((prev) =>
+          prev.map((n) => ({ ...n, read_at: n.read_at ?? dayjs().toISOString() })),
+        );
       })
       .catch(() => {});
   };
@@ -118,7 +122,8 @@ const TenantNotification = () => {
         color="inherit"
         aria-controls="notifications-menu"
         aria-haspopup="true"
-        sx={{ color: anchorEl ? 'secondary.main' : 'text.primary' }}
+        sx={{ color: 'inherit' }}
+        // sx={{ color: anchorEl ? 'secondary.main' : 'text.primary' }}
         onClick={handleOpen}
       >
         <Badge badgeContent={unreadCount} max={99} color="secondary">
@@ -168,7 +173,11 @@ const TenantNotification = () => {
               <Box key={notification.id}>
                 <MenuItem sx={{ py: 1.5, px: 0 }} onClick={() => handleRowClick(notification)}>
                   <Box sx={{ width: '100%' }}>
-                    <Typography variant="subtitle2" fontWeight={notification.read_at ? 400 : 700} noWrap>
+                    <Typography
+                      variant="subtitle2"
+                      fontWeight={notification.read_at ? 400 : 700}
+                      noWrap
+                    >
                       {notification.title || 'Notification'}
                     </Typography>
                     <Typography

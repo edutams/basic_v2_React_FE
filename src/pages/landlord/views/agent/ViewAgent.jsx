@@ -39,46 +39,35 @@ import ReusableModal from '@/components/shared/ReusableModal';
 import RegisterSchoolForm from '@/components/landlord/add-school/component/RegisterSchool';
 import ParentCard from '@/components/shared/ParentCard';
 
-// Mirrors the general shape of the tab strip + OverviewTab grid (chart /
+// Mirrors the general shape of the OverviewTab grid (chart /
 // credit-facility+plan-distribution / recent-onboarding / two revenue
-// tables) so the page isn't just blank while `agentData` is still loading.
-const TabContentSkeleton = () => (
-  <ParentCard
-    sx={{
-      borderRadius: '12px',
-      overflow: 'hidden',
-      border: '1px solid',
-      borderColor: 'divider',
-    }}
-  >
-    <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, py: 1.5, display: 'flex', gap: 3 }}>
-      {[...Array(4)].map((_, i) => (
-        <Skeleton key={i} variant="text" width={90} height={28} />
-      ))}
-    </Box>
-    <Box sx={{ p: 2 }}>
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 5 }}>
-          <Skeleton variant="rounded" height={380} sx={{ borderRadius: '14px' }} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Stack spacing={3}>
-            <Skeleton variant="rounded" height={140} sx={{ borderRadius: '14px' }} />
-            <Skeleton variant="rounded" height={220} sx={{ borderRadius: '14px' }} />
-          </Stack>
-        </Grid>
-        <Grid size={{ xs: 12, md: 3 }}>
-          <Skeleton variant="rounded" height={380} sx={{ borderRadius: '14px' }} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Skeleton variant="rounded" height={280} sx={{ borderRadius: '14px' }} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Skeleton variant="rounded" height={280} sx={{ borderRadius: '14px' }} />
-        </Grid>
+// tables) so the tab body isn't just blank while `agentData` is still
+// loading — the tab strip itself (static labels) no longer needs its own
+// fake skeleton row since it now renders for real immediately, regardless
+// of loading state.
+const TabBodySkeleton = () => (
+  <Box sx={{ p: 2 }}>
+    <Grid container spacing={3}>
+      <Grid size={{ xs: 12, md: 5 }}>
+        <Skeleton variant="rounded" height={380} sx={{ borderRadius: '14px' }} />
       </Grid>
-    </Box>
-  </ParentCard>
+      <Grid size={{ xs: 12, md: 4 }}>
+        <Stack spacing={3}>
+          <Skeleton variant="rounded" height={140} sx={{ borderRadius: '14px' }} />
+          <Skeleton variant="rounded" height={220} sx={{ borderRadius: '14px' }} />
+        </Stack>
+      </Grid>
+      <Grid size={{ xs: 12, md: 3 }}>
+        <Skeleton variant="rounded" height={380} sx={{ borderRadius: '14px' }} />
+      </Grid>
+      <Grid size={{ xs: 12, md: 6 }}>
+        <Skeleton variant="rounded" height={280} sx={{ borderRadius: '14px' }} />
+      </Grid>
+      <Grid size={{ xs: 12, md: 6 }}>
+        <Skeleton variant="rounded" height={280} sx={{ borderRadius: '14px' }} />
+      </Grid>
+    </Grid>
+  </Box>
 );
 
 const ViewAgent = () => {
@@ -299,11 +288,7 @@ const ViewAgent = () => {
         </Grid>
       </Grid>
 
-      {isLoading && !agentData ? (
-        <Box mt={3}>
-          <TabContentSkeleton />
-        </Box>
-      ) : agentData ? (
+      {isLoading || agentData ? (
         <Box mt={3}>
           <ParentCard
             sx={{
@@ -422,6 +407,10 @@ const ViewAgent = () => {
               </Box>
 
               <Box>
+              {isLoading && !agentData ? (
+                <TabBodySkeleton />
+              ) : agentData ? (
+                <>
                 <TabPanel value="1" sx={{ p: 0 }}>
                   <OverviewTab data={{ ...agentData, ...topRevenue }} />
                 </TabPanel>
@@ -468,15 +457,17 @@ const ViewAgent = () => {
                     />
                   </TabPanel>
                 )}
+                </>
+              ) : null}
               </Box>
             </TabContext>
           </ParentCard>
         </Box>
-      ) : !isLoading ? (
+      ) : (
         <Box p={3} textAlign="center">
           <Typography variant="h6">Failed to load agent data.</Typography>
         </Box>
-      ) : null}
+      )}
 
       <TotalSchoolModal
         open={isSchoolModalOpen}

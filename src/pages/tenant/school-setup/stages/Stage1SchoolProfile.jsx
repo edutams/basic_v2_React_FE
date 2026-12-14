@@ -251,36 +251,17 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
         to make a complaint.
       </Typography>
 
-      {loading ? (
-        <Box>
+      <>
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: { xs: 3, sm: 4 },
+            alignItems: 'flex-start',
+            mb: 3,
+          }}
+        >
           <Box
-            sx={{
-              display: 'flex',
-              flexDirection: { xs: 'column', sm: 'row' },
-              gap: { xs: 3, sm: 4 },
-              alignItems: 'flex-start',
-              mb: 3,
-            }}
-          >
-            <Skeleton variant="rounded" width={160} height={160} sx={{ flexShrink: 0 }} />
-            <Box sx={{ flex: 1, width: '100%' }}>
-              <Skeleton variant="rounded" height={160} />
-            </Box>
-          </Box>
-          <Skeleton variant="rounded" height={220} />
-        </Box>
-      ) : (
-        <>
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: { xs: 'column', sm: 'row' },
-              gap: { xs: 3, sm: 4 },
-              alignItems: 'flex-start',
-              mb: 3,
-            }}
-          >
-            <Box
               sx={{
                 flexShrink: 0,
                 width: { xs: '100%', sm: 'auto' },
@@ -395,9 +376,13 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
                       School Name:
                     </Typography>
 
-                    <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-                      {tenantData?.name || 'No school name available'}
-                    </Typography>
+                    {loading ? (
+                      <Skeleton variant="text" width={160} height={32} />
+                    ) : (
+                      <Typography variant="h6" sx={{ color: 'text.secondary' }}>
+                        {tenantData?.name || 'No school name available'}
+                      </Typography>
+                    )}
                   </Box>
 
                   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -405,9 +390,13 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
                       Acronym:
                     </Typography>
 
-                    <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-                      {tenantData?.shortName || 'No acronym available'}
-                    </Typography>
+                    {loading ? (
+                      <Skeleton variant="text" width={100} height={32} />
+                    ) : (
+                      <Typography variant="h6" sx={{ color: 'text.secondary' }}>
+                        {tenantData?.shortName || 'No acronym available'}
+                      </Typography>
+                    )}
                   </Box>
 
                   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -415,15 +404,19 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
                       School Type:
                     </Typography>
 
-                    <Typography
-                      variant="h6"
-                      sx={{
-                        color: 'text.secondary',
-                        textTransform: 'capitalize',
-                      }}
-                    >
-                      {tenantData?.schoolType || 'No school type available'}
-                    </Typography>
+                    {loading ? (
+                      <Skeleton variant="text" width={120} height={32} />
+                    ) : (
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          color: 'text.secondary',
+                          textTransform: 'capitalize',
+                        }}
+                      >
+                        {tenantData?.schoolType || 'No school type available'}
+                      </Typography>
+                    )}
                   </Box>
 
                   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -431,9 +424,13 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
                       Address:
                     </Typography>
 
-                    <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-                      {tenantData?.address || 'No address available'}
-                    </Typography>
+                    {loading ? (
+                      <Skeleton variant="text" width={220} height={32} />
+                    ) : (
+                      <Typography variant="h6" sx={{ color: 'text.secondary' }}>
+                        {tenantData?.address || 'No address available'}
+                      </Typography>
+                    )}
                   </Box>
                 </Box>
               </ParentCard>
@@ -454,14 +451,32 @@ const Stage1SchoolProfile = ({ onNext, onBack, onSkip }) => {
               </Typography>
 
               <Box sx={{ display: 'flex', gap: 2.5, flexWrap: 'wrap' }}>
-                {admins.map((admin, i) => (
-                  <AdminCard key={admin.title} admin={admin} index={i} />
-                ))}
+                {loading
+                  ? Array.from({ length: 2 }).map((_, i) => (
+                      <Box
+                        key={i}
+                        sx={{
+                          flex: '1 1 200px',
+                          borderRadius: '12px !important',
+                          border: '1px solid',
+                          borderColor: 'divider',
+                          p: 2.5,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                        }}
+                      >
+                        <Skeleton variant="rounded" width={90} height={22} sx={{ borderRadius: '20px' }} />
+                        {Array.from({ length: 5 }).map((__, j) => (
+                          <Skeleton key={j} variant="text" width="80%" />
+                        ))}
+                      </Box>
+                    ))
+                  : admins.map((admin, i) => <AdminCard key={admin.title} admin={admin} index={i} />)}
               </Box>
             </ParentCard>
           </Box>
         </>
-      )}
 
       <UploadLogoModal
         open={logoModalOpen}

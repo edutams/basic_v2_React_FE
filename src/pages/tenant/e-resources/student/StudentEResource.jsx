@@ -536,20 +536,68 @@ const StudentEResource = () => {
       <PageContainer title="E-Resources" description="Student lesson notes and assessments">
         <Breadcrumb title="Lesson Notes" items={BCrumb} />
         <Stack spacing={2}>
-          <Skeleton variant="rounded" height={90} sx={{ borderRadius: '14px' }} />
-          <Grid container spacing={2}>
+          <Grid container spacing={2} sx={{ mb: 2.5 }}>
             {[0, 1, 2, 3].map((i) => (
               <Grid size={{ xs: 12, sm: 6, md: 3 }} key={i}>
-                <Skeleton variant="rounded" height={100} sx={{ borderRadius: '14px' }} />
+                <Box
+                  sx={{
+                    ...cardSx(isDark),
+                    p: 1.5,
+                    bgcolor: isDark ? 'background.paper' : '#fff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
+                    height: '100%',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: '12px' }} />
+                  <Box sx={{ flex: 1 }}>
+                    <Skeleton variant="text" width={40} height={28} />
+                    <Skeleton variant="text" width={100} height={16} />
+                  </Box>
+                </Box>
               </Grid>
             ))}
           </Grid>
           <Grid container spacing={2}>
-            {[0, 1, 2].map((i) => (
-              <Grid size={{ xs: 12, md: 4 }} key={i}>
-                <Skeleton variant="rounded" height={220} sx={{ borderRadius: '14px' }} />
-              </Grid>
-            ))}
+            <Grid size={{ xs: 12, md: 9 }}>
+              <Card sx={{ ...cardSx(isDark), overflow: 'hidden' }}>
+                <SectionHeader
+                  icon={IconBooks}
+                  title="Subjects with Lesson Analysis"
+                  subtitle="Open a subject to read its lesson note, track progress and chat about it"
+                />
+                <CardContent>
+                  <Grid container spacing={2}>
+                    {[0, 1, 2].map((i) => (
+                      <Grid size={{ xs: 12, sm: 6, md: 4 }} key={i}>
+                        <Box sx={{ ...cardSx(isDark), p: 1.5 }}>
+                          <Skeleton variant="text" width="70%" height={22} />
+                          <Skeleton variant="text" width="50%" />
+                          <Skeleton variant="rounded" height={8} sx={{ mt: 1, borderRadius: 4 }} />
+                        </Box>
+                      </Grid>
+                    ))}
+                  </Grid>
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid size={{ xs: 12, md: 3 }}>
+              <Card sx={{ ...cardSx(isDark), overflow: 'hidden' }}>
+                <SectionHeader
+                  icon={IconSparkles}
+                  title="Smart Study Insights"
+                  subtitle="Personalised to your reading habits"
+                  accent="#9333EA"
+                  accentBg="#F3E8FF"
+                />
+                <CardContent sx={{ pt: 1.25 }}>
+                  <Skeleton variant="text" width="80%" />
+                  <Skeleton variant="text" width="60%" />
+                </CardContent>
+              </Card>
+            </Grid>
           </Grid>
         </Stack>
       </PageContainer>

@@ -207,15 +207,71 @@ const StudentProgress = () => {
       <PageContainer title="My Progress" description="E-resources learning progress">
         <Breadcrumb title="My Progress" items={BCrumb} />
         <Stack spacing={2}>
-          <Skeleton variant="rounded" height={90} sx={{ borderRadius: '14px' }} />
+          {/* ── Hero header shell ───────────────────────────────────── */}
+          <Paper
+            elevation={0}
+            sx={{
+              borderRadius: '14px',
+              overflow: 'hidden',
+              border: '1px solid',
+              borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#BFDBFE',
+            }}
+          >
+            <Box sx={{ height: 3, background: 'linear-gradient(90deg, #2563EB, #2563EB88)' }} />
+            <Box sx={{ p: 2 }}>
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <Skeleton variant="circular" width={40} height={40} />
+                <Box sx={{ flex: 1 }}>
+                  <Skeleton variant="text" width={160} height={22} />
+                  <Skeleton variant="text" width={240} height={16} />
+                </Box>
+              </Stack>
+            </Box>
+          </Paper>
+
+          {/* ── Intelligence stat row — same StatCard used once data loads ── */}
           <Grid container spacing={2}>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Grid size={{ xs: 12, sm: 6, lg: 2.4 }} key={i}>
-                <Skeleton variant="rounded" height={100} sx={{ borderRadius: '14px' }} />
+            {[
+              { label: 'Registered Subjects', icon: IconBook, colorIndex: 0 },
+              { label: 'Topics Available', icon: IconTarget, colorIndex: 2 },
+              { label: 'Lesson Notes Read', icon: IconTrendingUp, colorIndex: 1 },
+              { label: 'Video Views', icon: IconPlayerPlay, colorIndex: 3 },
+              { label: 'Overall Progress', icon: IconTrophy, colorIndex: 4 },
+            ].map((def) => (
+              <Grid size={{ xs: 12, sm: 6, lg: 2.4 }} key={def.label}>
+                <StatCard loading label={def.label} icon={def.icon} colorIndex={def.colorIndex} />
               </Grid>
             ))}
           </Grid>
-          <Skeleton variant="rounded" height={260} sx={{ borderRadius: '14px' }} />
+
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <Card sx={{ ...cardSx(isDark), height: '100%' }}>
+                <CardContent>
+                  <Skeleton variant="text" width="50%" height={20} sx={{ mb: 1.5 }} />
+                  {[0, 1, 2].map((i) => (
+                    <Stack key={i} direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                      <Skeleton variant="rounded" width={26} height={26} sx={{ borderRadius: '8px' }} />
+                      <Skeleton variant="text" width="80%" />
+                    </Stack>
+                  ))}
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid size={{ xs: 12, md: 8 }}>
+              <Card sx={cardSx(isDark)}>
+                <CardContent>
+                  <Stack direction="row" spacing={2.5} alignItems="center">
+                    <Skeleton variant="circular" width={100} height={100} />
+                    <Box sx={{ flex: 1 }}>
+                      <Skeleton variant="text" width="60%" height={20} />
+                      <Skeleton variant="text" width="80%" />
+                    </Box>
+                  </Stack>
+                </CardContent>
+              </Card>
+            </Grid>
+          </Grid>
         </Stack>
       </PageContainer>
     );

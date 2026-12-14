@@ -793,7 +793,22 @@ const AdmissionDashboard = () => {
           <Grid container spacing={1.5}>
             {Array.from({ length: 4 }).map((_, i) => (
               <Grid key={i} size={{ xs: 12, sm: 6, md: 3 }}>
-                <Skeleton variant="rounded" height={90} />
+                <Box
+                  sx={{
+                    p: 1.5,
+                    height: '100%',
+                    borderRadius: 2,
+                    border: '1px solid',
+                    borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB',
+                  }}
+                >
+                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.75 }}>
+                    <Skeleton variant="circular" width={28} height={28} />
+                    <Skeleton variant="text" width="60%" height={20} />
+                  </Stack>
+                  <Skeleton variant="text" width="90%" />
+                  <Skeleton variant="text" width="70%" />
+                </Box>
               </Grid>
             ))}
           </Grid>

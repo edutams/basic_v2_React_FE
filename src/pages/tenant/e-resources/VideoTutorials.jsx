@@ -966,22 +966,24 @@ const VideoTutorials = () => {
         <Divider sx={{ my: 2.5 }} />
 
         {loading && (
-        <Stack spacing={2.5}>
+        <Stack spacing={1.5}>
           <LinearProgress />
-          {[0, 1].map((block) => (
-            <Box key={block}>
-              <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1.5 }}>
-                <Skeleton variant="rounded" width={34} height={34} />
-                <Skeleton variant="text" width={160} height={32} />
-                <Skeleton variant="rounded" width={90} height={24} />
+          {[0, 1, 2].map((block) => (
+            <Box
+              key={block}
+              sx={{
+                border: '1.5px solid',
+                borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.14)' : '#e2e8f0'),
+                borderRadius: '14px',
+                px: 2,
+                py: 1.5,
+              }}
+            >
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <Skeleton variant="rounded" width={32} height={32} sx={{ borderRadius: '10px' }} />
+                <Skeleton variant="text" width={140} height={24} />
+                <Skeleton variant="rounded" width={70} height={20} />
               </Stack>
-              <Grid container spacing={2}>
-                {[0, 1, 2].map((card) => (
-                  <Grid size={{ xs: 12, sm: 6, md: 4 }} key={card}>
-                    <Skeleton variant="rounded" height={280} />
-                  </Grid>
-                ))}
-              </Grid>
             </Box>
           ))}
         </Stack>

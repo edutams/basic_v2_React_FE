@@ -85,21 +85,23 @@ const WalletTransactionsModal = ({ open, onClose }) => {
           <Alert severity="info" sx={{ borderRadius: 2 }}>
             {error}
           </Alert>
-        ) : loading ? (
-          <Box sx={{ py: 1 }}>
-            <Skeleton variant="rounded" height={200} />
-          </Box>
         ) : (
           <>
-            {wallet && (
+            {(loading || wallet) && (
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
                 <Box>
                   <Typography variant="caption" color="text.secondary">
                     Wallet Account
                   </Typography>
                   <Typography fontWeight={700}>
-                    {wallet.wallet_account_no}
-                    {wallet.bank_name && ` (${wallet.bank_name})`}
+                    {loading ? (
+                      <Skeleton variant="text" width={140} />
+                    ) : (
+                      <>
+                        {wallet.wallet_account_no}
+                        {wallet.bank_name && ` (${wallet.bank_name})`}
+                      </>
+                    )}
                   </Typography>
                 </Box>
                 <Box textAlign="right">
@@ -107,7 +109,7 @@ const WalletTransactionsModal = ({ open, onClose }) => {
                     Balance
                   </Typography>
                   <Typography fontWeight={700} color="success.main">
-                    {naira(wallet.balance)}
+                    {loading ? <Skeleton variant="text" width={80} sx={{ ml: 'auto' }} /> : naira(wallet.balance)}
                   </Typography>
                 </Box>
               </Box>
@@ -126,7 +128,24 @@ const WalletTransactionsModal = ({ open, onClose }) => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {transactions.length === 0 ? (
+                  {loading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                      <TableRow key={i}>
+                        <TableCell sx={{ fontSize: '0.78rem' }}>
+                          <Skeleton variant="text" width={70} />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '0.78rem' }}>
+                          <Skeleton variant="text" width={140} />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '0.78rem' }} align="right">
+                          <Skeleton variant="text" width={60} sx={{ ml: 'auto' }} />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton variant="rounded" width={60} height={20} />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : transactions.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
                         <Typography variant="body2" color="text.secondary">
@@ -165,7 +184,7 @@ const WalletTransactionsModal = ({ open, onClose }) => {
               </Table>
             </TableContainer>
 
-            {totalRows > 0 && (
+            {!loading && totalRows > 0 && (
               <TablePagination
                 component="div"
                 count={totalRows}

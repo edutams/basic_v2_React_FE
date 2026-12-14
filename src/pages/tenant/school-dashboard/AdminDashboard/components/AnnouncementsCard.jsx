@@ -71,12 +71,16 @@ const AnnouncementsCard = ({
                 letterSpacing: 0.5,
               }}
             >
-              ANNOUNCEMENTS
+              WEEKLY ACTIVITY
             </Typography>
           </Box>
           <Button
             size='small'
-            onClick={() => (onViewAllAnnouncements ? onViewAllAnnouncements() : navigate('/communications'))}
+            onClick={() =>
+              onViewAllAnnouncements
+                ? onViewAllAnnouncements()
+                : navigate('/school-calendar', { state: { tab: 2, highlightWeekTermId: weekTermId } })
+            }
             endIcon={<ArrowForward sx={{ fontSize: '14px !important' }} />}
             sx={{ fontSize: '12px' }}
           >

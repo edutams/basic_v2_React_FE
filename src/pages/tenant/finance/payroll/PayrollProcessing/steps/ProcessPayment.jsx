@@ -1,5 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Box, Typography, Grid, Button, Table, TableBody, TableCell, TableRow, Tooltip, useTheme } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Typography,
+  Grid,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+  Tooltip,
+  useTheme,
+} from '@mui/material';
 import {
   IconBuildingBank,
   IconPrinter,
@@ -72,7 +84,10 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
       let page = 1;
       let lastPage = 1;
       do {
-        const { data, meta } = await payrollProcessingApi.getPayslips(run.id, { page, perPage: 100 });
+        const { data, meta } = await payrollProcessingApi.getPayslips(run.id, {
+          page,
+          perPage: 100,
+        });
         all = all.concat(data);
         lastPage = meta.last_page || 1;
         page += 1;
@@ -91,7 +106,9 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
   if (!run) {
     return (
       <Box sx={{ py: 6, textAlign: 'center' }}>
-        <Typography sx={{ color: 'text.secondary' }}>Generate and approve payroll for this period first.</Typography>
+        <Typography sx={{ color: 'text.secondary' }}>
+          Generate and approve payroll for this period first.
+        </Typography>
       </Box>
     );
   }
@@ -99,7 +116,9 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
   const statusMeta = RUN_STATUS_META[run.status] || RUN_STATUS_META.draft;
   const periodLabel = formatPeriodLabel(run.periodMonth);
 
-  const staffMissingBankDetails = previewRows.filter((row) => !row.excludedFromRun && !row.accountNumber);
+  const staffMissingBankDetails = previewRows.filter(
+    (row) => !row.excludedFromRun && !row.accountNumber,
+  );
   const missingBankDetailsReason =
     staffMissingBankDetails.length > 0
       ? `${staffMissingBankDetails.length} staff member${staffMissingBankDetails.length === 1 ? '' : 's'} still ${staffMissingBankDetails.length === 1 ? 'has' : 'have'} no bank details set — use "Set Bank Details" on their row first.`
@@ -123,7 +142,12 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
     setPreviewRows((prev) =>
       prev.map((row) =>
         row.staffUserId === staffUserId
-          ? { ...row, bank: saved.bank_name, accountNumber: saved.account_number, accountName: saved.account_name }
+          ? {
+              ...row,
+              bank: saved.bank_name,
+              accountNumber: saved.account_number,
+              accountName: saved.account_name,
+            }
           : row,
       ),
     );
@@ -167,7 +191,12 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
         payrollType: run.payrollType,
         mode: 'download',
       });
-      downloadBlob(blob, `payment-advice-${run.periodMonth}-${run.payrollType}.pdf`.replace(/\s+/g, '-').toLowerCase());
+      downloadBlob(
+        blob,
+        `payment-advice-${run.periodMonth}-${run.payrollType}.pdf`
+          .replace(/\s+/g, '-')
+          .toLowerCase(),
+      );
     } catch (error) {
       notify.error('Failed to download payment advice.');
     } finally {
@@ -182,13 +211,29 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
           { label: 'Payroll Period', value: periodLabel, icon: IconCalendar },
           { label: 'Payroll Type', value: run.payrollType, icon: IconStack2 },
           { label: 'Payroll Staff', value: run.staffCount, icon: IconUsers },
-          { label: 'Approval Status', value: statusMeta.label, icon: IconClipboardCheck, isStatus: true, statusBg: statusMeta.bg, statusColor: statusMeta.color },
+          {
+            label: 'Approval Status',
+            value: statusMeta.label,
+            icon: IconClipboardCheck,
+            isStatus: true,
+            statusBg: statusMeta.bg,
+            statusColor: statusMeta.color,
+          },
           { label: 'Approval Date', value: formatDateLabel(run.approvedAt), icon: IconCalendar },
         ]}
       />
 
       <ParentCard sx={{ '& .MuiCardContent-root': { p: { xs: 2, md: 4 } } }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3, flexWrap: 'wrap', gap: 2 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            mb: 3,
+            flexWrap: 'wrap',
+            gap: 2,
+          }}
+        >
           <Box sx={{ display: 'flex', gap: 1.5 }}>
             <Box
               sx={{
@@ -213,12 +258,27 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
             </Box>
           </Box>
           <Box sx={{ textAlign: 'right' }}>
-            <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: '8px', px: 1.5, py: 0.75, mb: 0.75 }}>
-              <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>Payroll Advice No.</Typography>
-              <Typography sx={{ fontWeight: 700, fontSize: 13 }}>{run.paymentAdviceNo || 'Not yet generated'}</Typography>
+            <Box
+              sx={{
+                border: `1px solid ${theme.palette.divider}`,
+                borderRadius: '8px',
+                px: 1.5,
+                py: 0.75,
+                mb: 0.75,
+              }}
+            >
+              <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
+                Payroll Advice No.
+              </Typography>
+              <Typography sx={{ fontWeight: 700, fontSize: 13 }}>
+                {run.paymentAdviceNo || 'Not yet generated'}
+              </Typography>
             </Box>
             <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-              Date: {formatDateLabel(run.paymentProcessedAt) !== '—' ? formatDateLabel(run.paymentProcessedAt) : 'Pending'}
+              Date:{' '}
+              {formatDateLabel(run.paymentProcessedAt) !== '—'
+                ? formatDateLabel(run.paymentProcessedAt)
+                : 'Pending'}
             </Typography>
           </Box>
         </Box>
@@ -233,16 +293,23 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
             mb: 3,
           }}
         >
-          <Typography sx={{ fontWeight: 800, fontSize: 15 }}>PAYMENT ADVICE / MANDATE TO BANK</Typography>
-          <Typography sx={{ fontSize: 12.5, opacity: 0.9 }}>Staff Salary Payment for {periodLabel}</Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: 15 }}>
+            PAYMENT ADVICE / MANDATE TO BANK
+          </Typography>
+          <Typography sx={{ fontSize: 12.5, opacity: 0.9 }}>
+            Staff Salary Payment for {periodLabel}
+          </Typography>
         </Box>
 
-        <Typography sx={{ fontWeight: 800, fontSize: 13.5, mb: 1, color: theme.palette.primary.main }}>
+        <Typography
+          sx={{ fontWeight: 800, fontSize: 13.5, mb: 1, color: theme.palette.primary.main }}
+        >
           RE: AUTHORITY TO PAY STAFF SALARIES – {periodLabel.toUpperCase()}
         </Typography>
         <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 2.5 }}>
-          We hereby authorise you to debit our account stated below and make payment of staff salaries to the
-          underlisted employees in accordance with the details provided in this payment advice.
+          We hereby authorise you to debit our account stated below and make payment of staff
+          salaries to the underlisted employees in accordance with the details provided in this
+          payment advice.
         </Typography>
 
         <Grid container spacing={2} sx={{ mb: 3 }} alignItems="stretch">
@@ -281,8 +348,12 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
                     mt: 'auto',
                   }}
                 >
-                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#15803D' }}>Total Payment (Net Pay):</Typography>
-                  <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#15803D' }}>₦{nf.format(run.totalNet)}</Typography>
+                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#15803D' }}>
+                    Total Payment (Net Pay):
+                  </Typography>
+                  <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#15803D' }}>
+                    ₦{nf.format(run.totalNet)}
+                  </Typography>
                 </Box>
               </Box>
             </Box>
@@ -302,8 +373,8 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
               <SectionHeader icon={IconShieldCheck} title="Status" isDark={isDark} />
               <Box sx={{ p: 2, flex: 1 }}>
                 <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mb: 1 }}>
-                  This run has been approved and is ready for payment processing. Confirming payment processing marks
-                  every non-excluded payslip as paid.
+                  This run has been approved and is ready for payment processing. Confirming payment
+                  processing marks every non-excluded payslip as paid.
                 </Typography>
               </Box>
             </Box>
@@ -311,23 +382,43 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
         </Grid>
 
         {missingBankDetailsReason && (
-          <Alert severity="warning" sx={{ mb: 2, borderRadius: '10px' }}>
-            {missingBankDetailsReason} Printing, downloading, and confirming payment processing are locked until every
-            staff member has a bank account on file.
-          </Alert>
+          <Typography
+            variant="caption"
+            sx={{
+              color: (theme) => theme.palette.warning.main,
+              fontWeight: 700,
+              fontSize: 16,
+            }}
+          >
+            {missingBankDetailsReason} Printing, downloading, and confirming payment processing are
+            locked until every staff member has a bank account on file.
+          </Typography>
         )}
 
-        <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: '10px', overflow: 'hidden', mb: 3 }}>
-          <SectionHeader icon={IconCreditCard} title="Payment Schedule (Staff Salary Detail)" isDark={isDark} />
+        <Box
+          sx={{
+            border: `1px solid ${theme.palette.divider}`,
+            borderRadius: '10px',
+            overflow: 'hidden',
+            mb: 3,
+          }}
+        >
+          <SectionHeader
+            icon={IconCreditCard}
+            title="Payment Schedule (Staff Salary Detail)"
+            isDark={isDark}
+          />
           <Box sx={{ p: 2 }}>
             <Table size="small" sx={{ mb: 1 }}>
               <TableBody>
                 <TableRow sx={{ bgcolor: isDark ? 'rgba(99,102,241,0.16)' : '#E0E7FF' }}>
-                  {['S/N', 'Staff ID', 'Staff Name', 'Bank', 'Account Number', 'Net Pay (₦)'].map((h) => (
-                    <TableCell key={h} sx={{ ...tdCell, fontWeight: 700 }}>
-                      {h}
-                    </TableCell>
-                  ))}
+                  {['S/N', 'Staff ID', 'Staff Name', 'Bank', 'Account Number', 'Net Pay (₦)'].map(
+                    (h) => (
+                      <TableCell key={h} sx={{ ...tdCell, fontWeight: 700 }}>
+                        {h}
+                      </TableCell>
+                    ),
+                  )}
                 </TableRow>
                 {previewRows.map((row, idx) => (
                   <TableRow key={row.id}>
@@ -347,7 +438,9 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
                         </Button>
                       )}
                     </TableCell>
-                    <TableCell sx={{ ...tdCell, fontWeight: 700 }}>{nf.format(row.netPay)}</TableCell>
+                    <TableCell sx={{ ...tdCell, fontWeight: 700 }}>
+                      {nf.format(row.netPay)}
+                    </TableCell>
                   </TableRow>
                 ))}
                 <TableRow sx={{ bgcolor: '#ECFDF5' }}>
@@ -355,7 +448,9 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
                     Total ({run.staffCount} Staff)
                   </TableCell>
                   <TableCell colSpan={3} />
-                  <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>₦{nf.format(run.totalNet)}</TableCell>
+                  <TableCell sx={{ ...tdCell, fontWeight: 800, color: '#15803D' }}>
+                    ₦{nf.format(run.totalNet)}
+                  </TableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -363,16 +458,26 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
         </Box>
 
         <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 3 }}>
-          Please process the above mandate and credit the respective staff accounts with immediate effect and furnish
-          us with a confirmation of the payment (transaction report) upon completion.
+          Please process the above mandate and credit the respective staff accounts with immediate
+          effect and furnish us with a confirmation of the payment (transaction report) upon
+          completion.
         </Typography>
       </ParentCard>
 
       <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 2, flexWrap: 'wrap' }}>
-        <Button variant="outlined" color="inherit" startIcon={<IconArrowLeft size={16} />} onClick={onBack} sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}>
+        <Button
+          variant="outlined"
+          color="inherit"
+          startIcon={<IconArrowLeft size={16} />}
+          onClick={onBack}
+          sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 600 }}
+        >
           Back to Review
         </Button>
-        <Tooltip title={printDownloadDisabledReason} disableHoverListener={!printDownloadDisabledReason}>
+        <Tooltip
+          title={printDownloadDisabledReason}
+          disableHoverListener={!printDownloadDisabledReason}
+        >
           <span>
             <Button
               variant="outlined"
@@ -386,7 +491,10 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
             </Button>
           </span>
         </Tooltip>
-        <Tooltip title={printDownloadDisabledReason} disableHoverListener={!printDownloadDisabledReason}>
+        <Tooltip
+          title={printDownloadDisabledReason}
+          disableHoverListener={!printDownloadDisabledReason}
+        >
           <span>
             <Button
               variant="outlined"
@@ -400,7 +508,10 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
             </Button>
           </span>
         </Tooltip>
-        <Tooltip title={confirmPaymentDisabledReason} disableHoverListener={!confirmPaymentDisabledReason}>
+        <Tooltip
+          title={confirmPaymentDisabledReason}
+          disableHoverListener={!confirmPaymentDisabledReason}
+        >
           <span>
             <Button
               variant="contained"
@@ -430,7 +541,15 @@ const ProcessPayment = ({ run, setRun, onBack, onAdvance }) => {
         onClose={() => setBankModalRow(null)}
         staffUserId={bankModalRow?.staffUserId}
         staffName={bankModalRow?.name}
-        bankDetails={bankModalRow ? { bank_name: bankModalRow.bank, account_number: bankModalRow.accountNumber, account_name: bankModalRow.accountName } : null}
+        bankDetails={
+          bankModalRow
+            ? {
+                bank_name: bankModalRow.bank,
+                account_number: bankModalRow.accountNumber,
+                account_name: bankModalRow.accountName,
+              }
+            : null
+        }
         hasSalaryAssignment={bankModalRow ? Boolean(bankModalRow.gradeId) : undefined}
         onSaved={handleBankDetailsSaved}
       />

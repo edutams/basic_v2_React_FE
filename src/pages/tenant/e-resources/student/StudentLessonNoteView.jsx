@@ -596,8 +596,21 @@ const StudentLessonNoteView = () => {
         <Box>
           {loading ? (
             <Stack spacing={1.5}>
-              <Skeleton variant="rounded" height={90} sx={{ borderRadius: '14px' }} />
-              <Skeleton variant="rounded" height={420} sx={{ borderRadius: '14px' }} />
+              <Card sx={cardSx}>
+                <CardContent>
+                  <Skeleton variant="text" width={60} height={16} />
+                  <Skeleton variant="text" width="40%" height={24} />
+                  <Skeleton variant="text" width="30%" height={18} />
+                </CardContent>
+              </Card>
+              <Card sx={cardSx}>
+                <CardContent>
+                  <Skeleton variant="text" width="90%" />
+                  <Skeleton variant="text" width="95%" />
+                  <Skeleton variant="text" width="85%" />
+                  <Skeleton variant="text" width="60%" />
+                </CardContent>
+              </Card>
             </Stack>
           ) : (
             <>

@@ -98,10 +98,6 @@ const WardPaymentHistoryModal = ({ open, onClose, ward }) => {
           <Alert severity="info" sx={{ borderRadius: 2 }}>
             {error}
           </Alert>
-        ) : loading ? (
-          <Box sx={{ py: 1 }}>
-            <Skeleton variant="rounded" height={200} />
-          </Box>
         ) : (
           <>
             <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
@@ -120,7 +116,27 @@ const WardPaymentHistoryModal = ({ open, onClose, ward }) => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {payments.length === 0 ? (
+                  {loading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                      <TableRow key={i}>
+                        <TableCell sx={{ fontSize: '0.78rem' }}>
+                          <Skeleton variant="text" width={70} />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '0.78rem' }}>
+                          <Skeleton variant="text" width={140} />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '0.78rem' }}>
+                          <Skeleton variant="text" width={70} />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: '0.78rem' }} align="right">
+                          <Skeleton variant="text" width={60} sx={{ ml: 'auto' }} />
+                        </TableCell>
+                        <TableCell align="right">
+                          <Skeleton variant="text" width={50} sx={{ ml: 'auto' }} />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : payments.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
                         <Typography variant="body2" color="text.secondary">
@@ -155,7 +171,7 @@ const WardPaymentHistoryModal = ({ open, onClose, ward }) => {
               </Table>
             </TableContainer>
 
-            {totalRows > 0 && (
+            {!loading && totalRows > 0 && (
               <TablePagination
                 component="div"
                 count={totalRows}

@@ -296,11 +296,7 @@ const InsightsDetailModal = ({ open, onClose, type = 'academic', sessionTermId =
           </Alert>
         )}
 
-        {loading ? (
-          <Box sx={{ py: 2 }}>
-            <Skeleton variant="rounded" height={200} />
-          </Box>
-        ) : rows.length === 0 ? (
+        {!loading && rows.length === 0 ? (
           <Box sx={{ py: 5, textAlign: 'center' }}>
             <Typography sx={{ fontSize: '0.85rem', color: '#6B7280', fontWeight: 600 }}>
               No records yet
@@ -323,7 +319,17 @@ const InsightsDetailModal = ({ open, onClose, type = 'academic', sessionTermId =
                 </TableRow>
               </TableHead>
               <TableBody>
-                {visibleRows.map((row, i) => (
+                {loading ? (
+                  Array.from({ length: 6 }).map((_, i) => (
+                    <TableRow key={i}>
+                      {cfg.columns.map((col) => (
+                        <TableCell key={col.key} sx={{ fontSize: '0.75rem' }}>
+                          <Skeleton variant="text" width={col.money ? 60 : 100} />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : visibleRows.map((row, i) => (
                   <TableRow key={i} hover>
                     {cfg.columns.map((col) => (
                       <TableCell key={col.key} sx={{ fontSize: '0.75rem' }}>

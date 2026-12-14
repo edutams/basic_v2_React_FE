@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import {
   IconButton,
   Box,
@@ -17,10 +17,9 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import Scrollbar from 'src/components/custom-scroll/Scrollbar';
 import { TenantAuthContext } from 'src/context/TenantContext/auth';
 import notificationsApi from '@/api/tenant/notifications/notificationsApi';
+import { getEcho, leaveChannel } from '@/utils/echo';
 
 dayjs.extend(relativeTime);
-
-const POLL_INTERVAL_MS = 30000;
 
 /**
  * The school-facing header bell — real data, unlike the landlord template's
@@ -30,6 +29,12 @@ const POLL_INTERVAL_MS = 30000;
  * in_app_notifications via TemplatedNotification's 'in_app' channel — every
  * role (teacher, non-teaching staff, bursar, admin, parent) gets whichever
  * of the 44 messaging templates already targets them.
+ *
+ * Live, not polled: the badge count fetch also hands back this user's Echo
+ * channel name (NewInAppNotificationEvent, same per-user/UUID convention as
+ * ChatEvent), and InAppChannel broadcasts on it the moment a new row is
+ * written. Falls back to a one-time fetch with no live updates if
+ * VITE_PUSHER_APP_KEY isn't set (see getEcho()), same as chat.
  */
 const TenantNotification = () => {
   const { isAuthenticated, user } = useContext(TenantAuthContext);
@@ -38,14 +43,6 @@ const TenantNotification = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const [listLoading, setListLoading] = useState(false);
-  const pollRef = useRef(null);
-
-  const fetchUnreadCount = () => {
-    notificationsApi
-      .unreadCount()
-      .then((res) => setUnreadCount(res.data?.count ?? 0))
-      .catch(() => {});
-  };
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -54,10 +51,26 @@ const TenantNotification = () => {
       return undefined;
     }
 
-    fetchUnreadCount();
-    pollRef.current = setInterval(fetchUnreadCount, POLL_INTERVAL_MS);
+    let channelName = null;
 
-    return () => clearInterval(pollRef.current);
+    notificationsApi
+      .unreadCount()
+      .then((res) => {
+        setUnreadCount(res.data?.count ?? 0);
+
+        channelName = res.data?.channel ?? null;
+        const echo = getEcho();
+        if (!echo || !channelName) return;
+
+        echo.channel(channelName).listen('.App\\Events\\NewInAppNotificationEvent', ({ count }) => {
+          setUnreadCount(count ?? 0);
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      if (channelName) leaveChannel(channelName);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, user?.id]);
 

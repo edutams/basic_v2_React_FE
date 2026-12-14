@@ -103,11 +103,6 @@ const ManageSubscriptionList = () => {
   const [rowToDelete, setRowToDelete] = useState(null);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const [activeSessionTerm, setActiveSessionTerm] = useState(null);
-  // Real value always comes from getSubscriptionCharges() below (itself
-  // reading SUBSCRIPTION_CHARGES from .env) — this is just a neutral
-  // placeholder for the brief window before that resolves, not a guess at
-  // today's configured amount (which would go stale the moment .env changes).
-  const [subscriptionCharges, setSubscriptionCharges] = useState('0');
   const notify = useNotification();
   const { refreshSubscriptionStatus } = useContext(TenantAuthContext);
   const listSectionRef = useRef(null);
@@ -186,17 +181,6 @@ const ManageSubscriptionList = () => {
     loadActiveSessionTerm();
   }, []);
 
-  useEffect(() => {
-    const loadSubscriptionCharges = async () => {
-      try {
-        const res = await subscriptionApi.getSubscriptionCharges();
-        setSubscriptionCharges(res?.data?.subscription_charges || '500');
-      } catch (error) {
-        console.error('Failed to fetch subscription charges:', error);
-      }
-    };
-    loadSubscriptionCharges();
-  }, []);
 
   // A mutation (create/upgrade/revert/delete/pay) can change both the
   // table's current page and the overview cards — refresh both rather than
@@ -207,16 +191,18 @@ const ManageSubscriptionList = () => {
   }, [fetchSubscriptions, fetchOverview]);
 
   // ─── Overview-card derived data ─────────────────────────────────────────
-  const chargesNum = parseFloat(subscriptionCharges) || 0;
+  // No gateway-fee line is added here — the payment gateway itself already
+  // adds its own charges at checkout, so stacking a flat fee on top would
+  // double-charge schools.
   const pendingSubscriptions = overview?.pending_subscriptions || [];
 
   const amountDue = useMemo(
     () =>
       pendingSubscriptions.reduce((sum, s) => {
         const amountAfterDiscount = s.amount - (s.amount * s.discount) / 100;
-        return sum + amountAfterDiscount + chargesNum;
+        return sum + amountAfterDiscount;
       }, 0),
-    [pendingSubscriptions, chargesNum],
+    [pendingSubscriptions],
   );
 
   const nextDueDate = useMemo(() => {
@@ -696,7 +682,6 @@ const ManageSubscriptionList = () => {
                   <TableCell sx={{ fontWeight: 700 }}>Session / Term</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Plan Details</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Amount (₦)</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Gateway Fee (₦)</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Discount (%)</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Total Due (₦)</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
@@ -722,9 +707,6 @@ const ManageSubscriptionList = () => {
                         <Skeleton variant="text" width={80} />
                       </TableCell>
                       <TableCell>
-                        <Skeleton variant="text" width={60} />
-                      </TableCell>
-                      <TableCell>
                         <Skeleton variant="text" width={50} />
                       </TableCell>
                       <TableCell>
@@ -748,7 +730,7 @@ const ManageSubscriptionList = () => {
                     const amountNum = parseFloat(row.amount) || 0;
                     const discountNum = parseFloat(row.discount) || 0;
                     const amountAfterDiscount = amountNum - (amountNum * discountNum) / 100;
-                    const amountDueRow = amountAfterDiscount + chargesNum;
+                    const amountDueRow = amountAfterDiscount;
                     const isActiveSessionTerm =
                       activeSessionTerm &&
                       row.session_id == activeSessionTerm.session_id &&
@@ -773,7 +755,6 @@ const ManageSubscriptionList = () => {
                           />
                         </TableCell>
                         <TableCell>₦{amountNum.toLocaleString()}</TableCell>
-                        <TableCell>₦{chargesNum.toLocaleString()}</TableCell>
                         <TableCell>{discountNum}%</TableCell>
                         <TableCell>
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -970,7 +951,6 @@ const ManageSubscriptionList = () => {
         open={invoiceModalOpen}
         onClose={() => setInvoiceModalOpen(false)}
         selectedRow={selectedRow}
-        subscriptionCharges={subscriptionCharges}
       />
       <SubscriptionPaymentModal
         open={paymentModalOpen}
@@ -979,7 +959,6 @@ const ManageSubscriptionList = () => {
           setRowToPay(null);
         }}
         selectedRow={rowToPay}
-        subscriptionCharges={subscriptionCharges}
       />
       <SubscriptionBulkPaymentModal
         open={bulkPaymentModalOpen}

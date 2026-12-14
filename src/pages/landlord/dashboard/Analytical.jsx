@@ -50,6 +50,7 @@ import ViewUsersListModal from '@/pages/landlord/views/agent/components/ViewUser
 import TotalSchoolModal from '@/pages/landlord/views/agent/components/TotalSchoolModal';
 import TotalTransactionModal from '@/pages/landlord/views/agent/components/TotalTransactionModal';
 import TotalSubAgentModal from '@/pages/landlord/views/agent/components/TotalSubAgentModal';
+import AgentModal from '@/components/landlord/add-agent/components/AgentModal';
 
 const columnHelper = createColumnHelper();
 
@@ -74,6 +75,8 @@ export default function Dashboard() {
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [isSubAgentModalOpen, setIsSubAgentModalOpen] = useState(false);
   const [selectedSchoolForUsers] = useState('');
+  const [isViewSchoolsModalOpen, setIsViewSchoolsModalOpen] = useState(false);
+  const [selectedAgentForSchools, setSelectedAgentForSchools] = useState(null);
 
   // Analytics state
   const [analytics, setAnalytics] = useState(null);
@@ -246,11 +249,17 @@ export default function Dashboard() {
           <Stack
             direction="row"
             spacing={0}
+            onClick={() => {
+              setSelectedAgentForSchools(info.row.original);
+              setIsViewSchoolsModalOpen(true);
+            }}
             sx={{
               borderRadius: '6px',
               overflow: 'hidden',
               fontWeight: '800',
               width: 'fit-content',
+              cursor: 'pointer',
+              '&:hover': { opacity: 0.85 },
             }}
           >
             <Box sx={{ px: 1.5, py: 0.5 }}>
@@ -1004,6 +1013,13 @@ export default function Dashboard() {
         open={isSchoolModalOpen}
         onClose={() => setIsSchoolModalOpen(false)}
         stats={analytics}
+      />
+      <AgentModal
+        open={isViewSchoolsModalOpen}
+        onClose={() => setIsViewSchoolsModalOpen(false)}
+        handleRefresh={() => {}}
+        selectedAgent={selectedAgentForSchools}
+        actionType="viewSchools"
       />
       <TotalTransactionModal
         open={isTransactionModalOpen}

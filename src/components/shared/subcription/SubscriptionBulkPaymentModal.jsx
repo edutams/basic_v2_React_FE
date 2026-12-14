@@ -174,11 +174,6 @@ const SubscriptionBulkPaymentModal = ({ open, onClose, sessionId, sessionName })
                     </TableRow>
                   ))}
 
-                  <TableRow>
-                    <TableCell colSpan={2}>Gateway/Subscription Charges</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>₦{formatAmount(breakdown.charges)}</TableCell>
-                  </TableRow>
-
                   <TableRow sx={{ bgcolor: 'action.hover' }}>
                     <TableCell colSpan={2} sx={{ fontWeight: 'bold', fontSize: '1rem' }}>
                       Total Amount Due

@@ -1555,11 +1555,14 @@ const Partner = () => {
                             <Stack
                               direction="row"
                               spacing={0}
+                              onClick={() => handleViewSchools(agent, 'view')}
                               sx={{
                                 borderRadius: '6px',
                                 overflow: 'hidden',
                                 fontWeight: '800',
                                 width: 'fit-content',
+                                cursor: 'pointer',
+                                '&:hover': { opacity: 0.85 },
                               }}
                             >
                               <Box sx={{ px: 1.5, py: 0.5 }}>

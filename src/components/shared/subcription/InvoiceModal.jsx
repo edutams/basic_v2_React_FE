@@ -39,7 +39,7 @@ const getStatusColor = (status) => {
   }
 };
 
-const InvoiceModal = ({ open, onClose, selectedRow, subscriptionCharges }) => {
+const InvoiceModal = ({ open, onClose, selectedRow }) => {
   const notify = useNotification();
   const { tenantInfo } = useContext(TenantAuthContext);
 
@@ -47,6 +47,10 @@ const InvoiceModal = ({ open, onClose, selectedRow, subscriptionCharges }) => {
   const schoolAddress = tenantInfo?.address || '';
   const schoolPhone = tenantInfo?.phone || '';
   const schoolLogo = tenantInfo?.logo_url || tenantInfo?.logo || null;
+  const bankName = tenantInfo?.bank_name || '';
+  const bankAccountNumber = tenantInfo?.bank_account_number || '';
+  const bankAccountName = tenantInfo?.bank_account_name || '';
+  const hasBankDetails = Boolean(bankName || bankAccountNumber);
 
   const planData = useMemo(() => {
     if (!selectedRow?.plans?.data) return {};
@@ -57,10 +61,12 @@ const InvoiceModal = ({ open, onClose, selectedRow, subscriptionCharges }) => {
 
   const amount = parseFloat(selectedRow?.amount) || 0;
   const discount = parseFloat(selectedRow?.discount) || 0;
-  const charges = parseFloat(subscriptionCharges) || 0;
   const discountAmount = (amount * discount) / 100;
   const amountAfterDiscount = amount - discountAmount;
-  const totalAmount = amountAfterDiscount + charges;
+  // No gateway-fee line is added here — the payment gateway itself already
+  // adds its own charges at checkout, so stacking a flat fee on top would
+  // double-charge schools.
+  const totalAmount = amountAfterDiscount;
 
   const sessionTerm = `${selectedRow?.sessions?.session_name || ''} / ${selectedRow?.terms?.term_name || ''}`;
   const planName = selectedRow?.my_plans?.display_name || 'N/A';
@@ -224,20 +230,6 @@ const InvoiceModal = ({ open, onClose, selectedRow, subscriptionCharges }) => {
                   </TableCell>
                 </TableRow>
 
-                {charges > 0 && (
-                  <TableRow>
-                    <TableCell>
-                      <Typography variant="body2" color="textSecondary">
-                        Gateway / Subscription Charges
-                      </Typography>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>₦{charges.toLocaleString()}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>1</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>0</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>₦{charges.toLocaleString()}</TableCell>
-                  </TableRow>
-                )}
-
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell
                     colSpan={4}
@@ -259,6 +251,38 @@ const InvoiceModal = ({ open, onClose, selectedRow, subscriptionCharges }) => {
               </TableBody>
             </Table>
           </TableContainer>
+
+          {hasBankDetails && (
+            <Box
+              sx={{
+                mt: 2,
+                p: 1.5,
+                bgcolor: 'action.hover',
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: '6px',
+              }}
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+                Payment Details
+              </Typography>
+              {bankName && (
+                <Typography variant="body2">
+                  <strong>Bank Name:</strong> {bankName}
+                </Typography>
+              )}
+              {bankAccountNumber && (
+                <Typography variant="body2">
+                  <strong>Account Number:</strong> {bankAccountNumber}
+                </Typography>
+              )}
+              {bankAccountName && (
+                <Typography variant="body2">
+                  <strong>Account Name:</strong> {bankAccountName}
+                </Typography>
+              )}
+            </Box>
+          )}
 
           <Divider sx={{ my: 2 }} />
 
@@ -295,7 +319,6 @@ InvoiceModal.propTypes = {
   open: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   selectedRow: PropTypes.object,
-  subscriptionCharges: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 };
 
 export default InvoiceModal;

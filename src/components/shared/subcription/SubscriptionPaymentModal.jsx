@@ -31,7 +31,7 @@ import { TenantAuthContext } from 'src/context/TenantContext/auth';
 // event paymentGateway.js dispatches once the gateway itself confirms —
 // not a prop here, since this modal has no way to know that happened
 // (makePayment() hands off to an external widget asynchronously).
-const SubscriptionPaymentModal = ({ open, onClose, selectedRow, subscriptionCharges }) => {
+const SubscriptionPaymentModal = ({ open, onClose, selectedRow }) => {
   const notify = useNotification();
   const { tenantInfo } = useContext(TenantAuthContext);
 
@@ -151,9 +151,11 @@ const SubscriptionPaymentModal = ({ open, onClose, selectedRow, subscriptionChar
   const discountPercent = paymentData?.discount_percent || parseFloat(selectedRow?.discount) || 0;
   const discountAmount = paymentData?.discount_amount || (amount * discountPercent) / 100;
   const amountAfterDiscount = paymentData?.amount_after_discount || amount - discountAmount;
-  const charges = paymentData?.charges || parseFloat(subscriptionCharges) || 0;
   const totalPaid = paymentData?.total_paid || 0;
-  const balanceDue = paymentData?.balance_due || amountAfterDiscount + charges - totalPaid;
+  // No gateway-fee line is added here — the payment gateway itself already
+  // adds its own charges at checkout, so stacking a flat fee on top would
+  // double-charge schools.
+  const balanceDue = paymentData?.balance_due ?? amountAfterDiscount - totalPaid;
 
   if (!selectedRow) return null;
 
@@ -236,11 +238,6 @@ const SubscriptionPaymentModal = ({ open, onClose, selectedRow, subscriptionChar
                     </TableRow>
                   )}
 
-                  <TableRow>
-                    <TableCell>Gateway/Subscription Charges</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>₦{formatAmount(charges)}</TableCell>
-                  </TableRow>
-
                   {totalPaid > 0 && (
                     <TableRow>
                       <TableCell sx={{ color: 'success.main' }}>Already Paid</TableCell>
@@ -300,7 +297,6 @@ SubscriptionPaymentModal.propTypes = {
   open: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   selectedRow: PropTypes.object,
-  subscriptionCharges: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 };
 
 export default SubscriptionPaymentModal;

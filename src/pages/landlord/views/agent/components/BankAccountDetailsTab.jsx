@@ -50,7 +50,7 @@ const BankAccountDetailsTab = ({ organizationId, organization, onSaved }) => {
         // not just trigger React's duplicate-key warning.
         const uniqueBanks = Array.from(
           new Map((res?.data?.result || []).map((b) => [b.bank_code, b])).values(),
-        );
+        ).sort((a, b) => (a.bank_name || '').localeCompare(b.bank_name || ''));
         setBanks(uniqueBanks);
       } catch (err) {
         setBanksError(

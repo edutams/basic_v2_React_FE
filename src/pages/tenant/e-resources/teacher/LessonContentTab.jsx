@@ -890,7 +890,6 @@ const LessonContentTab = ({ type, context }) => {
                   <Typography variant="subtitle1" fontWeight={700}>
                     Saved Video
                   </Typography>
-                  <StatusChip status={status} />
                   {hasAiContent && (
                     <Chip
                       label="AI generated link"
@@ -1196,7 +1195,7 @@ const LessonContentTab = ({ type, context }) => {
                   </Typography>
                 </Stack>
 
-                {/* Source + status banner */}
+                {/* Source banner */}
                 {(() => {
                   const source = youtubeId
                     ? { label: 'YouTube link', bg: '#FEE2E2', color: '#991B1B' }
@@ -1209,13 +1208,11 @@ const LessonContentTab = ({ type, context }) => {
                     <Stack
                       direction="row"
                       alignItems="center"
-                      justifyContent="space-between"
                       sx={{ mb: 1.5, p: 1, borderRadius: '10px', bgcolor: source.bg }}
                     >
                       <Typography sx={{ fontSize: 11, fontWeight: 800, color: source.color }}>
                         {source.label}
                       </Typography>
-                      <StatusChip status={status} />
                     </Stack>
                   );
                 })()}

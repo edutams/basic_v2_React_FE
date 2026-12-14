@@ -61,7 +61,14 @@ const cardSx = (isDark) => ({
 
 // Section header used across this page in place of the old flat colour bars
 // — an icon badge + title reads calmer and matches the rest of e-resources.
-const SectionHeader = ({ icon: Icon, title, subtitle, accent = '#2563EB', accentBg = '#DBEAFE', action }) => (
+const SectionHeader = ({
+  icon: Icon,
+  title,
+  subtitle,
+  accent = '#2563EB',
+  accentBg = '#DBEAFE',
+  action,
+}) => (
   <Box
     sx={{
       px: 2,
@@ -71,7 +78,8 @@ const SectionHeader = ({ icon: Icon, title, subtitle, accent = '#2563EB', accent
       justifyContent: 'space-between',
       gap: 1.5,
       borderBottom: '1px solid',
-      borderColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#F1F5F9'),
+      borderColor: (theme) =>
+        theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#F1F5F9',
     }}
   >
     <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
@@ -83,7 +91,9 @@ const SectionHeader = ({ icon: Icon, title, subtitle, accent = '#2563EB', accent
           {title}
         </Typography>
         {subtitle && (
-          <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.1 }}>{subtitle}</Typography>
+          <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.1 }}>
+            {subtitle}
+          </Typography>
         )}
       </Box>
     </Stack>
@@ -110,7 +120,7 @@ const STATUS_COLORS = {
   notStarted: '#6B7280',
 };
 
-const StudentSubjectCard = ({ sub, className, armName, opening, onOpen }) => {
+const StudentSubjectCard = ({ sub, className, classCode, armName, opening, onOpen }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
 
@@ -130,7 +140,7 @@ const StudentSubjectCard = ({ sub, className, armName, opening, onOpen }) => {
 
   const headerTint = isDark ? alpha(accentColor, 0.16) : alpha(accentColor, 0.1);
 
-  const classLabel = [className, armName].filter(Boolean).join(' - ');
+  const classLabel = [classCode, armName].filter(Boolean).join(' - ');
 
   return (
     <Paper
@@ -397,18 +407,21 @@ const StudentEResource = () => {
   const [subjectsData, setSubjectsData] = useState(null);
   const [openingSubjectId, setOpeningSubjectId] = useState(null);
 
-  const subjects = useMemo(
-    () => subjectsData?.subjects_with_lessons ?? [],
-    [subjectsData],
-  );
+  const subjects = useMemo(() => subjectsData?.subjects_with_lessons ?? [], [subjectsData]);
 
   // ── Page-level intelligence — a quick read on reading habits across all
   // registered subjects, shown as stat cards above the subject grid.
   const pageStats = useMemo(() => {
     const totalSubjects = subjects.length;
     const totalTopics = subjects.reduce((sum, s) => sum + (s.topic_count || 0), 0);
-    const totalReads = subjects.reduce((sum, s) => sum + (s.report_counts?.['lesson-note'] ?? 0), 0);
-    const totalVideoViews = subjects.reduce((sum, s) => sum + (s.report_counts?.['video-content'] ?? 0), 0);
+    const totalReads = subjects.reduce(
+      (sum, s) => sum + (s.report_counts?.['lesson-note'] ?? 0),
+      0,
+    );
+    const totalVideoViews = subjects.reduce(
+      (sum, s) => sum + (s.report_counts?.['video-content'] ?? 0),
+      0,
+    );
     const avgProgress = totalTopics > 0 ? Math.round((totalReads / totalTopics) * 100) : 0;
     return { totalSubjects, totalTopics, totalReads, totalVideoViews, avgProgress };
   }, [subjects]);
@@ -428,14 +441,19 @@ const StudentEResource = () => {
     });
     const inProgress = withPercent.filter((s) => s.percent > 0 && s.percent < 100);
     const notStarted = withPercent.filter((s) => s.percent === 0);
-    const resume = [...inProgress].sort((a, b) => b.percent - a.percent)[0]
-      || [...notStarted].sort((a, b) => (a.subject_name || '').localeCompare(b.subject_name || ''))[0]
-      || null;
-    const needsAttention = [...withPercent]
-      .filter((s) => resume == null || s.subject_id !== resume.subject_id)
-      .sort((a, b) => a.percent - b.percent)[0] || null;
+    const resume =
+      [...inProgress].sort((a, b) => b.percent - a.percent)[0] ||
+      [...notStarted].sort((a, b) =>
+        (a.subject_name || '').localeCompare(b.subject_name || ''),
+      )[0] ||
+      null;
+    const needsAttention =
+      [...withPercent]
+        .filter((s) => resume == null || s.subject_id !== resume.subject_id)
+        .sort((a, b) => a.percent - b.percent)[0] || null;
     const allComplete = withPercent.every((s) => s.percent >= 100);
-    const unwatchedVideoSubject = withPercent.find((s) => s.percent > 0 && s.videoViews === 0) || null;
+    const unwatchedVideoSubject =
+      withPercent.find((s) => s.percent > 0 && s.videoViews === 0) || null;
     return { resume, needsAttention, allComplete, unwatchedVideoSubject };
   }, [subjects]);
 
@@ -505,7 +523,9 @@ const StudentEResource = () => {
       });
       navigate(`${LESSON_NOTE_ROUTE}?t=${token}`);
     } catch (err) {
-      notify.error(err?.response?.data?.message || `Failed to open ${sub.subject_name}'s lesson content`);
+      notify.error(
+        err?.response?.data?.message || `Failed to open ${sub.subject_name}'s lesson content`,
+      );
     } finally {
       setOpeningSubjectId(null);
     }
@@ -541,12 +561,20 @@ const StudentEResource = () => {
       <Breadcrumb title="Lesson Notes" items={BCrumb} />
 
       {error && (
-        <Alert severity="error" sx={{ mb: 2, borderRadius: '10px' }} action={<Button onClick={loadHub}>Retry</Button>}>
+        <Alert
+          severity="error"
+          sx={{ mb: 2, borderRadius: '10px' }}
+          action={<Button onClick={loadHub}>Retry</Button>}
+        >
           {error}
         </Alert>
       )}
       {serviceDown && (
-        <Alert severity="warning" sx={{ mb: 2, borderRadius: '10px' }} action={<Button onClick={loadHub}>Retry</Button>}>
+        <Alert
+          severity="warning"
+          sx={{ mb: 2, borderRadius: '10px' }}
+          action={<Button onClick={loadHub}>Retry</Button>}
+        >
           Some services are temporarily unavailable. Please try again shortly.
         </Alert>
       )}
@@ -563,46 +591,146 @@ const StudentEResource = () => {
           {/* ── Reading intelligence ─────────────────────────────────── */}
           <Grid container spacing={2} sx={{ mb: 2.5 }}>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <Box sx={{ ...cardSx(isDark), p: 1.5, bgcolor: isDark ? 'background.paper' : '#fff', display: 'flex', alignItems: 'center', gap: 1.5, height: '100%', boxSizing: 'border-box' }}>
-                <Avatar sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: '#DBEAFE', color: '#2563EB' }}>
+              <Box
+                sx={{
+                  ...cardSx(isDark),
+                  p: 1.5,
+                  bgcolor: isDark ? 'background.paper' : '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  height: '100%',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <Avatar
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    bgcolor: '#DBEAFE',
+                    color: '#2563EB',
+                  }}
+                >
                   <IconBooks size={20} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#2563EB', lineHeight: 1 }}>{pageStats.totalSubjects}</Typography>
-                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>Registered Subjects</Typography>
+                  <Typography
+                    sx={{ fontSize: 22, fontWeight: 800, color: '#2563EB', lineHeight: 1 }}
+                  >
+                    {pageStats.totalSubjects}
+                  </Typography>
+                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>
+                    Registered Subjects
+                  </Typography>
                 </Box>
               </Box>
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <Box sx={{ ...cardSx(isDark), p: 1.5, bgcolor: isDark ? 'background.paper' : '#fff', display: 'flex', alignItems: 'center', gap: 1.5, height: '100%', boxSizing: 'border-box' }}>
-                <Avatar sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: '#DCFCE7', color: '#16A34A' }}>
+              <Box
+                sx={{
+                  ...cardSx(isDark),
+                  p: 1.5,
+                  bgcolor: isDark ? 'background.paper' : '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  height: '100%',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <Avatar
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    bgcolor: '#DCFCE7',
+                    color: '#16A34A',
+                  }}
+                >
                   <IconFileText size={20} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#16A34A', lineHeight: 1 }}>{pageStats.totalReads}</Typography>
-                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>Lesson Notes Read</Typography>
+                  <Typography
+                    sx={{ fontSize: 22, fontWeight: 800, color: '#16A34A', lineHeight: 1 }}
+                  >
+                    {pageStats.totalReads}
+                  </Typography>
+                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>
+                    Lesson Notes Read
+                  </Typography>
                 </Box>
               </Box>
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <Box sx={{ ...cardSx(isDark), p: 1.5, bgcolor: isDark ? 'background.paper' : '#fff', display: 'flex', alignItems: 'center', gap: 1.5, height: '100%', boxSizing: 'border-box' }}>
-                <Avatar sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: '#F3E8FF', color: '#9333EA' }}>
+              <Box
+                sx={{
+                  ...cardSx(isDark),
+                  p: 1.5,
+                  bgcolor: isDark ? 'background.paper' : '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  height: '100%',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <Avatar
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    bgcolor: '#F3E8FF',
+                    color: '#9333EA',
+                  }}
+                >
                   <IconPlayerPlay size={20} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#9333EA', lineHeight: 1 }}>{pageStats.totalVideoViews}</Typography>
-                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>Video Views</Typography>
+                  <Typography
+                    sx={{ fontSize: 22, fontWeight: 800, color: '#9333EA', lineHeight: 1 }}
+                  >
+                    {pageStats.totalVideoViews}
+                  </Typography>
+                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>
+                    Video Views
+                  </Typography>
                 </Box>
               </Box>
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <Box sx={{ ...cardSx(isDark), p: 1.5, bgcolor: isDark ? 'background.paper' : '#fff', display: 'flex', alignItems: 'center', gap: 1.5, height: '100%', boxSizing: 'border-box' }}>
-                <Avatar sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: '#FFEDD5', color: '#EA580C' }}>
+              <Box
+                sx={{
+                  ...cardSx(isDark),
+                  p: 1.5,
+                  bgcolor: isDark ? 'background.paper' : '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  height: '100%',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <Avatar
+                  sx={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: '12px',
+                    bgcolor: '#FFEDD5',
+                    color: '#EA580C',
+                  }}
+                >
                   <IconActivity size={20} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: 22, fontWeight: 800, color: '#EA580C', lineHeight: 1 }}>{pageStats.avgProgress}%</Typography>
-                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>Overall Reading Progress</Typography>
+                  <Typography
+                    sx={{ fontSize: 22, fontWeight: 800, color: '#EA580C', lineHeight: 1 }}
+                  >
+                    {pageStats.avgProgress}%
+                  </Typography>
+                  <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>
+                    Overall Reading Progress
+                  </Typography>
                 </Box>
                 {/* Progress bar commented out
                 {pageStats.totalSubjects > 0 && (
@@ -633,7 +761,9 @@ const StudentEResource = () => {
                 />
                 <CardContent>
                   {subjects.length === 0 ? (
-                    <Alert severity="info" sx={{ borderRadius: '10px' }}>No Record Found</Alert>
+                    <Alert severity="info" sx={{ borderRadius: '10px' }}>
+                      No Record Found
+                    </Alert>
                   ) : (
                     <Grid container spacing={2}>
                       {subjects.map((sub) => (
@@ -641,6 +771,7 @@ const StudentEResource = () => {
                           <StudentSubjectCard
                             sub={sub}
                             className={hub.className}
+                            classCode={hub.classCode}
                             armName={hub.armName}
                             opening={openingSubjectId === sub.subject_id}
                             onOpen={openSubject}
@@ -682,7 +813,14 @@ const StudentEResource = () => {
                         >
                           <Stack direction="row" spacing={0.75} alignItems="center" mb={0.5}>
                             <IconBolt size={13} color="#2563EB" />
-                            <Typography sx={{ fontSize: 10.5, fontWeight: 800, color: '#2563EB', letterSpacing: 0.3 }}>
+                            <Typography
+                              sx={{
+                                fontSize: 10.5,
+                                fontWeight: 800,
+                                color: '#2563EB',
+                                letterSpacing: 0.3,
+                              }}
+                            >
                               CONTINUE LEARNING
                             </Typography>
                           </Stack>
@@ -712,46 +850,57 @@ const StudentEResource = () => {
                         </Box>
                       )}
 
-                      {studyInsights.needsAttention && studyInsights.needsAttention.percent < 50 && (
-                        <Box
-                          sx={{
-                            p: 1.25,
-                            borderRadius: '10px',
-                            bgcolor: isDark ? 'rgba(234,88,12,0.1)' : '#FFF7ED',
-                            border: '1px solid',
-                            borderColor: 'rgba(234,88,12,0.2)',
-                          }}
-                        >
-                          <Stack direction="row" spacing={0.75} alignItems="center" mb={0.5}>
-                            <IconBulb size={13} color="#EA580C" />
-                            <Typography sx={{ fontSize: 10.5, fontWeight: 800, color: '#EA580C', letterSpacing: 0.3 }}>
-                              NEEDS ATTENTION
-                            </Typography>
-                          </Stack>
-                          <Typography sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.25 }}>
-                            {studyInsights.needsAttention.subject_name}
-                          </Typography>
-                          <Typography sx={{ fontSize: 11, color: 'text.secondary', mb: 1 }}>
-                            Only {studyInsights.needsAttention.percent}% read — you're at risk of falling behind.
-                          </Typography>
-                          <Button
-                            size="small"
-                            fullWidth
-                            variant="outlined"
-                            color="warning"
-                            disabled={openingSubjectId === studyInsights.needsAttention.subject_id}
-                            startIcon={
-                              openingSubjectId === studyInsights.needsAttention.subject_id ? (
-                                <CircularProgress size={13} color="inherit" />
-                              ) : null
-                            }
-                            onClick={() => openSubject(studyInsights.needsAttention)}
-                            sx={{ borderRadius: '8px', fontWeight: 700, fontSize: 11.5 }}
+                      {studyInsights.needsAttention &&
+                        studyInsights.needsAttention.percent < 50 && (
+                          <Box
+                            sx={{
+                              p: 1.25,
+                              borderRadius: '10px',
+                              bgcolor: isDark ? 'rgba(234,88,12,0.1)' : '#FFF7ED',
+                              border: '1px solid',
+                              borderColor: 'rgba(234,88,12,0.2)',
+                            }}
                           >
-                            Start Reading
-                          </Button>
-                        </Box>
-                      )}
+                            <Stack direction="row" spacing={0.75} alignItems="center" mb={0.5}>
+                              <IconBulb size={13} color="#EA580C" />
+                              <Typography
+                                sx={{
+                                  fontSize: 10.5,
+                                  fontWeight: 800,
+                                  color: '#EA580C',
+                                  letterSpacing: 0.3,
+                                }}
+                              >
+                                NEEDS ATTENTION
+                              </Typography>
+                            </Stack>
+                            <Typography sx={{ fontSize: 12.5, fontWeight: 700, mb: 0.25 }}>
+                              {studyInsights.needsAttention.subject_name}
+                            </Typography>
+                            <Typography sx={{ fontSize: 11, color: 'text.secondary', mb: 1 }}>
+                              Only {studyInsights.needsAttention.percent}% read — you're at risk of
+                              falling behind.
+                            </Typography>
+                            <Button
+                              size="small"
+                              fullWidth
+                              variant="outlined"
+                              color="warning"
+                              disabled={
+                                openingSubjectId === studyInsights.needsAttention.subject_id
+                              }
+                              startIcon={
+                                openingSubjectId === studyInsights.needsAttention.subject_id ? (
+                                  <CircularProgress size={13} color="inherit" />
+                                ) : null
+                              }
+                              onClick={() => openSubject(studyInsights.needsAttention)}
+                              sx={{ borderRadius: '8px', fontWeight: 700, fontSize: 11.5 }}
+                            >
+                              Start Reading
+                            </Button>
+                          </Box>
+                        )}
 
                       {studyInsights.unwatchedVideoSubject && (
                         <Box
@@ -765,20 +914,31 @@ const StudentEResource = () => {
                         >
                           <Stack direction="row" spacing={0.75} alignItems="center" mb={0.5}>
                             <IconPlayerPlay size={13} color="#9333EA" />
-                            <Typography sx={{ fontSize: 10.5, fontWeight: 800, color: '#9333EA', letterSpacing: 0.3 }}>
+                            <Typography
+                              sx={{
+                                fontSize: 10.5,
+                                fontWeight: 800,
+                                color: '#9333EA',
+                                letterSpacing: 0.3,
+                              }}
+                            >
                               TIP
                             </Typography>
                           </Stack>
                           <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>
                             You haven't watched any video content for{' '}
-                            <strong>{studyInsights.unwatchedVideoSubject.subject_name}</strong> yet — videos can help
-                            topics click faster.
+                            <strong>{studyInsights.unwatchedVideoSubject.subject_name}</strong> yet
+                            — videos can help topics click faster.
                           </Typography>
                         </Box>
                       )}
 
                       {studyInsights.allComplete && (
-                        <Alert severity="success" icon={<IconTrophy size={16} />} sx={{ borderRadius: '8px' }}>
+                        <Alert
+                          severity="success"
+                          icon={<IconTrophy size={16} />}
+                          sx={{ borderRadius: '8px' }}
+                        >
                           Great job! You're fully caught up on every subject.
                         </Alert>
                       )}

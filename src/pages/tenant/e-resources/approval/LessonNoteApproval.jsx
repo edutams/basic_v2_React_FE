@@ -51,8 +51,9 @@ import StatCard from '@/components/shared/StatCard';
 import useNotification from '@/hooks/useNotification';
 import { fetchActiveTenantSessionTerm, fetchSessionTerms } from '@/api/tenant/session-term/sessionTermApi';
 import { fetchSessions, fetchTerms } from '@/api/tenant/curriculum/tenantCurriculumApi';
+import tenantApi from '@/api/tenant/tenant_api';
 import { tenantApprovalApi } from '@/api/tenant/e-resources/lessonNoteApi';
-import { RichContentView, apiErrorMessage, firstFileUrl, getYouTubeId, toAbsoluteUrl } from '../teacher/lessonNoteShared';
+import { RichContentView, apiErrorMessage, firstFileUrl, getYouTubeId, lessonFileApiPath } from '../teacher/lessonNoteShared';
 
 const BCrumb = [
   { to: '/', title: 'Dashboard' },
@@ -82,6 +83,56 @@ const statusChip = (status) => {
   if (status === 'rejected') return <Chip size="small" color="error" label="Rejected" />;
   if (status === 'inactive' || status === 'pending') return <Chip size="small" color="warning" label="Pending" />;
   return <Chip size="small" variant="outlined" label={status || 'Pending'} />;
+};
+
+// Uploaded videos live behind the authenticated lesson-file proxy (the raw
+// tenant_asset() URL is cross-origin and a plain <video src> can't carry a
+// Bearer header), so they're fetched as a blob and played from an object URL
+// — mirrors the same fix already applied to the teacher's lesson content tab.
+const UploadedVideo = ({ url }) => {
+  const [src, setSrc] = useState(null);
+  const apiPath = lessonFileApiPath(url);
+
+  useEffect(() => {
+    if (!apiPath) {
+      setSrc(null);
+      return undefined;
+    }
+    let cancelled = false;
+    let objectUrl;
+    tenantApi
+      .get(apiPath, { responseType: 'blob' })
+      .then((res) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(res.data);
+        setSrc(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setSrc(null);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [apiPath]);
+
+  if (!apiPath) {
+    return (
+      <Alert severity="info" sx={{ width: '100%' }}>
+        No video content available.
+      </Alert>
+    );
+  }
+
+  if (!src) {
+    return <Skeleton variant="rounded" width="100%" height={270} />;
+  }
+
+  return (
+    <Box sx={{ borderRadius: 1, overflow: 'hidden' }}>
+      <video src={src} controls style={{ width: '100%', display: 'block' }} />
+    </Box>
+  );
 };
 
 const ApprovalContent = ({ value, category }) => {
@@ -118,11 +169,7 @@ const ApprovalContent = ({ value, category }) => {
         </Box>
       );
     }
-    return (
-      <Button variant="outlined" href={toAbsoluteUrl(url)} target="_blank" rel="noopener noreferrer" fullWidth>
-        Open video file
-      </Button>
-    );
+    return <UploadedVideo url={url} />;
   }
 
   // Plan/note payloads are either plain text/HTML or {"word":["<url>"]}.

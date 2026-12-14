@@ -9,7 +9,6 @@ import Customizer from '../landlord/shared/customizer/Customizer';
 import DashboardFooter from '@/components/shared/DashboardFooter';
 import { CustomizerContext } from 'src/context/CustomizerContext';
 import { TenantAuthContext } from '@/context/TenantContext/auth';
-import { useSnackbar } from '@/context/SnackbarContext';
 import Navigation from './horizontal/navbar/SchoolNavigation';
 import HorizontalHeader from './horizontal/header/SchoolHeader';
 import ScrollToTop from '@/components/shared/ScrollToTop';
@@ -44,10 +43,8 @@ const SchoolLayout = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const { showError } = useSnackbar();
   const pathnameRef = useRef(location.pathname);
   pathnameRef.current = location.pathname;
-  const lockNoticeShownRef = useRef(false);
 
   // Mirrors config/subscription.php's `admin_allowed` list, translated to
   // frontend routes — the pages an admin can still use to actually fix a
@@ -64,8 +61,12 @@ const SchoolLayout = () => {
   // can still reach /subscriptions from anywhere) previously just hit a page
   // that silently never loaded any data — every data call 402s with the
   // same "subscription_locked" payload tenant_api.js already turns into
-  // this event. Surface it once (parallel 402s on page mount shouldn't
-  // stack several toasts) and land admins on the subscription page itself.
+  // this event. Land admins on the subscription page itself; no toast here
+  // — SubscriptionBanner (admin-tier) and AccountLockedScreen (everyone
+  // else) already show this exact message persistently, so a toast on top
+  // was pure duplicate noise, and re-firing on every background 402 (e.g.
+  // the header bell's 30s unread-count poll) made it look like it was
+  // spamming every few seconds.
   useEffect(() => {
     const handleLocked = (event) => {
       // A 402 can still be in flight from a background fetch (dashboard
@@ -82,13 +83,6 @@ const SchoolLayout = () => {
       }
 
       const detail = event.detail || {};
-      if (!lockNoticeShownRef.current) {
-        lockNoticeShownRef.current = true;
-        showError(detail.message || "Your school's subscription has expired.", { duration: 8000 });
-        window.setTimeout(() => {
-          lockNoticeShownRef.current = false;
-        }, 5000);
-      }
       const alreadyOnAllowedRoute = ADMIN_ALLOWED_ROUTES.some((route) =>
         pathnameRef.current.startsWith(route),
       );

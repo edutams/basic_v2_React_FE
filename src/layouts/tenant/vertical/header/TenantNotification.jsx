@@ -11,7 +11,6 @@ import {
   Divider,
   Skeleton,
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
 import { IconBell, IconBellOff } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -34,7 +33,6 @@ const POLL_INTERVAL_MS = 30000;
  */
 const TenantNotification = () => {
   const { isAuthenticated, user } = useContext(TenantAuthContext);
-  const navigate = useNavigate();
 
   const [anchorEl, setAnchorEl] = useState(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -86,10 +84,6 @@ const TenantNotification = () => {
           );
         })
         .catch(() => {});
-    }
-    handleClose();
-    if (notification.deep_link) {
-      navigate(notification.deep_link);
     }
   };
 
@@ -167,12 +161,7 @@ const TenantNotification = () => {
                     <Typography
                       color="textSecondary"
                       variant="body2"
-                      sx={{
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
+                      sx={{ whiteSpace: 'normal', wordBreak: 'break-word' }}
                     >
                       {notification.body}
                     </Typography>

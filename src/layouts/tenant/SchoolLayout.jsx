@@ -49,6 +49,16 @@ const SchoolLayout = () => {
   pathnameRef.current = location.pathname;
   const lockNoticeShownRef = useRef(false);
 
+  // Mirrors config/subscription.php's `admin_allowed` list, translated to
+  // frontend routes — the pages an admin can still use to actually fix a
+  // lock (pay, or switch back to a session-term that doesn't need paying
+  // for). A stray 402 from some unrelated background call (a sidebar badge,
+  // a dashboard widget) used to force-navigate an admin away from one of
+  // these pages even while its own data loaded fine, trapping them in a
+  // redirect loop right as they tried to use the one place that could get
+  // them unstuck.
+  const ADMIN_ALLOWED_ROUTES = ['/subscriptions', '/subscriptions-history', '/school-calendar'];
+
   // An admin clicking into a page while the subscription is locked (e.g. a
   // stale bookmark, or TenantProtectedRoute letting admins through so they
   // can still reach /subscriptions from anywhere) previously just hit a page
@@ -79,7 +89,10 @@ const SchoolLayout = () => {
           lockNoticeShownRef.current = false;
         }, 5000);
       }
-      if (detail.audience === 'admin' && pathnameRef.current !== '/subscriptions') {
+      const alreadyOnAllowedRoute = ADMIN_ALLOWED_ROUTES.some((route) =>
+        pathnameRef.current.startsWith(route),
+      );
+      if (detail.audience === 'admin' && !alreadyOnAllowedRoute) {
         navigate('/subscriptions');
       }
     };

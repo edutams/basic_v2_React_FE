@@ -42,6 +42,7 @@ import {
 import useNotification from '@/hooks/useNotification';
 import useAuth from '@/hooks/useAuth';
 import { tenantLessonNoteApi } from '@/api/tenant/e-resources/lessonNoteApi';
+import tenantApi from '@/api/tenant/tenant_api';
 import {
   ForumThread,
   DocxPreview,
@@ -52,6 +53,7 @@ import {
   firstFileUrl,
   getYouTubeId,
   isDocumentLink,
+  lessonFileApiPath,
   toAbsoluteUrl,
 } from './lessonNoteShared';
 
@@ -524,6 +526,42 @@ const LessonContentTab = ({ type, context }) => {
 
   const youtubeId = getYouTubeId(aiContent || '');
   const uploadedVideo = firstFileUrl(record?.lesson_video);
+  const uploadedVideoPath = uploadedVideo ? lessonFileApiPath(uploadedVideo) : '';
+  const [uploadedVideoSrc, setUploadedVideoSrc] = useState(null);
+
+  // Uploaded video bytes, like docx/pdf uploads, are fetched through the
+  // authenticated API proxy rather than linked via the raw tenant_asset()
+  // URL — that URL is cross-origin and isn't guaranteed reachable from
+  // wherever the SPA is served, and even when it is, a plain <video src>
+  // can't carry the Bearer token the route requires. Pulling the bytes
+  // through the same authenticated client DocxPreview already uses (just
+  // as a blob instead of an arraybuffer-for-docx-preview) and handing the
+  // <video> tag an object URL sidesteps both problems.
+  useEffect(() => {
+    if (!uploadedVideoPath) {
+      setUploadedVideoSrc(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    let objectUrl;
+
+    tenantApi
+      .get(uploadedVideoPath, { responseType: 'blob' })
+      .then((res) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(res.data);
+        setUploadedVideoSrc(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setUploadedVideoSrc(null);
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [uploadedVideoPath]);
 
   // ── Approve / Disapprove (Lesson Plan & Lesson Note, matches basic) ──────
   const handleApproveToggle = async () => {
@@ -890,21 +928,10 @@ const LessonContentTab = ({ type, context }) => {
                     >
                       <video
                         controls
-                        src={toAbsoluteUrl(uploadedVideo)}
+                        src={uploadedVideoSrc}
                         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
                       />
                     </Box>
-                    <Button
-                      variant="outlined"
-                      fullWidth
-                      sx={{ borderRadius: '10px' }}
-                      href={toAbsoluteUrl(uploadedVideo)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      startIcon={<IconVideo size={16} />}
-                    >
-                      Open uploaded video file
-                    </Button>
                   </Box>
                 )}
 

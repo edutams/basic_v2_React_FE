@@ -417,12 +417,30 @@ const SubjectCardSkeleton = () => {
           borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.06)',
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+            mb: 1,
+          }}
+        >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexGrow: 1 }}>
-            <Skeleton variant="rounded" width={36} height={36} sx={{ borderRadius: '10px', flexShrink: 0 }} />
+            <Skeleton
+              variant="rounded"
+              width={36}
+              height={36}
+              sx={{ borderRadius: '10px', flexShrink: 0 }}
+            />
             <Skeleton variant="text" width="60%" height={22} />
           </Box>
-          <Skeleton variant="rounded" width={64} height={22} sx={{ borderRadius: '6px', flexShrink: 0 }} />
+          <Skeleton
+            variant="rounded"
+            width={64}
+            height={22}
+            sx={{ borderRadius: '6px', flexShrink: 0 }}
+          />
         </Box>
         <Skeleton variant="text" width="45%" height={16} sx={{ mb: 1 }} />
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -443,7 +461,14 @@ const SubjectCardSkeleton = () => {
         <Skeleton variant="rounded" height={28} sx={{ borderRadius: '8px', mt: 'auto' }} />
       </Box>
 
-      <Box sx={{ p: 1.25, pt: 1, borderTop: '1px solid', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F3F4F6' }}>
+      <Box
+        sx={{
+          p: 1.25,
+          pt: 1,
+          borderTop: '1px solid',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F3F4F6',
+        }}
+      >
         <Skeleton variant="rounded" height={32} sx={{ borderRadius: '8px' }} />
       </Box>
     </Paper>
@@ -479,6 +504,7 @@ const StaffLessonNoteIndex = () => {
         staffSubjectId: parsed?.staff_subject_id != null ? String(parsed.staff_subject_id) : '',
         subjectName: parsed?.subject_name ?? '',
         className: parsed?.class_name ?? '',
+        classCode: parsed?.class_code ?? '',
         armName: parsed?.arm_name ?? '',
       };
     } catch {
@@ -707,6 +733,7 @@ const StaffLessonNoteIndex = () => {
       staff_subject_id: item.staff_subject_id,
       subject_name: item.subject_name,
       class_name: item.class_name,
+      class_code: item.class_code,
       arm_name: item.arm_name,
     };
     const token = btoa(JSON.stringify(payload))
@@ -788,6 +815,7 @@ const StaffLessonNoteIndex = () => {
           staff_subject_id: deepLink.staffSubjectId,
           subject_name: deepLink.subjectName,
           class_name: deepLink.className,
+          class_code: deepLink.classCode,
           arm_name: deepLink.armName,
           class_description_id: deepLink.classDesc,
         }),
@@ -855,6 +883,7 @@ const StaffLessonNoteIndex = () => {
       staffSubjectId: String(selectedSubject.staff_subject_id ?? ''),
       subjectId: String(selectedSubject.subject_id ?? ''),
       subjectName: String(selectedSubject.subject_name ?? ''),
+      classCode: String(selectedSubject.class_code ?? ''),
       className: String(selectedSubject.class_name ?? ''),
       armName: String(selectedSubject.arm_name ?? ''),
       classArmId: String(selectedSubject.class_description_id ?? selectedSubject.class_id ?? ''),
@@ -1082,11 +1111,35 @@ const StaffLessonNoteIndex = () => {
                 </Box>
               )}
 
-              {/* Week / Topic / Subtopic filters (only inside a subject) */}
+              {/* Class / Arm / Week / Topic / Subtopic filters (only inside a subject) —
+                  Class/Arm are read-only here: they're fixed by which subject
+                  card the teacher opened, not re-selectable mid-workspace, but
+                  showing them stops a teacher from assuming they're still on a
+                  different class/arm than the one content is actually scoped to. */}
               {selectedSubject && (
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                   <Grid container spacing={2} alignItems="center">
-                    <Grid size={{ xs: 12, md: 4 }}>
+                    <Grid size={{ xs: 6, md: 1.5 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Class"
+                        value={selectedSubject.class_code || ''}
+                        slotProps={{ input: { readOnly: true } }}
+                        disabled
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 6, md: 1.5 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Arm"
+                        value={selectedSubject.arm_name || ''}
+                        slotProps={{ input: { readOnly: true } }}
+                        disabled
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
                       <TextField
                         select
                         fullWidth
@@ -1103,7 +1156,7 @@ const StaffLessonNoteIndex = () => {
                         ))}
                       </TextField>
                     </Grid>
-                    <Grid size={{ xs: 12, md: 4 }}>
+                    <Grid size={{ xs: 12, md: 3 }}>
                       <TextField
                         select
                         fullWidth
@@ -1120,7 +1173,7 @@ const StaffLessonNoteIndex = () => {
                         ))}
                       </TextField>
                     </Grid>
-                    <Grid size={{ xs: 12, md: 4 }}>
+                    <Grid size={{ xs: 12, md: 3 }}>
                       <TextField
                         select
                         fullWidth

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef } from 'react';
-import { styled, Container, Box, useTheme } from '@mui/material';
+import { styled, Container, Box, Typography, useTheme } from '@mui/material';
 import { Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import SchoolHeader from './vertical/header/SchoolHeader';
 import ImpersonationBar from './vertical/header/ImpersonationBar';
@@ -30,15 +30,15 @@ const PageWrapper = styled('div')(({ theme }) => ({
   flexGrow: 1,
   flexDirection: 'column',
   zIndex: 1,
-  backgroundColor:
-    theme.palette.mode === 'dark' ? theme.palette.background.default : '#e4e4e4a9',
+  backgroundColor: theme.palette.mode === 'dark' ? theme.palette.background.default : '#e4e4e4a9',
   overflowX: 'auto',
 }));
 
 const SchoolLayout = () => {
   // const { isCollapse } = useContext(CustomizerContext);
   const { activeLayout, isLayout, activeMode, isCollapse } = useContext(CustomizerContext);
-  const { isImpersonated, subscriptionStatus, roles } = useContext(TenantAuthContext);
+  const { isImpersonated, subscriptionStatus, roles, isPathBlocked, refreshBlockedModuleHrefs } =
+    useContext(TenantAuthContext);
   const MiniSidebarWidth = config.miniSidebarWidth;
   const theme = useTheme();
   const navigate = useNavigate();
@@ -92,6 +92,20 @@ const SchoolLayout = () => {
     };
     window.addEventListener('tenant_subscription:locked', handleLocked);
     return () => window.removeEventListener('tenant_subscription:locked', handleLocked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A direct hit on a route the current plan doesn't include. The
+  // blockedModuleHrefs check below (fed from the sidebar fetch on login)
+  // is the primary, proactive guard — this just means that list is stale
+  // (e.g. an agent changed the plan mid-session), so refresh it; the
+  // guard then swaps the content area on the very next render.
+  useEffect(() => {
+    const handleModuleNotInPlan = () => {
+      refreshBlockedModuleHrefs();
+    };
+    window.addEventListener('tenant_module:not_in_plan', handleModuleNotInPlan);
+    return () => window.removeEventListener('tenant_module:not_in_plan', handleModuleNotInPlan);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -171,7 +185,30 @@ const SchoolLayout = () => {
           >
             <Box sx={{ flex: 1, overflowX: 'auto', overflowY: 'auto', py: 1 }}>
               <ScrollToTop>
-                <Outlet />
+                {isPathBlocked(location.pathname) ? (
+                  <Box
+                    sx={{
+                      flex: 1,
+                      minHeight: '60vh',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      textAlign: 'center',
+                      px: 3,
+                    }}
+                  >
+                    <Typography variant="h6" gutterBottom>
+                      Not available on your plan
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
+                      This feature isn&apos;t included in your school&apos;s current plan. Please
+                      contact your school administrator or your Agent for support.
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Outlet />
+                )}
               </ScrollToTop>
             </Box>
           </Container>

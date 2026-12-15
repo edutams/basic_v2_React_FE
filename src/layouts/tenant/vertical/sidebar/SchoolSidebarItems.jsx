@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Box, List, useMediaQuery } from '@mui/material';
+import { Box, List, Typography, useMediaQuery } from '@mui/material';
 import NavItem from '../../../landlord/vertical/sidebar/NavItem';
 import NavCollapse from '../../../landlord/vertical/sidebar/NavCollapse';
 import NavGroup from '../../../landlord/vertical/sidebar/NavGroup/NavGroup';
@@ -133,6 +133,10 @@ const SchoolSidebarItems = () => {
   const { user } = useAuth();
   const { canAny } = usePermissions();
   const [menuItems, setMenuItems] = useState([]);
+  // Set only when the backend returns zero modules (plan has nothing
+  // checked, or nothing the user has permission for) — see
+  // MenuController::getTenantMenuLinks()'s empty-$menuArray branch.
+  const [emptyMenuMessage, setEmptyMenuMessage] = useState(null);
   // Accordion-style: only one top-level module stays open at a time.
   const [openModuleId, setOpenModuleId] = useState(null);
 
@@ -155,6 +159,14 @@ const SchoolSidebarItems = () => {
       try {
         const response = await tenantApi.get('/tenant-sidebar-modules');
         const packages = response.data?.data || [];
+
+        if (packages.length === 0) {
+          setEmptyMenuMessage(response.data?.message || null);
+          setMenuItems([]);
+          return;
+        }
+
+        setEmptyMenuMessage(null);
 
         const allModules = packages.flatMap((pkg) => pkg.modules);
 
@@ -196,6 +208,16 @@ const SchoolSidebarItems = () => {
   const handleToggleModule = (id) => {
     setOpenModuleId((prev) => (prev === id ? null : id));
   };
+
+  if (emptyMenuMessage) {
+    return (
+      <Box sx={{ px: 3, pt: 2 }}>
+        <Typography variant="body2" color="text.secondary">
+          {emptyMenuMessage}
+        </Typography>
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ px: 3 }}>

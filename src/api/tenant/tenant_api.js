@@ -104,6 +104,15 @@ tenantApi.interceptors.response.use(
       );
     }
 
+    // A module the current plan doesn't include (EnsureModuleInPlan,
+    // backend) — route-specific, unlike the tenant-wide subscription lock
+    // above, so this is a toast rather than a persistent banner.
+    if (error.response?.status === 403 && error.response.data?.error === 'module_not_in_plan') {
+      window.dispatchEvent(
+        new CustomEvent('tenant_module:not_in_plan', { detail: error.response.data }),
+      );
+    }
+
     return Promise.reject(error);
   },
 );

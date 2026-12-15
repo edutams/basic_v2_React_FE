@@ -227,7 +227,7 @@ const ManagePackagesModal = ({ selectedPlan, onClose }) => {
                   control={
                     <Checkbox
                       size="small"
-                      checked={pkg.modules.every((m) => m.ckmstatus)}
+                      checked={pkg.modules.length > 0 && pkg.modules.every((m) => m.ckmstatus)}
                       indeterminate={
                         pkg.modules.some((m) => m.ckmstatus) &&
                         !pkg.modules.every((m) => m.ckmstatus)

@@ -32,6 +32,12 @@ export const TenantAuthProvider = ({ children }) => {
   const [impersonatorId, setImpersonatorId] = useState(null);
   const [tenantInfo, setTenantInfo] = useState(null);
   const [subscriptionStatus, setSubscriptionStatus] = useState(null);
+  // Hrefs the user has permission for but the current plan excludes (see
+  // MenuController::collectBlockedHrefs) — lets a route guard swap a page
+  // for a blocked message even when the user navigates straight to it
+  // (quick action, bookmark, typed URL) instead of only reacting after an
+  // API call 403s.
+  const [blockedModuleHrefs, setBlockedModuleHrefs] = useState([]);
 
   const { setPrimaryColor, setSchoolColors } = useContext(CustomizerContext);
 
@@ -194,6 +200,25 @@ export const TenantAuthProvider = ({ children }) => {
     }
   }, []);
 
+  const refreshBlockedModuleHrefs = useCallback(async () => {
+    try {
+      const res = await tenantApi.get('/tenant-sidebar-modules');
+      setBlockedModuleHrefs(res.data?.blocked_hrefs || []);
+    } catch (err) {
+      console.error('Failed to refresh blocked module hrefs', err);
+    }
+  }, []);
+
+  // Exact match or a sub-path of a blocked module's own href (e.g. the
+  // module href is "/learner-management", a specific learner's profile page
+  // is "/learner-management/42") — module hrefs are always a feature's base
+  // path, never a leaf's own deep-linked detail route.
+  const isPathBlocked = useCallback(
+    (pathname) =>
+      blockedModuleHrefs.some((href) => pathname === href || pathname.startsWith(`${href}/`)),
+    [blockedModuleHrefs],
+  );
+
   const fetchTenantOnboardingInfo = useCallback(async () => {
     try {
       const res = await tenantApi.get('/school_setup/get_current_tenant');
@@ -203,10 +228,11 @@ export const TenantAuthProvider = ({ children }) => {
       }
       await refreshTenantInfo();
       await refreshSubscriptionStatus();
+      await refreshBlockedModuleHrefs();
     } catch (err) {
       console.error('Failed to fetch tenant onboarding info', err);
     }
-  }, [refreshTenantInfo, refreshSubscriptionStatus]);
+  }, [refreshTenantInfo, refreshSubscriptionStatus, refreshBlockedModuleHrefs]);
 
   useEffect(() => {
     const restoreUser = async () => {
@@ -474,6 +500,9 @@ export const TenantAuthProvider = ({ children }) => {
     fetchTenantOnboardingInfo,
     subscriptionStatus,
     refreshSubscriptionStatus,
+    blockedModuleHrefs,
+    isPathBlocked,
+    refreshBlockedModuleHrefs,
   }), [
     user,
     isAuthenticated,
@@ -497,6 +526,9 @@ export const TenantAuthProvider = ({ children }) => {
     fetchTenantOnboardingInfo,
     subscriptionStatus,
     refreshSubscriptionStatus,
+    blockedModuleHrefs,
+    isPathBlocked,
+    refreshBlockedModuleHrefs,
   ]);
 
   return (

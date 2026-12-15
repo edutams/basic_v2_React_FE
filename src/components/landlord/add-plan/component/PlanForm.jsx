@@ -23,6 +23,8 @@ const PlanForm = ({ actionType, selectedPlan, onSubmit, onCancel, loading = fals
 
   const studentLimitOptions = [
     { value: '0 - 99', label: '0-99' },
+    { value: '1 - 50', label: '1-50' },
+    { value: '51 - 99', label: '51-99' },
     { value: '100 - 199', label: '100-199' },
     { value: '200 and above', label: '200 and above' },
   ];
@@ -160,10 +162,20 @@ const PlanForm = ({ actionType, selectedPlan, onSubmit, onCancel, loading = fals
         {errors.status && <FormHelperText>{errors.status}</FormHelperText>}
       </FormControl>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 2 }}>
-        <Button variant="contained" size="small" onClick={onCancel} color="inherit" disabled={loading}>
+        <Button
+          variant="contained"
+          size="small"
+          onClick={onCancel}
+          color="inherit"
+          disabled={loading}
+        >
           Cancel
         </Button>
-        <Button size="small" type="submit" color="primary" startIcon={loading ? <CircularProgress color="inherit" /> : null}
+        <Button
+          size="small"
+          type="submit"
+          color="primary"
+          startIcon={loading ? <CircularProgress color="inherit" /> : null}
         >
           {actionType === 'create' ? 'Add Plan' : 'Update Plan'}
         </Button>

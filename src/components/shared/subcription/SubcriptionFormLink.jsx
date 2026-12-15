@@ -17,7 +17,6 @@ import {
 import PropTypes from 'prop-types';
 import { stimulationLinkValidationSchema } from './validation/subcriptionValidationSchema';
 import subscriptionApi from '@/api/tenant/subscription/subscriptionApi';
-import Me from 'dist/assets/LessonVideoManager-DnqJu8Si';
 
 const SubcriptionFormLink = ({
   initialValues = {},

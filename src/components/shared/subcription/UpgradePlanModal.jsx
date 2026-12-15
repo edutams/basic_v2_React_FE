@@ -47,7 +47,11 @@ const UpgradePlanModal = ({ open, onClose, selectedRow, onUpgrade }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value, ...(name === 'studentpopulation' ? { my_plan_id: '' } : {}) }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === 'studentpopulation' ? { my_plan_id: '' } : {}),
+    }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
@@ -83,7 +87,9 @@ const UpgradePlanModal = ({ open, onClose, selectedRow, onUpgrade }) => {
   };
 
   const currentPopulation = planDataOf(selectedRow?.plans).students_limit;
-  const currentModules = (selectedRow?.plans?.modules || []).map((m) => m.module_name).filter(Boolean);
+  const currentModules = (selectedRow?.plans?.modules || [])
+    .map((m) => m.module_name)
+    .filter(Boolean);
   const selectedPlan = plans.find((p) => String(p.id) === form.my_plan_id);
   const selectedPlanPopulation = selectedPlan ? planDataOf(selectedPlan.plan).students_limit : null;
   const selectedPlanModules = selectedPlan
@@ -115,23 +121,24 @@ const UpgradePlanModal = ({ open, onClose, selectedRow, onUpgrade }) => {
 
         {selectedRow?.extended_due_date && (
           <Alert severity="info" sx={{ mb: 2 }}>
-            This plan was set up for your school after your free trial ended, so you wouldn&apos;t be
-            locked out while deciding — it&apos;s not a plan you&apos;re required to keep. Pick whichever
-            plan actually suits your school below.
+            This plan was set up for your school after your free trial ended, so you wouldn&apos;t
+            be locked out while deciding — it&apos;s not a plan you&apos;re required to keep. Pick
+            whichever plan actually suits your school below.
           </Alert>
         )}
 
         <Alert severity={isCurrentlyActive ? 'warning' : 'info'} sx={{ mb: 2 }}>
           {isCurrentlyActive ? (
             <>
-              Your subscription is currently <strong>active</strong>. Changing plans will move it back to{' '}
-              <strong>Pending</strong>, and you&apos;ll need to complete a new payment for the new plan
-              before full access is restored. Your current plan stays active until then.
+              Your subscription is currently <strong>active</strong>. Changing plans will move it
+              back to <strong>Pending</strong>, and you&apos;ll need to complete a new payment for
+              the new plan before full access is restored. Your current plan stays active until
+              then.
             </>
           ) : (
             <>
-              Your subscription is currently <strong>pending</strong> payment. Changing plans now updates
-              what you&apos;ll pay for — you still need to complete payment to activate it.
+              Your subscription is currently <strong>pending</strong> payment. Changing plans now
+              updates what you&apos;ll pay for — you still need to complete payment to activate it.
             </>
           )}
         </Alert>
@@ -156,6 +163,8 @@ const UpgradePlanModal = ({ open, onClose, selectedRow, onUpgrade }) => {
         >
           <MenuItem value="">Select Student Population</MenuItem>
           <MenuItem value="0 - 99">0-99 Students</MenuItem>
+          <MenuItem value="1 - 50">1-50 Students</MenuItem>
+          <MenuItem value="51 - 99">51-99 Students</MenuItem>
           <MenuItem value="100 - 199">100-199 Students</MenuItem>
           <MenuItem value="200 and above">200 and above Students</MenuItem>
         </TextField>
@@ -203,7 +212,13 @@ const UpgradePlanModal = ({ open, onClose, selectedRow, onUpgrade }) => {
         )}
 
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3, gap: 1 }}>
-          <Button variant="contained" size="small" color="inherit" onClick={onClose} disabled={submitting}>
+          <Button
+            variant="contained"
+            size="small"
+            color="inherit"
+            onClick={onClose}
+            disabled={submitting}
+          >
             Cancel
           </Button>
           <Button size="small" type="submit" color="primary" disabled={submitting || fetchingPlans}>

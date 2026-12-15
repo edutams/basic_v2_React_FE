@@ -17,6 +17,7 @@ import {
 import PropTypes from 'prop-types';
 import { stimulationLinkValidationSchema } from './validation/subcriptionValidationSchema';
 import subscriptionApi from '@/api/tenant/subscription/subscriptionApi';
+import Me from 'dist/assets/LessonVideoManager-DnqJu8Si';
 
 const SubcriptionFormLink = ({
   initialValues = {},
@@ -189,7 +190,10 @@ const SubcriptionFormLink = ({
         {/* Per Session Info */}
         {form.subscriptionMode === 'per_session' && (
           <Grid size={{ xs: 12 }}>
-            <Alert severity="info" sx={{ py: 0, '& .MuiAlert-message': { py: 0.5, fontSize: '0.8rem' } }}>
+            <Alert
+              severity="info"
+              sx={{ py: 0, '& .MuiAlert-message': { py: 0.5, fontSize: '0.8rem' } }}
+            >
               This subscription mode allows for automatic creation of all terms (e.g First Term,
               Second Term, Third Term) in the selected session with the bulk payment of the
               subscription fees.
@@ -235,10 +239,17 @@ const SubcriptionFormLink = ({
               disabled={!form.session || fetchingTerms}
             >
               <MenuItem value="">
-                {!form.session ? 'Select session first' : fetchingTerms ? 'Loading...' : 'Select Term'}
+                {!form.session
+                  ? 'Select session first'
+                  : fetchingTerms
+                    ? 'Loading...'
+                    : 'Select Term'}
               </MenuItem>
               {terms.map((st) => (
-                <MenuItem key={st.term?.id || st.id} value={st.term?.id?.toString() || st.id?.toString()}>
+                <MenuItem
+                  key={st.term?.id || st.id}
+                  value={st.term?.id?.toString() || st.id?.toString()}
+                >
                   {st.term?.term_name || st.term_name}
                 </MenuItem>
               ))}
@@ -261,6 +272,8 @@ const SubcriptionFormLink = ({
           >
             <MenuItem value="">Select Population</MenuItem>
             <MenuItem value="0 - 99">0-99 Students</MenuItem>
+            <MenuItem value="1 - 50">1-50 Students</MenuItem>
+            <MenuItem value="51 - 99">51-99 Students</MenuItem>
             <MenuItem value="100 - 199">100-199 Students</MenuItem>
             <MenuItem value="200 and above">200 and above Students</MenuItem>
           </TextField>
@@ -268,11 +281,11 @@ const SubcriptionFormLink = ({
 
         {/* Plan */}
         <Grid
-  size={{
-    xs: 12,
-    sm: form.subscriptionMode === 'per_term' ? 6 : 12,
-  }}
->
+          size={{
+            xs: 12,
+            sm: form.subscriptionMode === 'per_term' ? 6 : 12,
+          }}
+        >
           <TextField
             fullWidth
             label="Plan"
@@ -301,7 +314,6 @@ const SubcriptionFormLink = ({
         </Grid>
 
         {/* Status */}
-       
 
         {/* Actions */}
         <Grid size={{ xs: 12 }}>

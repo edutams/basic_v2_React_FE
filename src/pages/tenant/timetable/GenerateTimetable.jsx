@@ -9,7 +9,12 @@ import { useNavigate } from 'react-router-dom';
 import TermMigrationModal from '@/components/shared/term-migration/TermMigrationModal';
 import { migrateTimetable } from '@/api/tenant/term-migration/termMigrationApi';
 import { fetchTenantSessions, fetchSessionTerms } from '@/api/tenant/session-term/sessionTermApi';
-import { StatCardShell, DividedStat, BarWithPct, LegendDot } from '@/components/shared/timetable/StatCardParts';
+import {
+  StatCardShell,
+  DividedStat,
+  BarWithPct,
+  LegendDot,
+} from '@/components/shared/timetable/StatCardParts';
 import { getSubjectIcon, getBreakIcon } from '@/utils/subjectIcons';
 import TimetableExcelModal from './components/TimetableExcelModal';
 import {
@@ -179,18 +184,22 @@ const GenerateTimetable = () => {
     }
   }, []);
 
-  const loadTermsForSession = useCallback(async (sessionId, preferredTermId) => {
-    try {
-      const res = await fetchSessionTerms(sessionId);
-      const terms = res.data || [];
-      setSessionTerms(terms);
-      const preferred = preferredTermId && terms.some((t) => t.id === preferredTermId) ? preferredTermId : null;
-      const activeTerm = terms.find((t) => t.status === 'active') || terms[0];
-      setSelectedTermId(preferred || (activeTerm ? activeTerm.id : ''));
-    } catch {
-      notify.error('Failed to fetch terms for the selected session');
-    }
-  }, [notify]);
+  const loadTermsForSession = useCallback(
+    async (sessionId, preferredTermId) => {
+      try {
+        const res = await fetchSessionTerms(sessionId);
+        const terms = res.data || [];
+        setSessionTerms(terms);
+        const preferred =
+          preferredTermId && terms.some((t) => t.id === preferredTermId) ? preferredTermId : null;
+        const activeTerm = terms.find((t) => t.status === 'active') || terms[0];
+        setSelectedTermId(preferred || (activeTerm ? activeTerm.id : ''));
+      } catch {
+        notify.error('Failed to fetch terms for the selected session');
+      }
+    },
+    [notify],
+  );
 
   const fetchSessions = useCallback(async () => {
     try {
@@ -328,7 +337,10 @@ const GenerateTimetable = () => {
     try {
       const results = await Promise.all(
         arms.map((arm) =>
-          timetableApi.getClassArmGrid(arm.id, { day_of_week: selectedDay, session_term_id: selectedTermId }),
+          timetableApi.getClassArmGrid(arm.id, {
+            day_of_week: selectedDay,
+            session_term_id: selectedTermId,
+          }),
         ),
       );
       const rows0 = results[0]?.data?.data || [];
@@ -489,7 +501,9 @@ const GenerateTimetable = () => {
     setClearing(true);
     try {
       const targetArmIds = clearArmTarget ? [clearArmTarget] : Array.from(visibleArmIds);
-      await Promise.all(targetArmIds.map((armId) => timetableApi.clearClassArm(armId, selectedTermId)));
+      await Promise.all(
+        targetArmIds.map((armId) => timetableApi.clearClassArm(armId, selectedTermId)),
+      );
       notify.success(clearArmTarget ? 'Class arm timetable cleared' : 'Class timetable cleared');
       setClearConfirmOpen(false);
       setClearArmTarget(null);
@@ -707,7 +721,7 @@ const GenerateTimetable = () => {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' },
+          gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(5, 1fr)' },
           gap: 1.25,
           mb: 2,
         }}
@@ -875,7 +889,6 @@ const GenerateTimetable = () => {
             label2="Unassigned Periods"
           />
         </StatCardShell>
-
       </Box>
 
       <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5} alignItems="flex-start">

@@ -39,13 +39,13 @@ const SubscriptionIndex = () => {
           <Breadcrumb
             title="Subscriptions"
             subtitle="Manage your school's platform subscription, make payments and keep track of your subscription history."
-            items={BCrumb}
+            // items={BCrumb}
           />
         ) : (
           <Breadcrumb
             title="Subscription Payments"
             subtitle="View, track and manage all subscription payment transactions."
-            items={BCrumb}
+            // items={BCrumb}
           />
         )}
 

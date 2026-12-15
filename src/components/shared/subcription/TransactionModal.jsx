@@ -7,13 +7,18 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Button,
   Chip,
   Typography,
   Skeleton,
   Alert,
+  IconButton,
+  Menu,
+  MenuItem,
+  ListItemIcon,
+  ListItemText,
+  Button,
 } from '@mui/material';
-import { Print as PrintIcon, Update as UpdateIcon } from '@mui/icons-material';
+import { Print as PrintIcon, Update as UpdateIcon, MoreVert as MoreVertIcon } from '@mui/icons-material';
 import ReusableModal from 'src/components/shared/ReusableModal';
 import PropTypes from 'prop-types';
 import useNotification from '@/hooks/useNotification';
@@ -47,6 +52,8 @@ const TransactionModal = ({ open, onClose, selectedRow, onStatusChanged }) => {
   const [error, setError] = useState(null);
   const [checkingBulkId, setCheckingBulkId] = useState(null);
   const [receiptTransaction, setReceiptTransaction] = useState(null);
+  const [menuAnchor, setMenuAnchor] = useState(null);
+  const [menuTransaction, setMenuTransaction] = useState(null);
 
   const planDescription = selectedRow
     ? `${selectedRow.my_plans?.display_name || 'N/A'} — ${selectedRow.sessions?.session_name || ''} ${selectedRow.terms?.term_name || ''}`
@@ -90,6 +97,33 @@ const TransactionModal = ({ open, onClose, selectedRow, onStatusChanged }) => {
     } finally {
       setCheckingBulkId(null);
     }
+  };
+
+  const handleOpenMenu = (event, transaction) => {
+    setMenuAnchor(event.currentTarget);
+    setMenuTransaction(transaction);
+  };
+
+  const handleCloseMenu = () => {
+    setMenuAnchor(null);
+    setMenuTransaction(null);
+  };
+
+  const handleMenuCheckStatus = () => {
+    const transaction = menuTransaction;
+    handleCloseMenu();
+    handleCheckStatus(transaction);
+  };
+
+  const handleMenuPrintReceipt = () => {
+    const transaction = menuTransaction;
+    handleCloseMenu();
+    setReceiptTransaction({
+      transaction_id: transaction.trans_id,
+      payment_description: planDescription,
+      amount: transaction.amount,
+      status: transaction.trans_status,
+    });
   };
 
   return (
@@ -160,40 +194,13 @@ const TransactionModal = ({ open, onClose, selectedRow, onStatusChanged }) => {
                         />
                       </TableCell>
                       <TableCell>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          {transaction.trans_status !== 'approved' && (
-                            <Button
-                              variant="contained"
-                              size="small"
-                              startIcon={<UpdateIcon />}
-                              onClick={() => handleCheckStatus(transaction)}
-                              disabled={checkingBulkId === transaction.trans_bulk_id}
-                              sx={{ fontSize: '0.75rem', py: 0.25, px: 1 }}
-                            >
-                              {checkingBulkId === transaction.trans_bulk_id
-                                ? 'Checking...'
-                                : 'Check Status'}
-                            </Button>
-                          )}
-                          {transaction.trans_status === 'approved' && (
-                            <Button
-                              variant="contained"
-                              size="small"
-                              startIcon={<PrintIcon />}
-                              onClick={() =>
-                                setReceiptTransaction({
-                                  transaction_id: transaction.trans_id,
-                                  payment_description: planDescription,
-                                  amount: transaction.amount,
-                                  status: transaction.trans_status,
-                                })
-                              }
-                              sx={{ fontSize: '0.75rem', py: 0.25, px: 1 }}
-                            >
-                              Print Receipt
-                            </Button>
-                          )}
-                        </Box>
+                        <IconButton
+                          size="small"
+                          onClick={(e) => handleOpenMenu(e, transaction)}
+                          disabled={checkingBulkId === transaction.trans_bulk_id}
+                        >
+                          <MoreVertIcon fontSize="small" />
+                        </IconButton>
                       </TableCell>
                     </TableRow>
                   ))
@@ -217,6 +224,25 @@ const TransactionModal = ({ open, onClose, selectedRow, onStatusChanged }) => {
           </Box>
         </Box>
       </ReusableModal>
+
+      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={handleCloseMenu}>
+        {menuTransaction && menuTransaction.trans_status !== 'approved' && (
+          <MenuItem onClick={handleMenuCheckStatus}>
+            <ListItemIcon>
+              <UpdateIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Check Status</ListItemText>
+          </MenuItem>
+        )}
+        {menuTransaction && menuTransaction.trans_status === 'approved' && (
+          <MenuItem onClick={handleMenuPrintReceipt}>
+            <ListItemIcon>
+              <PrintIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Print Receipt</ListItemText>
+          </MenuItem>
+        )}
+      </Menu>
 
       <ReceiptModal
         open={Boolean(receiptTransaction)}

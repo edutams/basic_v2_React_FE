@@ -43,6 +43,7 @@ import {
   updateSchool,
   approveSchoolOnboarding,
   deleteProspectiveTenant,
+  reassignSchoolOrganization,
 } from '@/api/landlord/school/schoolApi';
 import agentApi from '@/api/landlord/organizations/agent';
 import SchoolProfileModal from '@/components/shared/SchoolProfileModal';
@@ -63,6 +64,7 @@ import ApprovedSchoolsTab from './ApprovedSchoolsTab';
 import { usePermissions } from '@/context/AgentContext/permissions';
 import PlanDistributionModal from '../PlanDistributionModal';
 import ManageSchoolGateway from '../ManageSchoolGateway';
+import ReassignOrganizationDialog from './ReassignOrganizationDialog';
 import gatewayApi from '@/api/landlord/gateway/gatewayApi';
 import LoginActivitiesCard from '@/components/shared/cards/LoginActivitiesCard';
 
@@ -580,6 +582,11 @@ const SchoolsTab = ({
   const [gatewayModalOpen, setGatewayModalOpen] = useState(false);
   const [gatewaySchool, setGatewaySchool] = useState(null);
 
+  const [reassignModalOpen, setReassignModalOpen] = useState(false);
+  const [schoolToReassign, setSchoolToReassign] = useState(null);
+  const [reassignConfirmOpen, setReassignConfirmOpen] = useState(false);
+  const [reassignTargetOrg, setReassignTargetOrg] = useState(null);
+
   const isActive = schoolToDeactivate
     ? String(schoolToDeactivate.status || '').toLowerCase() === 'active'
     : false;
@@ -620,6 +627,33 @@ const SchoolsTab = ({
       setGatewayModalOpen(false);
     } catch (err) {
       notify(err?.response?.data?.message || 'Failed to save gateway', 'error');
+    }
+  };
+
+  const handleChangeOrganization = (school) => {
+    setSchoolToReassign(school);
+    setReassignModalOpen(true);
+  };
+
+  const handleSelectReassignTarget = (school, organization) => {
+    setReassignTargetOrg(organization);
+    setReassignModalOpen(false);
+    setReassignConfirmOpen(true);
+  };
+
+  const handleConfirmReassignOrganization = async () => {
+    if (!schoolToReassign || !reassignTargetOrg) return;
+    try {
+      await reassignSchoolOrganization(schoolToReassign.id, reassignTargetOrg.id);
+      notify('School reassigned to the new organization successfully');
+      await fetchSchools();
+      await fetchApprovedSchools();
+    } catch (err) {
+      notify(err?.response?.data?.message || err?.message || 'Failed to reassign school', 'error');
+    } finally {
+      setReassignConfirmOpen(false);
+      setReassignTargetOrg(null);
+      setSchoolToReassign(null);
     }
   };
 
@@ -1329,6 +1363,8 @@ const SchoolsTab = ({
                 setSchoolToDeactivate(school);
                 setOpenDeactivateDialog(true);
               }}
+              onChangeOrganization={handleChangeOrganization}
+              canReassignOrganization={user?.organization?.access_level == 1}
             />
           )}
         </Box>
@@ -1473,6 +1509,30 @@ const SchoolsTab = ({
           }}
           school={gatewaySchool}
           onSave={handleSaveGateway}
+        />
+
+        <ReassignOrganizationDialog
+          open={reassignModalOpen}
+          onClose={() => {
+            setReassignModalOpen(false);
+            setSchoolToReassign(null);
+          }}
+          school={schoolToReassign}
+          onSubmit={handleSelectReassignTarget}
+        />
+
+        <ConfirmationDialog
+          open={reassignConfirmOpen}
+          onClose={() => {
+            setReassignConfirmOpen(false);
+            setReassignTargetOrg(null);
+            setSchoolToReassign(null);
+          }}
+          onConfirm={handleConfirmReassignOrganization}
+          title="Confirm Reassignment"
+          message={`Are you sure you want to move "${schoolToReassign?.tenant_name}" from its current agent/organization to "${reassignTargetOrg?.organization_name || reassignTargetOrg?.org_name}"? Everything attached to this school going forward will belong to the new organization.`}
+          confirmText="Yes, Reassign"
+          severity="warning"
         />
       </Box>
     </LocalizationProvider>

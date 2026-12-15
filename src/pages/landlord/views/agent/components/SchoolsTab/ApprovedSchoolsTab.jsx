@@ -29,6 +29,7 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import SearchIcon from '@mui/icons-material/Search';
 import { IconRefresh } from '@tabler/icons-react';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
@@ -51,6 +52,8 @@ const ApprovedSchoolsTab = ({
   onDeactivate,
   onApproveOnboarding,
   onManageGateway,
+  onChangeOrganization,
+  canReassignOrganization,
 }) => {
   const theme = useTheme();
   const [anchorEl, setAnchorEl] = useState(null);
@@ -439,6 +442,19 @@ const ApprovedSchoolsTab = ({
           <EditOutlinedIcon fontSize="small" sx={{ color: '#6b7280' }} />
           Edit School
         </MenuItem>
+
+        {canReassignOrganization && (
+          <MenuItem
+            onClick={() => {
+              onChangeOrganization(activeRow);
+              setAnchorEl(null);
+            }}
+            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+          >
+            <SwapHorizIcon fontSize="small" sx={{ color: '#6b7280' }} />
+            Change Agent/Organization
+          </MenuItem>
+        )}
 
         <MenuItem
           onClick={() => {

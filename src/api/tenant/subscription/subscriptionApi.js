@@ -171,6 +171,14 @@ const subscriptionApi = {
   downloadReceiptPdf: (transId) =>
     downloadBlob(`/subscriptions/transactions/${transId}/receipt/download`, `receipt_${transId}.pdf`),
 
+  /**
+   * Fetch a transaction's receipt PDF as a blob URL, for an in-page preview
+   * (e.g. an <iframe src={...}>) before printing. Caller should
+   * URL.revokeObjectURL(...) it once no longer needed.
+   * @param {string} transId
+   */
+  getReceiptPreviewUrl: (transId) => fetchPdfBlobUrl(`/subscriptions/transactions/${transId}/receipt/download`),
+
   /** Open a transaction's receipt PDF in a new tab, for printing. */
   printReceiptPdf: (transId) => openBlobInNewTab(`/subscriptions/transactions/${transId}/receipt/download`),
 

@@ -50,6 +50,18 @@ export const updateSchool = async (id, schoolData) => {
   }
 };
 
+export const reassignSchoolOrganization = async (id, organizationId) => {
+  try {
+    const res = await api.put(`/v1/landlord/reassign-tenant-organization/${id}`, {
+      organization_id: organizationId,
+    });
+    return res.data;
+  } catch (error) {
+    console.error('Error reassigning school organization:', error);
+    throw error.response?.data || error;
+  }
+};
+
 export const deleteSchool = async (id) => {
   try {
     const res = await api.delete(`/v1/landlord/delete-tenant/${id}`);

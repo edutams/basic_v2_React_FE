@@ -7,7 +7,7 @@ import {
   Typography,
   Box,
   Grid,
-  CircularProgress,
+  Skeleton,
   Alert,
 } from '@mui/material';
 import PropTypes from 'prop-types';
@@ -238,27 +238,26 @@ const PaymentNameModal = ({ open, onClose, onSave, paymentName, defaultPayOption
         {/* Bank + Account Number */}
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, md: 6 }}>
-            <TextField
-              select
-              label="Bank"
-              fullWidth
-              value={formData.bank}
-              onChange={handleChange('bank')}
-              error={!!errors.bank}
-              helperText={errors.bank || ''}
-              disabled={banksLoading}
-            >
-              {banksLoading ? (
-                <MenuItem disabled>Loading banks...</MenuItem>
-              ) : (
-                banks.map((bank, i) => (
+            {banksLoading ? (
+              <Skeleton variant="rounded" height={56} />
+            ) : (
+              <TextField
+                select
+                label="Bank"
+                fullWidth
+                value={formData.bank}
+                onChange={handleChange('bank')}
+                error={!!errors.bank}
+                helperText={errors.bank || ''}
+              >
+                {banks.map((bank, i) => (
                   <MenuItem key={i} value={`${bank.bank_code}, ${bank.bank_name}`}>
                     {' '}
                     {bank.bank_name}
                   </MenuItem>
-                ))
-              )}
-            </TextField>
+                ))}
+              </TextField>
+            )}
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <TextField

@@ -230,27 +230,18 @@ const ManageSchoolGateway = ({ open, onClose, school, onSave }) => {
         {/* Create new gateway account mode */}
         {mode === 'create' && formData.gateway_id && (
           <Stack spacing={2}>
-            <TextField
-              select
-              label="Select Bank"
-              fullWidth
-              value={formData.bank}
-              onChange={handleChange('bank')}
-              disabled={banksLoading}
-            >
-              <MenuItem value="">-- Choose Bank --</MenuItem>
-          {banksLoading ? (
-            <MenuItem disabled>
-              <Skeleton variant="text" width={120} />
-            </MenuItem>
-          ) : (
-                banks.map((bank) => (
+            {banksLoading ? (
+              <Skeleton variant="rounded" height={56} />
+            ) : (
+              <TextField select label="Select Bank" fullWidth value={formData.bank} onChange={handleChange('bank')}>
+                <MenuItem value="">-- Choose Bank --</MenuItem>
+                {banks.map((bank) => (
                   <MenuItem key={bank.bank_code} value={`${bank.bank_code}, ${bank.bank_name}`}>
                     {bank.bank_name}
                   </MenuItem>
-                ))
-              )}
-            </TextField>
+                ))}
+              </TextField>
+            )}
             <TextField
               label="Account Number"
               fullWidth

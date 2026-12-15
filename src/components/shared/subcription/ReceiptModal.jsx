@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Box, Typography, Button, Divider, Chip, Stack, CircularProgress } from '@mui/material';
+import React, { useState, useEffect } from 'react';
+import { Box, Typography, Button, CircularProgress } from '@mui/material';
 import { Print as PrintIcon, Download as DownloadIcon } from '@mui/icons-material';
 import ReusableModal from 'src/components/shared/ReusableModal';
 import PropTypes from 'prop-types';
@@ -8,24 +8,68 @@ import subscriptionApi from '@/api/tenant/subscription/subscriptionApi';
 
 /**
  * The actual receipt is generated server-side (Dompdf, real tenant/
- * transaction data — see SubscriptionController::exportReceiptPdf()), so
- * this is just a lightweight preview + action dialog, not a duplicate
- * rendering of the receipt itself. It used to render its own full receipt
- * layout client-side with hardcoded placeholder data ("EduTAMS", a fixed
- * Tai Solarin school name, camelCase fields the real transaction object
- * never had) — none of that reflected what was actually being viewed.
+ * transaction data, full school heading and subscription details — see
+ * SubscriptionController::exportReceiptPdf()). This modal fetches that PDF
+ * once and previews it directly (an <iframe> over the fetched blob), so
+ * what's shown here is the exact document that gets printed/downloaded —
+ * not a separate summary that could drift from it.
  */
 const ReceiptModal = ({ open, onClose, transaction }) => {
   const notify = useNotification();
-  // Separate loading flags per button — sharing one made it look like both
-  // had been clicked together, since neither showed which action was
-  // actually the one in flight.
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [downloadLoading, setDownloadLoading] = useState(false);
-  const [printLoading, setPrintLoading] = useState(false);
-  const pdfLoading = downloadLoading || printLoading;
 
   const transId = transaction?.transaction_id;
   const isApproved = transaction?.status === 'approved';
+
+  useEffect(() => {
+    if (!open || !isApproved || !transId) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    setPreviewLoading(true);
+    setPreviewUrl(null);
+
+    subscriptionApi
+      .getReceiptPreviewUrl(transId)
+      .then((url) => {
+        if (!cancelled) {
+          setPreviewUrl(url);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          notify.error(err.response?.data?.message || 'Failed to load receipt preview');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setPreviewLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isApproved, transId]);
+
+  useEffect(() => {
+    // Revoke the previous blob URL whenever we get a new one (or on unmount)
+    // so a long session doesn't leak memory across repeated opens.
+    return () => {
+      if (previewUrl) {
+        window.URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const handlePrint = () => {
+    if (!previewUrl) return;
+    window.open(previewUrl, '_blank');
+  };
 
   const handleDownload = async () => {
     setDownloadLoading(true);
@@ -38,21 +82,10 @@ const ReceiptModal = ({ open, onClose, transaction }) => {
     }
   };
 
-  const handlePrint = async () => {
-    setPrintLoading(true);
-    try {
-      await subscriptionApi.printReceiptPdf(transId);
-    } catch (err) {
-      notify.error(err.response?.data?.message || 'Failed to open receipt');
-    } finally {
-      setPrintLoading(false);
-    }
-  };
-
   if (!transaction) return null;
 
   return (
-    <ReusableModal open={open} onClose={onClose} title="Payment Receipt" size="small">
+    <ReusableModal open={open} onClose={onClose} title="Payment Receipt" size="large">
       <Box sx={{ p: 2 }}>
         {!isApproved ? (
           <Typography color="text.secondary">
@@ -61,45 +94,35 @@ const ReceiptModal = ({ open, onClose, transaction }) => {
           </Typography>
         ) : (
           <>
-            <Stack spacing={1} sx={{ mb: 2 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Box
+              sx={{
+                height: 520,
+                mb: 2,
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                bgcolor: 'grey.50',
+                overflow: 'hidden',
+              }}
+            >
+              {previewLoading ? (
+                <CircularProgress size={28} />
+              ) : previewUrl ? (
+                <Box
+                  component="iframe"
+                  src={previewUrl}
+                  title="Receipt preview"
+                  sx={{ width: '100%', height: '100%', border: 'none' }}
+                />
+              ) : (
                 <Typography variant="body2" color="text.secondary">
-                  Transaction Ref.
+                  Receipt preview unavailable.
                 </Typography>
-                <Typography variant="body2" fontWeight={700}>
-                  {transId}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">
-                  Description
-                </Typography>
-                <Typography variant="body2" fontWeight={700}>
-                  {transaction.payment_description}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">
-                  Amount Paid
-                </Typography>
-                <Typography variant="body2" fontWeight={700}>
-                  ₦{parseFloat(transaction.amount || 0).toLocaleString()}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="body2" color="text.secondary">
-                  Status
-                </Typography>
-                <Chip label="APPROVED" color="success" size="small" />
-              </Box>
-            </Stack>
-
-            <Divider sx={{ mb: 2 }} />
-
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
-              Download or print the full receipt — it's generated fresh from your school's real
-              details each time.
-            </Typography>
+              )}
+            </Box>
 
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
               <Button
@@ -107,7 +130,7 @@ const ReceiptModal = ({ open, onClose, transaction }) => {
                 size="small"
                 startIcon={downloadLoading ? <CircularProgress size={14} color="inherit" /> : <DownloadIcon />}
                 onClick={handleDownload}
-                disabled={pdfLoading}
+                disabled={downloadLoading}
                 sx={{ borderRadius: '8px' }}
               >
                 {downloadLoading ? 'Downloading...' : 'Download'}
@@ -115,12 +138,12 @@ const ReceiptModal = ({ open, onClose, transaction }) => {
               <Button
                 variant="contained"
                 size="small"
-                startIcon={printLoading ? <CircularProgress size={14} color="inherit" /> : <PrintIcon />}
+                startIcon={<PrintIcon />}
                 onClick={handlePrint}
-                disabled={pdfLoading}
+                disabled={!previewUrl}
                 sx={{ borderRadius: '8px', bgcolor: '#1a237e' }}
               >
-                {printLoading ? 'Opening...' : 'Print Receipt'}
+                Print Receipt
               </Button>
             </Box>
           </>

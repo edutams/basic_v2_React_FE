@@ -192,36 +192,33 @@ const ManageGateway = ({ selectedAgent, onSave, onClose }) => {
 
           {/* Bank */}
           <Grid item xs={12}>
-            <FormControl fullWidth>
-              <InputLabel>Select Bank</InputLabel>
-              <Select
-                name="bank"
-                value={formik.values.bank}
-                label="Select Bank"
-                onChange={formik.handleChange}
-                onBlur={formik.handleBlur}
-                error={formik.touched.bank && Boolean(formik.errors.bank)}
-                disabled={banksLoading}
-              >
-                <MenuItem value="">-- Select Bank --</MenuItem>
-                {banksLoading ? (
-                  <MenuItem disabled>
-                    <Skeleton variant="text" width={120} />
-                  </MenuItem>
-                ) : (
-                  banks.map((bank) => (
+            {banksLoading ? (
+              <Skeleton variant="rounded" height={56} />
+            ) : (
+              <FormControl fullWidth>
+                <InputLabel>Select Bank</InputLabel>
+                <Select
+                  name="bank"
+                  value={formik.values.bank}
+                  label="Select Bank"
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.bank && Boolean(formik.errors.bank)}
+                >
+                  <MenuItem value="">-- Select Bank --</MenuItem>
+                  {banks.map((bank) => (
                     <MenuItem key={bank.bank_code} value={bank.bank_code}>
                       {bank.bank_name}
                     </MenuItem>
-                  ))
+                  ))}
+                </Select>
+                {formik.touched.bank && formik.errors.bank && (
+                  <Typography variant="caption" color="error" sx={{ mt: 1 }}>
+                    {formik.errors.bank}
+                  </Typography>
                 )}
-              </Select>
-              {formik.touched.bank && formik.errors.bank && (
-                <Typography variant="caption" color="error" sx={{ mt: 1 }}>
-                  {formik.errors.bank}
-                </Typography>
-              )}
-            </FormControl>
+              </FormControl>
+            )}
           </Grid>
 
           {/* Account Number */}

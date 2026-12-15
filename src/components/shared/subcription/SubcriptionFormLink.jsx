@@ -48,7 +48,7 @@ const SubcriptionFormLink = ({
     const fetchSessions = async () => {
       try {
         setFetchingSessions(true);
-        const res = await subscriptionApi.getSessions();
+        const res = await subscriptionApi.getSessions({ subscription_mode: form.subscriptionMode });
         setSessions(res.data || []);
       } catch (error) {
         console.error('Error fetching sessions:', error);
@@ -57,7 +57,7 @@ const SubcriptionFormLink = ({
       }
     };
     fetchSessions();
-  }, []);
+  }, [form.subscriptionMode]);
 
   useEffect(() => {
     if (!form.studentpopulation) {
@@ -125,8 +125,11 @@ const SubcriptionFormLink = ({
       setForm((prev) => ({ ...prev, [name]: value }));
     }
     setErrors((prev) => ({ ...prev, [name]: undefined }));
-    if (name === 'subscriptionMode' && value === 'per_session') {
-      setForm((prev) => ({ ...prev, term: '' }));
+    if (name === 'subscriptionMode') {
+      // The session dropdown's available options depend on the mode
+      // (per_session excludes fully-subscribed sessions), so a session
+      // picked under the old mode may no longer be valid.
+      setForm((prev) => ({ ...prev, term: '', session: '' }));
     }
   };
 

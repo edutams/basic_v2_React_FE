@@ -54,9 +54,11 @@ const openBlobInNewTab = async (url) => {
 const subscriptionApi = {
   /**
    * Get all sessions for the subscription form dropdown
+   * @param {Object} params - { subscription_mode } — pass 'per_session' to
+   * exclude sessions whose every term already has a subscription
    */
-  getSessions: async () => {
-    const response = await tenantApi.get('/subscriptions/sessions');
+  getSessions: async (params = {}) => {
+    const response = await tenantApi.get('/subscriptions/sessions', { params });
     return response.data;
   },
 

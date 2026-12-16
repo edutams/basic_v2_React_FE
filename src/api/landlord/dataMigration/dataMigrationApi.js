@@ -27,11 +27,12 @@ export const fetchMigrationSummary = async (tenantId) => {
   return res.data;
 };
 
-export const triggerMigration = async (tenantId, { domain, dryRun, conflictStrategy }) => {
+export const triggerMigration = async (tenantId, { domain, dryRun, conflictStrategy, reason }) => {
   const res = await api.post(`/v1/landlord/data-migration/${tenantId}/trigger`, {
     domain,
     dry_run: dryRun,
     conflict_strategy: conflictStrategy,
+    ...(reason ? { reason } : {}),
   });
   return res.data;
 };

@@ -9,13 +9,16 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   Grid,
   Link,
+  Switch,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
+  TextField,
   Typography,
   useTheme,
 } from '@mui/material';
@@ -29,8 +32,27 @@ import { triggerMigration, fetchMigrationStatus, fetchMigrationSummary, fetchCom
 // rejects either from anyone but a platform super_admin, with a required
 // reason. A normal migration never needs them — keep_v2 already means
 // "fill in anything missing, never touch what's there" — so this screen
-// no longer offers a choice at all; it always sends 'keep_v2'.
+// doesn't offer a general choice. The one exception is the super-admin-only
+// "force re-check" toggle further down, which switches the whole screen to
+// update_if_changed specifically so an already-migrated domain can be
+// re-selected and re-synced against newer V1 data — see isSuperAdmin below.
 const CONFLICT_STRATEGY = 'keep_v2';
+const FORCE_RERUN_STRATEGY = 'update_if_changed';
+
+// Same localStorage key AuthContext already writes at login (see
+// AgentContext/auth.jsx) — there's no role surfaced through the
+// PermissionContext today, only flat permission strings, so this reads the
+// one place roles actually live. The backend is the real authority
+// regardless (DataMigrationController::trigger()/startPlan() both reject
+// update_if_changed/always_v1 from anyone without the super_admin role) —
+// this only decides whether to show the control at all.
+const isSuperAdmin = () => {
+  try {
+    return JSON.parse(localStorage.getItem('roles') || '[]').includes('super_admin');
+  } catch {
+    return false;
+  }
+};
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Widened from 2s — confirmed live, 2026-11-11: a dry run across several
@@ -88,6 +110,16 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
   // here needs the same "confirm before it happens" treatment.
   const [confirmAction, setConfirmAction] = useState(null);
 
+  // Super-admin-only escape hatch for "V1 has new/changed data since this
+  // school was already migrated" — off by default, and only ever rendered
+  // for a super_admin (see isSuperAdmin() above), so this never changes
+  // behavior for a normal migration.
+  const canForceRerun = isSuperAdmin();
+  const [forceRerunMode, setForceRerunMode] = useState(false);
+  const [forceRerunReason, setForceRerunReason] = useState('');
+  const forceRerunReasonValid = !forceRerunMode || forceRerunReason.trim().length >= 10;
+  const conflictStrategy = forceRerunMode ? FORCE_RERUN_STRATEGY : CONFLICT_STRATEGY;
+
   // A row's dependencies are satisfied once every domain in its waitsFor
   // list has a completed REAL run (a dry run never counts) — mirrors
   // MigrationRun::unsatisfiedDependencies() server-side exactly, so the UI
@@ -111,8 +143,10 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
   // which wipes its real progress and migrates it again from scratch for
   // no reason. A genuine need to redo one (e.g. "fixed something in V1")
   // is an explicit, separate action, not a plain checkbox anyone could
-  // tick by accident.
-  const isRowSelectable = (row) => row.available && unsatisfiedDependencies(row).length === 0 && !completedDomains?.[row.key];
+  // tick by accident — that explicit action is forceRerunMode below, which
+  // only a super_admin can ever turn on, and only re-syncs changed/new V1
+  // records (update_if_changed), never wipes what's already in V2.
+  const isRowSelectable = (row) => row.available && unsatisfiedDependencies(row).length === 0 && (forceRerunMode || !completedDomains?.[row.key]);
 
   const toggleDomain = (key) => {
     const row = DATA_TYPE_BY_KEY[key];
@@ -178,7 +212,7 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
       return row && isRowSelectable(row);
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [completedDomains]);
+  }, [completedDomains, forceRerunMode]);
 
   const selectedRecordEstimate = selectedDomains.reduce((sum, domain) => sum + (summary?.[domain]?.in_v1 || 0), 0);
   const dryRunEstimate = estimateDuration(selectedRecordEstimate);
@@ -258,7 +292,7 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
 
     try {
       for (const domain of orderByDependency(selectedDomains)) {
-        await triggerMigration(tenantId, { domain, dryRun: true, conflictStrategy: CONFLICT_STRATEGY });
+        await triggerMigration(tenantId, { domain, dryRun: true, conflictStrategy, reason: forceRerunMode ? forceRerunReason.trim() : undefined });
         await pollUntilSettled([domain]);
       }
       setHasRunDryRun(true);
@@ -295,9 +329,18 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
       // isRowSelectable() having kept selectedDomains clean — this is the
       // one place that actually wipes and redoes real data, so it gets
       // its own belt-and-braces check rather than trusting state alone.
-      const domainsToMigrate = selectedDomains.filter((domain) => !completedDomains?.[domain]);
+      // forceRerunMode is the one deliberate exception: that's the whole
+      // point of the toggle — re-include a domain already marked done so
+      // it gets re-synced (update_if_changed) against newer V1 data.
+      const domainsToMigrate = forceRerunMode
+        ? selectedDomains
+        : selectedDomains.filter((domain) => !completedDomains?.[domain]);
 
-      await startPlan(tenantId, { selectedDomains: domainsToMigrate, conflictStrategy: CONFLICT_STRATEGY });
+      await startPlan(tenantId, {
+        selectedDomains: domainsToMigrate,
+        conflictStrategy,
+        reason: forceRerunMode ? forceRerunReason.trim() : undefined,
+      });
       onContinue();
     } catch (err) {
       setStartError(err?.response?.data?.message || err?.message || 'Failed to start the migration.');
@@ -343,6 +386,45 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
       >
         <IconArrowLeft size={15} /> Back to scan
       </Link>
+
+      {canForceRerun && (
+        <Box
+          sx={{
+            mb: 1.5,
+            p: 1.5,
+            border: '1px solid',
+            borderColor: forceRerunMode ? '#F59E0B' : (isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0'),
+            borderRadius: 1.5,
+            bgcolor: forceRerunMode ? (isDark ? 'rgba(245,158,11,0.08)' : '#FFFBEB') : 'transparent',
+          }}
+        >
+          <FormControlLabel
+            control={<Switch checked={forceRerunMode} onChange={(e) => setForceRerunMode(e.target.checked)} size="small" />}
+            label={
+              <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
+                Force re-check already-migrated data (super admin)
+              </Typography>
+            }
+          />
+          {forceRerunMode && (
+            <Box sx={{ mt: 1 }}>
+              <Alert severity="warning" sx={{ mb: 1.5, fontSize: 12.5 }}>
+                Already-"Migrated" domains can now be selected below. This re-syncs them against V1 — new or
+                changed V1 records are pulled in, but nothing already in V2 is overwritten or deleted.
+              </Alert>
+              <TextField
+                fullWidth
+                size="small"
+                label="Reason (required, min. 10 characters)"
+                value={forceRerunReason}
+                onChange={(e) => setForceRerunReason(e.target.value)}
+                error={forceRerunReason.length > 0 && !forceRerunReasonValid}
+                helperText={forceRerunReason.length > 0 && !forceRerunReasonValid ? 'Please explain why this re-check is needed.' : ' '}
+              />
+            </Box>
+          )}
+        </Box>
+      )}
 
       <Grid container spacing={1.5}>
         <Grid size={{ xs: 12, md: 8 }}>
@@ -483,7 +565,7 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
               <Button
                 variant="contained"
                 onClick={() => setConfirmAction('dry_run')}
-                disabled={dryRunLoading || starting || selectedDomains.length === 0}
+                disabled={dryRunLoading || starting || selectedDomains.length === 0 || !forceRerunReasonValid}
                 sx={{ textTransform: 'none', fontWeight: 700, flexShrink: 0 }}
               >
                 {dryRunLoading ? 'Checking…' : hasRunDryRun ? 'Run dry run again' : 'Run dry run'}
@@ -572,7 +654,7 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
                 fullWidth
                 variant="contained"
                 onClick={() => setConfirmAction('migrate')}
-                disabled={selectedDomains.length === 0 || dryRunLoading || starting}
+                disabled={selectedDomains.length === 0 || dryRunLoading || starting || !forceRerunReasonValid}
                 sx={{ textTransform: 'none', fontWeight: 700 }}
               >
                 {starting ? 'Starting…' : 'Start migration'}
@@ -621,6 +703,12 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
             You're about to copy real data from V1 into V2 for <strong>{school?.tenant_name || tenantId}</strong>.
             This writes to the live database — it is not a preview.
           </Typography>
+          {forceRerunMode && (
+            <Alert severity="warning" sx={{ mb: 1.5, fontSize: 12.5 }}>
+              Force re-check is on — this includes domains already marked "Migrated" and re-syncs them against V1
+              (new/changed records only; nothing in V2 is overwritten or deleted). Reason: "{forceRerunReason.trim()}"
+            </Alert>
+          )}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1.5 }}>
             <Typography sx={{ fontSize: 13 }}>
               <strong>Data types:</strong> {selectedDomains.map((d) => DATA_TYPE_BY_KEY[d]?.name || d).join(', ')}

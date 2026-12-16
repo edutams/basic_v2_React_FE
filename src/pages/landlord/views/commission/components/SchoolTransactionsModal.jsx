@@ -27,6 +27,23 @@ import useNotification from '@/hooks/useNotification';
 const formatNaira = (value) =>
   `₦${Number(value ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+const formatDateTime = (value) => {
+  if (!value) {
+    return '—';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 /**
  * "View Transactions" drill-down for one school — two separate lists,
  * since they come from two separate sources (see
@@ -146,7 +163,7 @@ const SchoolTransactionsModal = ({ open, onClose, school }) => {
                     <TableCell>{row.trans_id ?? '—'}</TableCell>
                     <TableCell>{formatNaira(row.amount)}</TableCell>
                     <TableCell>{row.trans_status ?? '—'}</TableCell>
-                    <TableCell>{row.trans_date ?? '—'}</TableCell>
+                    <TableCell>{formatDateTime(row.trans_date)}</TableCell>
                   </TableRow>
                 ))
               )}
@@ -207,7 +224,7 @@ const SchoolTransactionsModal = ({ open, onClose, school }) => {
                     <TableCell>{row.id ?? '—'}</TableCell>
                     <TableCell>{row.transactions ?? '—'}</TableCell>
                     <TableCell>{row.settlement_status ?? '—'}</TableCell>
-                    <TableCell>{row.updated_at ?? row.created_at ?? '—'}</TableCell>
+                    <TableCell>{formatDateTime(row.updated_at ?? row.created_at)}</TableCell>
                   </TableRow>
                 ))
               )}

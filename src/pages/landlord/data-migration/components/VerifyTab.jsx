@@ -24,7 +24,24 @@ import {
   fetchMigrationHistory,
   checkDomainState,
   triggerMigration,
+  retryDomain,
 } from '@/api/landlord/dataMigration/dataMigrationApi';
+
+const POLL_INTERVAL_MS = 5000;
+
+// Same "has this genuinely stopped, not just mid self-chain handoff"
+// reasoning as MigrateTab.jsx's own identical helper — see its comment for
+// the full story (a real run sat at 'paused' for over a week with no way
+// to unstick it from here either).
+const STUCK_PAUSED_THRESHOLD_MS = 30000;
+
+const isStuckPaused = (run) => {
+  if (run?.status !== 'paused' || !run?.updated_at) {
+    return false;
+  }
+
+  return Date.now() - new Date(run.updated_at).getTime() > STUCK_PAUSED_THRESHOLD_MS;
+};
 
 const statusChip = (status, dryRun) => {
   // A dry run that "completed" never wrote anything — showing it with the
@@ -63,23 +80,64 @@ const VerifyTab = ({ tenantId, selectedDomains, onStartNewRun }) => {
   const [fillGapsDomain, setFillGapsDomain] = useState(null);
   const [fillGapsStarted, setFillGapsStarted] = useState({});
 
+  // Polls, rather than a one-shot fetch-on-mount — confirmed live,
+  // 2026-12-16: a domain that was still genuinely stuck/progressing in the
+  // background (a batchable run between batches, or a freshly-clicked
+  // "Retry"/"Fill gaps") never updated on this screen at all unless you
+  // left and came back, which read as "is this even updated?" when it
+  // simply never re-fetched after its first load.
   useEffect(() => {
-    setLoading(true);
-    Promise.all([
-      Promise.all(selectedDomains.map((domain) => fetchMigrationStatus(tenantId, domain))),
-      fetchMigrationHistory(tenantId),
-    ])
-      .then(([statusResults, historyRes]) => {
+    let stopped = false;
+
+    const poll = async () => {
+      try {
+        const [statusResults, historyRes] = await Promise.all([
+          Promise.all(selectedDomains.map((domain) => fetchMigrationStatus(tenantId, domain))),
+          fetchMigrationHistory(tenantId),
+        ]);
+
+        if (stopped) {
+          return;
+        }
+
         const byDomain = {};
         statusResults.forEach((res, i) => {
           byDomain[selectedDomains[i]] = res?.data;
         });
         setRunsByDomain(byDomain);
         setHistory(historyRes?.data?.data || []);
-      })
-      .finally(() => setLoading(false));
+      } catch {
+        // Swallowed — a transient failed poll just tries again next tick.
+      } finally {
+        if (!stopped) {
+          setLoading(false);
+        }
+      }
+    };
+
+    setLoading(true);
+    poll();
+    const interval = setInterval(poll, POLL_INTERVAL_MS);
+
+    return () => {
+      stopped = true;
+      clearInterval(interval);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId, selectedDomains]);
+
+  // Same manual circuit-breaker MigrateTab.jsx's own identical handler
+  // uses — reusable here too, since a domain can sit genuinely stuck at
+  // 'paused' with nothing redispatching it regardless of which screen
+  // you're looking at it from.
+  const handleRetry = async (domain) => {
+    setBusyDomain(domain);
+    try {
+      await retryDomain(tenantId, domain);
+    } finally {
+      setBusyDomain(null);
+    }
+  };
 
   const handleCheckNow = async (domain) => {
     setBusyDomain(domain);
@@ -233,6 +291,17 @@ const VerifyTab = ({ tenantId, selectedDomains, onStartNewRun }) => {
                       </TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                          {(run?.status === 'failed' || isStuckPaused(run)) && (
+                            <Button
+                              size="small"
+                              color="warning"
+                              onClick={() => handleRetry(domain)}
+                              disabled={isBusy}
+                              sx={{ textTransform: 'none', fontSize: 11.5, fontWeight: 700, minWidth: 0, px: 1 }}
+                            >
+                              {isBusy ? '…' : 'Retry'}
+                            </Button>
+                          )}
                           <Button
                             size="small"
                             onClick={() => handleCheckNow(domain)}
@@ -262,26 +331,32 @@ const VerifyTab = ({ tenantId, selectedDomains, onStartNewRun }) => {
             {allIssues.length === 0 ? (
               <Typography sx={{ fontSize: 13, color: '#64748b' }}>Nothing to follow up on.</Typography>
             ) : (
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>DATA TYPE</TableCell>
-                    <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>ISSUE</TableCell>
-                    <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>SEVERITY</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {allIssues.map((issue, idx) => (
-                    <TableRow key={`${issue.domain}-${issue.source_table}-${issue.source_id}-${idx}`}>
-                      <TableCell sx={{ fontSize: 13 }}>{DATA_TYPE_BY_KEY[issue.domain]?.name || issue.domain}</TableCell>
-                      <TableCell sx={{ fontSize: 13 }}>{issue.message}</TableCell>
-                      <TableCell sx={{ fontSize: 12.5, textTransform: 'capitalize', color: issue.issue_type === 'error' ? '#DC2626' : '#D97706' }}>
-                        {issue.issue_type}
-                      </TableCell>
+              // Scrolls within a fixed height instead of pushing the page
+              // out indefinitely — a domain with hundreds of per-row
+              // issues (duplicate-key clashes, unresolved links, etc.)
+              // used to make this list just keep growing the page forever.
+              <Box sx={{ maxHeight: 420, overflow: 'auto' }}>
+                <Table size="small" stickyHeader>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>DATA TYPE</TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>ISSUE</TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>SEVERITY</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHead>
+                  <TableBody>
+                    {allIssues.map((issue, idx) => (
+                      <TableRow key={`${issue.domain}-${issue.source_table}-${issue.source_id}-${idx}`}>
+                        <TableCell sx={{ fontSize: 13 }}>{DATA_TYPE_BY_KEY[issue.domain]?.name || issue.domain}</TableCell>
+                        <TableCell sx={{ fontSize: 13 }}>{issue.message}</TableCell>
+                        <TableCell sx={{ fontSize: 12.5, textTransform: 'capitalize', color: issue.issue_type === 'error' ? '#DC2626' : '#D97706' }}>
+                          {issue.issue_type}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
             )}
           </SectionPaper>
         </Grid>

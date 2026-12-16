@@ -25,6 +25,23 @@ import { IconX } from '@tabler/icons-react';
 import { getTransactions } from '@/api/landlord/commission/commissionApi';
 import { useNotification } from '@/hooks/useNotification';
 
+const formatDateTime = (value) => {
+  if (!value) {
+    return '—';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 const CommissionDetailsModal = ({ open, onClose, agent }) => {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
@@ -238,7 +255,7 @@ const CommissionDetailsModal = ({ open, onClose, agent }) => {
                         <TableCell>
                           {row.credit_type ?? row.creditType ?? row.payment_type ?? '—'}
                         </TableCell>
-                        <TableCell>{row.created_at ?? row.transaction_date ?? '—'}</TableCell>
+                        <TableCell>{formatDateTime(row.created_at ?? row.transaction_date)}</TableCell>
                       </TableRow>
                     ))}
                   {filteredData.length === 0 && (

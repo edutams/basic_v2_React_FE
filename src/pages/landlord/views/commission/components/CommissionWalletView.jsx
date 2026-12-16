@@ -39,6 +39,23 @@ const BCrumb = [];
 const formatNaira = (value) =>
   `₦${Number(value ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+const formatDateTime = (value) => {
+  if (!value) {
+    return '—';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 // Shared by "My Commission by Subscription" and "My Commission by
 // Transaction" — both read the exact same wallet/stats/transaction data
 // (the organization's own SkoolPay wallet), the only difference is the
@@ -382,7 +399,7 @@ const CommissionWalletView = ({ pageTitle, tableTitle, emptyMessage, commissionT
                           </TableCell>
                           <TableCell>
                             <Typography variant="body2">
-                              {row.created_at ?? row.transaction_date ?? '—'}
+                              {formatDateTime(row.created_at ?? row.transaction_date)}
                             </Typography>
                           </TableCell>
                         </TableRow>

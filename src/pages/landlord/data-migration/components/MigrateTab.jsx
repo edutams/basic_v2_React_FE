@@ -7,6 +7,25 @@ import { fetchPlanStatus, pausePlan, resumePlan, cancelPlan, retryDomain } from 
 
 const POLL_INTERVAL_MS = 3000;
 
+// A batchable domain spends most of its life sitting at 'paused' for a
+// brief instant between one batch finishing and the self-chained next one
+// claiming it — showing "Retry" the moment status is 'paused' would flash
+// it on every healthy, actively-progressing run. Only once a run has sat
+// at 'paused' for longer than this is it worth treating as genuinely
+// stuck rather than mid-handoff — confirmed live, 2026-12-08: a real run
+// (basic_v2_tasuess, Fees & payments) sat at 'paused' for over a week with
+// no "Retry" anywhere on this screen to unstick it, since this button only
+// ever showed for 'failed'.
+const STUCK_PAUSED_THRESHOLD_MS = 30000;
+
+const isStuckPaused = (run) => {
+  if (run?.status !== 'paused' || !run?.updated_at) {
+    return false;
+  }
+
+  return Date.now() - new Date(run.updated_at).getTime() > STUCK_PAUSED_THRESHOLD_MS;
+};
+
 const StatusIcon = ({ status }) => {
   if (status === 'completed') {
     return (
@@ -66,6 +85,9 @@ const detailFor = (run, waitingOnDeps) => {
   }
   if (run.status === 'failed') {
     return run.last_error || 'Failed';
+  }
+  if (isStuckPaused(run) && run.last_error) {
+    return `Stuck — ${run.last_error}`;
   }
   const migrated = run.migrated_count || 0;
   const eligible = run.eligible_count || 0;
@@ -314,7 +336,7 @@ const MigrateTab = ({ tenantId, school, onContinue, onBack }) => {
                   <Typography sx={{ fontSize: 12.5, color: run?.status === 'failed' ? '#DC2626' : '#0f172a', fontWeight: 600 }}>
                     {detailFor(run, waitingOn[domain])}
                   </Typography>
-                  {run?.status === 'failed' && (
+                  {(run?.status === 'failed' || isStuckPaused(run)) && (
                     <Button
                       size="small"
                       variant="text"

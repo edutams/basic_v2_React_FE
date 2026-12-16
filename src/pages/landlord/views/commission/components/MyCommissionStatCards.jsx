@@ -132,7 +132,31 @@ const MyCommissionStatCards = ({
           sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(4,1fr)' }, gap: 2 }}
         >
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} variant="rounded" height={150} sx={{ borderRadius: '14px' }} />
+            <Paper key={i} sx={cardSx(false)}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Skeleton variant="text" width="60%" height={28} />
+                <Skeleton variant="rounded" width={32} height={32} sx={{ borderRadius: '8px' }} />
+              </Box>
+
+              <Skeleton
+                variant="rounded"
+                width="55%"
+                height={36}
+                sx={{ borderRadius: '8px', alignSelf: 'flex-start' }}
+              />
+
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box>
+                  <Skeleton variant="text" width={70} />
+                  <Skeleton variant="text" width={50} height={22} />
+                </Box>
+                <Divider isDarkMode={isDarkMode} />
+                <Box sx={{ textAlign: 'right' }}>
+                  <Skeleton variant="text" width={70} sx={{ ml: 'auto' }} />
+                  <Skeleton variant="text" width={50} height={22} sx={{ ml: 'auto' }} />
+                </Box>
+              </Box>
+            </Paper>
           ))}
         </Box>
       </Box>

@@ -93,7 +93,15 @@ const detailFor = (run, waitingOnDeps) => {
   const eligible = run.eligible_count || 0;
   const suffix = run.error_count ? ` · ${run.error_count} errors` : '';
   const prefix = run.status === 'paused' ? 'Paused at ' : '';
-  return `${prefix}${migrated.toLocaleString()} of ${eligible.toLocaleString()} migrated${suffix}`;
+  // Several domains work through more than one internal pass, and these
+  // two counters only ever track ONE of them — confirmed live, 2026-12-16:
+  // Fees & payments sat at "50,843 of 50,843 migrated" (reads as finished)
+  // for over an hour while genuinely still working through its much
+  // bigger, uncounted "transactions" pass. current_step_label (from the
+  // backend) names whichever pass it's actually on right now, so this
+  // never looks done when it isn't.
+  const stepSuffix = run.current_step_label ? ` · ${run.current_step_label}` : '';
+  return `${prefix}${migrated.toLocaleString()} of ${eligible.toLocaleString()} migrated${suffix}${stepSuffix}`;
 };
 
 /**
@@ -227,6 +235,13 @@ const MigrateTab = ({ tenantId, school, onContinue, onBack }) => {
   const statusLabel = allSettled ? (anyFailed ? 'Finished with errors' : 'Complete') : isPaused ? 'Paused' : 'Migrating';
   const statusColor = allSettled ? (anyFailed ? '#DC2626' : '#16A34A') : isPaused ? '#D97706' : '#2563EB';
 
+  // Same "percent can sit at 100% while genuinely still working" gap as
+  // detailFor() above, surfaced here too — this is the exact number a user
+  // watches to decide "is this done or stuck?"
+  const activeStepLabels = allSettled
+    ? []
+    : Array.from(new Set(runs.filter((run) => run?.current_step_label).map((run) => run.current_step_label)));
+
   return (
     <Box>
       <SectionPaper sx={{ mb: 1.5 }}>
@@ -317,7 +332,9 @@ const MigrateTab = ({ tenantId, school, onContinue, onBack }) => {
               ? 'This migration was cancelled. Start a new one from Review & configure for anything still outstanding.'
               : isPaused
                 ? 'Paused — nothing will continue until you resume. Any batch already in flight finished safely; nothing was interrupted mid-write.'
-                : 'Entirely server-driven — you can leave this page and it keeps going. Come back and check "Verify" once it\'s done.'}
+                : activeStepLabels.length > 0
+                  ? `Entirely server-driven — you can leave this page and it keeps going. Right now: ${activeStepLabels.join(', ')}. The percentage above only counts part of the job, so it can sit at 100% while this step is still running — that's normal. Come back and check "Verify" once it's done.`
+                  : 'Entirely server-driven — you can leave this page and it keeps going. Come back and check "Verify" once it\'s done.'}
           </Typography>
         </Box>
       </SectionPaper>

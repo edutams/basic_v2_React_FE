@@ -265,7 +265,14 @@ const VerifyTab = ({ tenantId, selectedDomains, onStartNewRun }) => {
                       <TableCell sx={{ fontSize: 13 }}>{DATA_TYPE_BY_KEY[domain]?.name || domain}</TableCell>
                       <TableCell align="right" sx={{ fontSize: 13 }}>{(run?.migrated_count || 0).toLocaleString()}</TableCell>
                       <TableCell align="right" sx={{ fontSize: 13 }}>{(run?.eligible_count || 0).toLocaleString()}</TableCell>
-                      <TableCell>{statusChip(run?.status, run?.dry_run)}</TableCell>
+                      <TableCell>
+                        {statusChip(run?.status, run?.dry_run)}
+                        {run?.status === 'running' && run?.current_step_label && (
+                          <Typography sx={{ fontSize: 11, color: '#2563EB', mt: 0.25 }}>
+                            {run.current_step_label}
+                          </Typography>
+                        )}
+                      </TableCell>
                       <TableCell sx={{ fontSize: 12.5 }}>
                         {state ? (
                           <Chip

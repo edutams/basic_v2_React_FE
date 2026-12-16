@@ -29,6 +29,7 @@ import {
   IconMail,
   IconShield,
   IconLogout,
+  IconBuildingBank,
 } from '@tabler/icons-react';
 
 const Profile = () => {
@@ -70,6 +71,15 @@ const Profile = () => {
   const success = theme.palette.success.main;
   const successlight = theme.palette.success.light;
 
+  // Get user display name and email
+  const displayUser = user?.user || user;
+  const displayName = displayUser?.organization?.organization_name;
+  const firstName = displayName.split(' ')[0];
+  const userEmail = displayUser?.email || 'user@example.com';
+  const userAvatar = displayUser?.avatar || user1;
+  const organizationId = displayUser?.organization?.id;
+  const isRootOrganization = displayUser?.organization?.access_level === 1;
+
   /*profile data*/
   const profiledata = [
     {
@@ -80,6 +90,24 @@ const Profile = () => {
       color: primary,
       lightcolor: primarylight,
     },
+    // Root has no "sub agent" list it appears in to click into its own
+    // profile from (the Partner list only shows its sub-organizations), so
+    // without this it has no UI path at all to its own Bank Account Details
+    // tab — unlike every other access level, which reaches that same tab via
+    // its own /dashboard (AgentDashboard already resolves to the logged-in
+    // user's own organization id).
+    ...(isRootOrganization && organizationId
+      ? [
+          {
+            to: `/view/${organizationId}`,
+            title: 'My Organization',
+            subtitle: 'Bank Account & Profile',
+            icon: <IconBuildingBank width="20" height="20" />,
+            color: success,
+            lightcolor: successlight,
+          },
+        ]
+      : []),
     // {
     //   to: '/apps/email',
     //   title: 'My Inbox',
@@ -97,13 +125,6 @@ const Profile = () => {
     //   lightcolor: errorlight,
     // },
   ];
-
-  // Get user display name and email
-  const displayUser = user?.user || user;
-  const displayName = displayUser?.organization?.organization_name;
-  const firstName = displayName.split(' ')[0];
-  const userEmail = displayUser?.email || 'user@example.com';
-  const userAvatar = displayUser?.avatar || user1;
 
   return (
     <Box display="flex" gap={1}>

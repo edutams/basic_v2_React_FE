@@ -12,6 +12,7 @@ import {
 import { IconBuildingBank } from '@tabler/icons-react';
 import ReusableModal from '@/components/shared/ReusableModal';
 import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
+import ManageBankService from '@/components/landlord/add-agent/components/ManageBankService';
 import { useNotification } from '@/hooks/useNotification';
 import { fetchSkoolPayBanks, resolveAccount, saveAccount } from '@/api/landlord/bank-service/bankService';
 
@@ -29,6 +30,8 @@ const BankAccountDetailsTab = ({ organizationId, organization, onSaved }) => {
   const [banksLoading, setBanksLoading] = useState(true);
   const [banksError, setBanksError] = useState(null);
 
+  const [bankServiceModalOpen, setBankServiceModalOpen] = useState(false);
+
   const [editOpen, setEditOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [resolving, setResolving] = useState(false);
@@ -37,30 +40,32 @@ const BankAccountDetailsTab = ({ organizationId, organization, onSaved }) => {
   const [resolvedAccountName, setResolvedAccountName] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const loadBanks = async () => {
     if (!organizationId) return;
-    const loadBanks = async () => {
-      setBanksLoading(true);
-      setBanksError(null);
-      try {
-        const res = await fetchSkoolPayBanks(organizationId);
-        // The SkoolPay bank list response has duplicate entries sharing the
-        // same bank_code — deduped here (not just at the render key) since
-        // duplicate <MenuItem> values also make the select behave oddly,
-        // not just trigger React's duplicate-key warning.
-        const uniqueBanks = Array.from(
-          new Map((res?.data?.result || []).map((b) => [b.bank_code, b])).values(),
-        ).sort((a, b) => (a.bank_name || '').localeCompare(b.bank_name || ''));
-        setBanks(uniqueBanks);
-      } catch (err) {
-        setBanksError(
-          err?.response?.data?.message || 'Failed to load banks. Please set a bank service first.',
-        );
-      } finally {
-        setBanksLoading(false);
-      }
-    };
+    setBanksLoading(true);
+    setBanksError(null);
+    try {
+      const res = await fetchSkoolPayBanks(organizationId);
+      // The SkoolPay bank list response has duplicate entries sharing the
+      // same bank_code — deduped here (not just at the render key) since
+      // duplicate <MenuItem> values also make the select behave oddly,
+      // not just trigger React's duplicate-key warning.
+      const uniqueBanks = Array.from(
+        new Map((res?.data?.result || []).map((b) => [b.bank_code, b])).values(),
+      ).sort((a, b) => (a.bank_name || '').localeCompare(b.bank_name || ''));
+      setBanks(uniqueBanks);
+    } catch (err) {
+      setBanksError(
+        err?.response?.data?.message || 'Failed to load banks. Please set a bank service first.',
+      );
+    } finally {
+      setBanksLoading(false);
+    }
+  };
+
+  useEffect(() => {
     loadBanks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizationId]);
 
   const bankAccount = organization?.bank_account;
@@ -117,10 +122,10 @@ const BankAccountDetailsTab = ({ organizationId, organization, onSaved }) => {
   const handleConfirmSave = async () => {
     setSaving(true);
     try {
-      // fname/lname/email/phone for the external interest_party record now
-      // come from the logged-in agent's own user record on the backend
-      // (BankController::saveAccount) — only the bank + account number
-      // actually need to travel from this form.
+      // The external interest_party record's fname/lname now come from
+      // re-validating this bank/account pair server-side (BankController::
+      // saveAccount()), not from this form — only the bank + account number
+      // actually need to travel from here.
       const bankValue = `${form.bankCode}, ${form.bankName}`;
       await saveAccount({
         organizationId,
@@ -150,7 +155,15 @@ const BankAccountDetailsTab = ({ organizationId, organization, onSaved }) => {
       </Box>
 
       {banksError && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
+        <Alert
+          severity="warning"
+          sx={{ mb: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => setBankServiceModalOpen(true)}>
+              Set Bank Service
+            </Button>
+          }
+        >
           {banksError}
         </Alert>
       )}
@@ -262,6 +275,13 @@ const BankAccountDetailsTab = ({ organizationId, organization, onSaved }) => {
             <Typography variant="body2">Bank Name: {form.bankName}</Typography>
           </Box>
         }
+      />
+
+      <ManageBankService
+        open={bankServiceModalOpen}
+        onClose={() => setBankServiceModalOpen(false)}
+        agent={organization ? { id: organizationId, bank_service_id: organization.bank_service_id } : { id: organizationId }}
+        onSave={loadBanks}
       />
     </Box>
   );

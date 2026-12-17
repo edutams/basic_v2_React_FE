@@ -66,6 +66,24 @@ const statusChip = (status, dryRun) => {
   return <Chip size="small" label={status || 'unknown'} sx={{ bgcolor: style.bg, color: style.color, fontWeight: 700, fontSize: 11, height: 22, textTransform: 'capitalize' }} />;
 };
 
+// Real incident, 2026-12-16: a user directly asked for this after seeing a
+// wall of issues mixing genuinely harmless V1 duplicate records in with an
+// actual coding bug, with nothing telling them apart. "Duplicate" means V1
+// itself had the same record twice — nothing lost, safe to ignore.
+// "Missing dependency" means re-running the thing it depends on (then this
+// domain) will pick it up. "Needs a fix" is the one worth actually raising.
+const ISSUE_CATEGORY_META = {
+  duplicate: { label: 'Duplicate — safe to ignore', bg: '#F1F5F9', color: '#475569' },
+  missing_dependency: { label: 'Missing dependency', bg: '#FEF3C7', color: '#B45309' },
+  other: { label: 'Needs a fix', bg: '#FEF2F2', color: '#DC2626' },
+};
+
+const issueCategoryChip = (category) => {
+  const meta = ISSUE_CATEGORY_META[category] || ISSUE_CATEGORY_META.other;
+
+  return <Chip size="small" label={meta.label} sx={{ bgcolor: meta.bg, color: meta.color, fontWeight: 700, fontSize: 11, height: 22 }} />;
+};
+
 const VerifyTab = ({ tenantId, selectedDomains, onStartNewRun }) => {
   const [runsByDomain, setRunsByDomain] = useState({});
   const [history, setHistory] = useState([]);
@@ -182,6 +200,12 @@ const VerifyTab = ({ tenantId, selectedDomains, onStartNewRun }) => {
     const run = runsByDomain[domain];
     return (run?.issues || []).map((issue) => ({ ...issue, domain }));
   });
+
+  const issueCategoryCounts = allIssues.reduce((counts, issue) => {
+    const category = issue.category || 'other';
+    counts[category] = (counts[category] || 0) + 1;
+    return counts;
+  }, {});
 
   return (
     <Box>
@@ -338,32 +362,43 @@ const VerifyTab = ({ tenantId, selectedDomains, onStartNewRun }) => {
             {allIssues.length === 0 ? (
               <Typography sx={{ fontSize: 13, color: '#64748b' }}>Nothing to follow up on.</Typography>
             ) : (
-              // Scrolls within a fixed height instead of pushing the page
-              // out indefinitely — a domain with hundreds of per-row
-              // issues (duplicate-key clashes, unresolved links, etc.)
-              // used to make this list just keep growing the page forever.
-              <Box sx={{ maxHeight: 420, overflow: 'auto' }}>
-                <Table size="small" stickyHeader>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>DATA TYPE</TableCell>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>ISSUE</TableCell>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>SEVERITY</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {allIssues.map((issue, idx) => (
-                      <TableRow key={`${issue.domain}-${issue.source_table}-${issue.source_id}-${idx}`}>
-                        <TableCell sx={{ fontSize: 13 }}>{DATA_TYPE_BY_KEY[issue.domain]?.name || issue.domain}</TableCell>
-                        <TableCell sx={{ fontSize: 13 }}>{issue.message}</TableCell>
-                        <TableCell sx={{ fontSize: 12.5, textTransform: 'capitalize', color: issue.issue_type === 'error' ? '#DC2626' : '#D97706' }}>
-                          {issue.issue_type}
-                        </TableCell>
+              <>
+                <Typography sx={{ fontSize: 12.5, color: '#64748b', mb: 1 }}>
+                  {[
+                    issueCategoryCounts.duplicate ? `${issueCategoryCounts.duplicate} duplicate (V1 had the same record twice — nothing lost, safe to ignore)` : null,
+                    issueCategoryCounts.missing_dependency ? `${issueCategoryCounts.missing_dependency} waiting on another data type — re-run that one, then this one, to pick these up` : null,
+                    issueCategoryCounts.other ? `${issueCategoryCounts.other} that need a real fix` : null,
+                  ].filter(Boolean).join(' · ')}
+                </Typography>
+                {/* Scrolls within a fixed height instead of pushing the page
+                    out indefinitely — a domain with hundreds of per-row
+                    issues (duplicate-key clashes, unresolved links, etc.)
+                    used to make this list just keep growing the page forever. */}
+                <Box sx={{ maxHeight: 420, overflow: 'auto' }}>
+                  <Table size="small" stickyHeader>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>DATA TYPE</TableCell>
+                        <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>ISSUE</TableCell>
+                        <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>REASON</TableCell>
+                        <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>SEVERITY</TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Box>
+                    </TableHead>
+                    <TableBody>
+                      {allIssues.map((issue, idx) => (
+                        <TableRow key={`${issue.domain}-${issue.source_table}-${issue.source_id}-${idx}`}>
+                          <TableCell sx={{ fontSize: 13 }}>{DATA_TYPE_BY_KEY[issue.domain]?.name || issue.domain}</TableCell>
+                          <TableCell sx={{ fontSize: 13 }}>{issue.message}</TableCell>
+                          <TableCell sx={{ fontSize: 12.5 }}>{issueCategoryChip(issue.category)}</TableCell>
+                          <TableCell sx={{ fontSize: 12.5, textTransform: 'capitalize', color: issue.issue_type === 'error' ? '#DC2626' : '#D97706' }}>
+                            {issue.issue_type}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </Box>
+              </>
             )}
           </SectionPaper>
         </Grid>

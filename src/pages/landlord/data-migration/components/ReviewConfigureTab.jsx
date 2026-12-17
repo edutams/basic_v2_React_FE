@@ -24,8 +24,19 @@ import {
 } from '@mui/material';
 import { IconArrowLeft, IconAlertTriangle } from '@tabler/icons-react';
 import SectionPaper from '@/pages/tenant/data-migration/components/SectionPaper';
-import { DATA_TYPES, DATA_TYPE_BY_KEY, SETTLED_RUN_STATUSES, dependencyNames } from '@/pages/tenant/data-migration/domainTypes';
-import { triggerMigration, fetchMigrationStatus, fetchMigrationSummary, fetchCompletedDomains, startPlan } from '@/api/landlord/dataMigration/dataMigrationApi';
+import {
+  DATA_TYPES,
+  DATA_TYPE_BY_KEY,
+  SETTLED_RUN_STATUSES,
+  dependencyNames,
+} from '@/pages/tenant/data-migration/domainTypes';
+import {
+  triggerMigration,
+  fetchMigrationStatus,
+  fetchMigrationSummary,
+  fetchCompletedDomains,
+  startPlan,
+} from '@/api/landlord/dataMigration/dataMigrationApi';
 
 // migration-hardening Step 3 item 2 — always_v1/update_if_changed can
 // overwrite or delete real, already-migrated V2 data; the backend now
@@ -90,7 +101,16 @@ const estimateDuration = (recordCount) => {
 // screen," not a dead end.
 const MAX_POLL_ATTEMPTS = 90; // ~6 minutes at POLL_INTERVAL_MS
 
-const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDomains, dependencyGraph = {}, onBack, onContinue, onViewRunHistory }) => {
+const ReviewConfigureTab = ({
+  tenantId,
+  school,
+  selectedDomains,
+  setSelectedDomains,
+  dependencyGraph = {},
+  onBack,
+  onContinue,
+  onViewRunHistory,
+}) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
 
@@ -98,6 +118,10 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
   // Which domains have a completed REAL run — null until loaded, so a row
   // isn't shown as blocked for a split second before this arrives.
   const [completedDomains, setCompletedDomains] = useState(null);
+  // Per-domain duplicate/missing_dependency/other issue counts, so "Some
+  // data didn't fully migrate" can say why instead of just looking like a
+  // bug — mirrors VerifyTab's issue categorization.
+  const [issueReasons, setIssueReasons] = useState({});
   const [dryRunResults, setDryRunResults] = useState({});
   const [dryRunLoading, setDryRunLoading] = useState(false);
   const [dryRunError, setDryRunError] = useState('');
@@ -135,7 +159,38 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
   // not perfectly reconciled) already satisfies this check with no extra
   // code needed here; only the chip label below needs to tell "Migrated"
   // apart from "Some data didn't fully migrate".
-  const unsatisfiedDependencies = (row) => (completedDomains ? (dependencyGraph[row.key] || []).filter((key) => !completedDomains[key]) : []);
+  const unsatisfiedDependencies = (row) =>
+    completedDomains
+      ? (dependencyGraph[row.key] || []).filter((key) => !completedDomains[key])
+      : [];
+
+  // "Some data didn't fully migrate" read as a bug on its own — directly
+  // flagged, 2026-12-17: most of the time it's just V1 having duplicate
+  // records (nothing lost) or a row waiting on another domain to migrate
+  // first, not a real problem. Mirrors VerifyTab's issue categorization.
+  const describeIssueReasons = (domainKey) => {
+    const counts = issueReasons[domainKey];
+
+    if (!counts) {
+      return 'Some records in V1 didn’t carry over cleanly.';
+    }
+
+    const parts = [];
+
+    if (counts.duplicate > 0) {
+      parts.push(`${counts.duplicate} duplicate record${counts.duplicate === 1 ? '' : 's'} in V1 — nothing lost, safe to ignore`);
+    }
+
+    if (counts.missing_dependency > 0) {
+      parts.push(`${counts.missing_dependency} waiting on another data type — re-run that one, then this one`);
+    }
+
+    if (counts.other > 0) {
+      parts.push(`${counts.other} that may need a real fix`);
+    }
+
+    return parts.length > 0 ? parts.join(' · ') : 'Some records in V1 didn’t carry over cleanly.';
+  };
 
   // A domain that already has a completed REAL run is never selectable —
   // confirmed live, 2026-11-14: nothing stopped an already-finished
@@ -146,18 +201,27 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
   // tick by accident — that explicit action is forceRerunMode below, which
   // only a super_admin can ever turn on, and only re-syncs changed/new V1
   // records (update_if_changed), never wipes what's already in V2.
-  const isRowSelectable = (row) => row.available && unsatisfiedDependencies(row).length === 0 && (forceRerunMode || !completedDomains?.[row.key]);
+  const isRowSelectable = (row) =>
+    row.available &&
+    unsatisfiedDependencies(row).length === 0 &&
+    (forceRerunMode || !completedDomains?.[row.key]);
 
   const toggleDomain = (key) => {
     const row = DATA_TYPE_BY_KEY[key];
     if (row && !isRowSelectable(row)) {
       return;
     }
-    setSelectedDomains((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+    setSelectedDomains((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+    );
   };
 
-  const availableDomainKeys = DATA_TYPES.filter((row) => isRowSelectable(row)).map((row) => row.key);
-  const allAvailableSelected = availableDomainKeys.length > 0 && availableDomainKeys.every((key) => selectedDomains.includes(key));
+  const availableDomainKeys = DATA_TYPES.filter((row) => isRowSelectable(row)).map(
+    (row) => row.key,
+  );
+  const allAvailableSelected =
+    availableDomainKeys.length > 0 &&
+    availableDomainKeys.every((key) => selectedDomains.includes(key));
   const someAvailableSelected = availableDomainKeys.some((key) => selectedDomains.includes(key));
 
   const toggleAllDomains = () => {
@@ -180,6 +244,7 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
       .then((res) => {
         if (res?.status) {
           setCompletedDomains(res.data);
+          setIssueReasons(res.issue_reasons || {});
         }
       })
       .catch(() => {
@@ -207,14 +272,19 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
       return;
     }
 
-    setSelectedDomains((prev) => prev.filter((key) => {
-      const row = DATA_TYPE_BY_KEY[key];
-      return row && isRowSelectable(row);
-    }));
+    setSelectedDomains((prev) =>
+      prev.filter((key) => {
+        const row = DATA_TYPE_BY_KEY[key];
+        return row && isRowSelectable(row);
+      }),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [completedDomains, forceRerunMode]);
 
-  const selectedRecordEstimate = selectedDomains.reduce((sum, domain) => sum + (summary?.[domain]?.in_v1 || 0), 0);
+  const selectedRecordEstimate = selectedDomains.reduce(
+    (sum, domain) => sum + (summary?.[domain]?.in_v1 || 0),
+    0,
+  );
   const dryRunEstimate = estimateDuration(selectedRecordEstimate);
 
   // DATA_TYPES is already listed in dependency order (STAGE2_PLAN.md §12 —
@@ -259,7 +329,9 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
       });
       setDryRunResults((prev) => ({ ...prev, ...byDomain }));
 
-      const allSettled = domains.every((domain) => SETTLED_RUN_STATUSES.includes(byDomain[domain]?.status));
+      const allSettled = domains.every((domain) =>
+        SETTLED_RUN_STATUSES.includes(byDomain[domain]?.status),
+      );
       if (allSettled) {
         return byDomain;
       }
@@ -272,7 +344,9 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
       await sleep(POLL_INTERVAL_MS);
     }
 
-    const timeoutError = new Error('This is taking longer than this screen watches for — it may well still be finishing in the background. Check Run History below rather than waiting here.');
+    const timeoutError = new Error(
+      'This is taking longer than this screen watches for — it may well still be finishing in the background. Check Run History below rather than waiting here.',
+    );
     timeoutError.isTimeout = true;
     throw timeoutError;
   };
@@ -292,7 +366,12 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
 
     try {
       for (const domain of orderByDependency(selectedDomains)) {
-        await triggerMigration(tenantId, { domain, dryRun: true, conflictStrategy, reason: forceRerunMode ? forceRerunReason.trim() : undefined });
+        await triggerMigration(tenantId, {
+          domain,
+          dryRun: true,
+          conflictStrategy,
+          reason: forceRerunMode ? forceRerunReason.trim() : undefined,
+        });
         await pollUntilSettled([domain]);
       }
       setHasRunDryRun(true);
@@ -343,7 +422,9 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
       });
       onContinue();
     } catch (err) {
-      setStartError(err?.response?.data?.message || err?.message || 'Failed to start the migration.');
+      setStartError(
+        err?.response?.data?.message || err?.message || 'Failed to start the migration.',
+      );
     } finally {
       setStarting(false);
     }
@@ -382,7 +463,14 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
         component="button"
         onClick={onBack}
         underline="none"
-        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 13, fontWeight: 600, mb: 1 }}
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.5,
+          fontSize: 13,
+          fontWeight: 600,
+          mb: 1,
+        }}
       >
         <IconArrowLeft size={15} /> Back to scan
       </Link>
@@ -393,24 +481,35 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
             mb: 1.5,
             p: 1.5,
             border: '1px solid',
-            borderColor: forceRerunMode ? '#F59E0B' : (isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0'),
+            borderColor: forceRerunMode ? '#F59E0B' : isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
             borderRadius: 1.5,
-            bgcolor: forceRerunMode ? (isDark ? 'rgba(245,158,11,0.08)' : '#FFFBEB') : 'transparent',
+            bgcolor: forceRerunMode
+              ? isDark
+                ? 'rgba(245,158,11,0.08)'
+                : '#FFFBEB'
+              : 'transparent',
           }}
         >
           <FormControlLabel
-            control={<Switch checked={forceRerunMode} onChange={(e) => setForceRerunMode(e.target.checked)} size="small" />}
+            control={
+              <Switch
+                checked={forceRerunMode}
+                onChange={(e) => setForceRerunMode(e.target.checked)}
+                size="small"
+              />
+            }
             label={
               <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
-                Force re-check already-migrated data (super admin)
+                Force re-check already-migrated data
               </Typography>
             }
           />
           {forceRerunMode && (
             <Box sx={{ mt: 1 }}>
               <Alert severity="warning" sx={{ mb: 1.5, fontSize: 12.5 }}>
-                Already-"Migrated" domains can now be selected below. This re-syncs them against V1 — new or
-                changed V1 records are pulled in, but nothing already in V2 is overwritten or deleted.
+                Already-"Migrated" domains can now be selected below. This re-syncs them against V1
+                — new or changed V1 records are pulled in, but nothing already in V2 is overwritten
+                or deleted.
               </Alert>
               <TextField
                 fullWidth
@@ -419,7 +518,11 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
                 value={forceRerunReason}
                 onChange={(e) => setForceRerunReason(e.target.value)}
                 error={forceRerunReason.length > 0 && !forceRerunReasonValid}
-                helperText={forceRerunReason.length > 0 && !forceRerunReasonValid ? 'Please explain why this re-check is needed.' : ' '}
+                helperText={
+                  forceRerunReason.length > 0 && !forceRerunReasonValid
+                    ? 'Please explain why this re-check is needed.'
+                    : ' '
+                }
               />
             </Box>
           )}
@@ -460,75 +563,138 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
                 const selectable = isRowSelectable(row);
 
                 return (
-                <Box
-                  key={row.key}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1,
-                    py: 1,
-                    opacity: selectable ? 1 : 0.5,
-                    borderBottom: index === DATA_TYPES.length - 1 ? 'none' : '1px solid',
-                    borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9',
-                  }}
-                >
-                  <Checkbox
-                    size="small"
-                    checked={selectable && selectedDomains.includes(row.key)}
-                    disabled={!selectable}
-                    onChange={() => toggleDomain(row.key)}
-                  />
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>{row.name}</Typography>
-                    <Typography sx={{ fontSize: 12, color: '#64748b' }}>
-                      {(dependencyGraph[row.key] || []).length ? `Waits for ${dependencyNames(dependencyGraph[row.key])}` : 'No dependencies'}
-                    </Typography>
+                  <Box
+                    key={row.key}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      py: 1,
+                      opacity: selectable ? 1 : 0.5,
+                      borderBottom: index === DATA_TYPES.length - 1 ? 'none' : '1px solid',
+                      borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9',
+                    }}
+                  >
+                    <Checkbox
+                      size="small"
+                      checked={selectable && selectedDomains.includes(row.key)}
+                      disabled={!selectable}
+                      onChange={() => toggleDomain(row.key)}
+                    />
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>{row.name}</Typography>
+                      <Typography sx={{ fontSize: 12, color: '#64748b' }}>
+                        {(dependencyGraph[row.key] || []).length
+                          ? `Waits for ${dependencyNames(dependencyGraph[row.key])}`
+                          : 'No dependencies'}
+                      </Typography>
+                      {row.available && blocked.length > 0 && (
+                        <Typography
+                          sx={{ fontSize: 11.5, color: '#D97706', fontWeight: 600, mt: 0.25 }}
+                        >
+                          Migrate {dependencyNames(blocked)} for real first (a dry run doesn&apos;t
+                          count) — this unlocks automatically once that&apos;s done.
+                        </Typography>
+                      )}
+                      {row.note && (
+                        <Typography
+                          sx={{ fontSize: 11.5, color: '#94a3b8', fontStyle: 'italic', mt: 0.25 }}
+                        >
+                          {row.note}
+                        </Typography>
+                      )}
+                      {completedDomains?.[row.key] === 'incomplete' && (
+                        <Typography
+                          sx={{ fontSize: 11.5, color: '#C2410C', mt: 0.25 }}
+                        >
+                          {describeIssueReasons(row.key)}
+                        </Typography>
+                      )}
+                    </Box>
+                    {!row.available && (
+                      <Chip
+                        size="small"
+                        label="Coming soon"
+                        sx={{ fontSize: 11, fontWeight: 700 }}
+                      />
+                    )}
                     {row.available && blocked.length > 0 && (
-                      <Typography sx={{ fontSize: 11.5, color: '#D97706', fontWeight: 600, mt: 0.25 }}>
-                        Migrate {dependencyNames(blocked)} for real first (a dry run doesn&apos;t count) — this unlocks automatically once that&apos;s done.
-                      </Typography>
+                      <Chip
+                        size="small"
+                        label="Locked"
+                        sx={{ fontSize: 11, fontWeight: 700, bgcolor: '#FEF3C7', color: '#B45309' }}
+                      />
                     )}
-                    {row.note && (
-                      <Typography sx={{ fontSize: 11.5, color: '#94a3b8', fontStyle: 'italic', mt: 0.25 }}>
-                        {row.note}
-                      </Typography>
-                    )}
-                  </Box>
-                  {!row.available && <Chip size="small" label="Coming soon" sx={{ fontSize: 11, fontWeight: 700 }} />}
-                  {row.available && blocked.length > 0 && (
-                    <Chip size="small" label="Locked" sx={{ fontSize: 11, fontWeight: 700, bgcolor: '#FEF3C7', color: '#B45309' }} />
-                  )}
-                  {row.available && blocked.length === 0 && completedDomains?.[row.key] === true && (
-                    <Chip size="small" label="Migrated" sx={{ fontSize: 11, fontWeight: 700, bgcolor: '#DCFCE7', color: '#15803D' }} />
-                  )}
-                  {/* Changed 2026-11-17, directly requested: a domain whose real run finished but reconciliation
+                    {row.available &&
+                      blocked.length === 0 &&
+                      completedDomains?.[row.key] === true && (
+                        <Chip
+                          size="small"
+                          label="Migrated"
+                          sx={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            bgcolor: '#DCFCE7',
+                            color: '#15803D',
+                          }}
+                        />
+                      )}
+                    {/* Changed 2026-11-17, directly requested: a domain whose real run finished but reconciliation
                       found some gap remaining no longer blocks anything downstream (see domainTypes.js/backend's
                       own unsatisfiedDependencies()) — it just needs its own distinct, non-alarming label instead
                       of silently looking identical to "Migrated". */}
-                  {row.available && blocked.length === 0 && completedDomains?.[row.key] === 'incomplete' && (
-                    <Chip size="small" label="Some data didn't fully migrate" sx={{ fontSize: 11, fontWeight: 700, bgcolor: '#FFEDD5', color: '#C2410C' }} />
-                  )}
-                  {row.available && blocked.length === 0 && completedDomains && !completedDomains[row.key] && !dryRunResults[row.key] && (
-                    <Chip size="small" label="Ready to migrate" sx={{ fontSize: 11, fontWeight: 700, bgcolor: '#DBEAFE', color: '#1D4ED8' }} />
-                  )}
-                  {row.available && dryRunResults[row.key] && (() => {
-                    const run = dryRunResults[row.key];
-                    const migrated = run.migrated_count || 0;
-                    // The scan total (known up front, from Connect & Scan)
-                    // is a far steadier denominator than eligible_count —
-                    // that column is only finalized once a non-batched
-                    // migrator's run fully completes, and only grows
-                    // batch-by-batch for a batched one, so showing it alone
-                    // while running just read as "0" the whole time.
-                    const total = summary?.[row.key]?.in_v1 || run.eligible_count || 0;
+                    {row.available &&
+                      blocked.length === 0 &&
+                      completedDomains?.[row.key] === 'incomplete' && (
+                        <Chip
+                          size="small"
+                          label="Some data didn't fully migrate"
+                          sx={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            bgcolor: '#FFEDD5',
+                            color: '#C2410C',
+                          }}
+                        />
+                      )}
+                    {row.available &&
+                      blocked.length === 0 &&
+                      completedDomains &&
+                      !completedDomains[row.key] &&
+                      !dryRunResults[row.key] && (
+                        <Chip
+                          size="small"
+                          label="Ready to migrate"
+                          sx={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            bgcolor: '#DBEAFE',
+                            color: '#1D4ED8',
+                          }}
+                        />
+                      )}
+                    {row.available &&
+                      dryRunResults[row.key] &&
+                      (() => {
+                        const run = dryRunResults[row.key];
+                        const migrated = run.migrated_count || 0;
+                        // The scan total (known up front, from Connect & Scan)
+                        // is a far steadier denominator than eligible_count —
+                        // that column is only finalized once a non-batched
+                        // migrator's run fully completes, and only grows
+                        // batch-by-batch for a batched one, so showing it alone
+                        // while running just read as "0" the whole time.
+                        const total = summary?.[row.key]?.in_v1 || run.eligible_count || 0;
 
-                    return (
-                      <Typography sx={{ fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
-                        {total > 0 ? `${migrated.toLocaleString()} of ${total.toLocaleString()}` : migrated.toLocaleString()}
-                      </Typography>
-                    );
-                  })()}
-                </Box>
+                        return (
+                          <Typography sx={{ fontSize: 13, fontWeight: 700, flexShrink: 0 }}>
+                            {total > 0
+                              ? `${migrated.toLocaleString()} of ${total.toLocaleString()}`
+                              : migrated.toLocaleString()}
+                          </Typography>
+                        );
+                      })()}
+                  </Box>
                 );
               })}
             </Box>
@@ -549,7 +715,16 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
               </Alert>
             )}
 
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mt: 2, flexWrap: 'wrap' }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1,
+                mt: 2,
+                flexWrap: 'wrap',
+              }}
+            >
               <Box>
                 <Typography sx={{ fontSize: 12.5, color: '#64748b' }}>
                   {dryRunLoading
@@ -558,14 +733,20 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
                 </Typography>
                 {!dryRunLoading && dryRunEstimate && (
                   <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#2563EB', mt: 0.25 }}>
-                    Estimated time: {dryRunEstimate} ({selectedRecordEstimate.toLocaleString()} records)
+                    Estimated time: {dryRunEstimate} ({selectedRecordEstimate.toLocaleString()}{' '}
+                    records)
                   </Typography>
                 )}
               </Box>
               <Button
                 variant="contained"
                 onClick={() => setConfirmAction('dry_run')}
-                disabled={dryRunLoading || starting || selectedDomains.length === 0 || !forceRerunReasonValid}
+                disabled={
+                  dryRunLoading ||
+                  starting ||
+                  selectedDomains.length === 0 ||
+                  !forceRerunReasonValid
+                }
                 sx={{ textTransform: 'none', fontWeight: 700, flexShrink: 0 }}
               >
                 {dryRunLoading ? 'Checking…' : hasRunDryRun ? 'Run dry run again' : 'Run dry run'}
@@ -580,22 +761,38 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
               sx={{ mt: 1.5 }}
             >
               {allIssues.length === 0 ? (
-                <Typography sx={{ fontSize: 13, color: '#64748b' }}>Nothing flagged — every eligible record resolved cleanly.</Typography>
+                <Typography sx={{ fontSize: 13, color: '#64748b' }}>
+                  Nothing flagged — every eligible record resolved cleanly.
+                </Typography>
               ) : (
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>DATA TYPE</TableCell>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>ISSUE</TableCell>
-                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>SEVERITY</TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>
+                        DATA TYPE
+                      </TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>
+                        ISSUE
+                      </TableCell>
+                      <TableCell sx={{ fontSize: 11, fontWeight: 700, color: '#94a3b8' }}>
+                        SEVERITY
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {allIssues.map((issue, idx) => (
-                      <TableRow key={`${issue.domain}-${issue.source_table}-${issue.source_id}-${idx}`}>
+                      <TableRow
+                        key={`${issue.domain}-${issue.source_table}-${issue.source_id}-${idx}`}
+                      >
                         <TableCell sx={{ fontSize: 13 }}>{issue.domain}</TableCell>
                         <TableCell sx={{ fontSize: 13 }}>{issue.message}</TableCell>
-                        <TableCell sx={{ fontSize: 12.5, textTransform: 'capitalize', color: issue.issue_type === 'error' ? '#DC2626' : '#D97706' }}>
+                        <TableCell
+                          sx={{
+                            fontSize: 12.5,
+                            textTransform: 'capitalize',
+                            color: issue.issue_type === 'error' ? '#DC2626' : '#D97706',
+                          }}
+                        >
                           {issue.issue_type}
                         </TableCell>
                       </TableRow>
@@ -609,7 +806,6 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
 
         <Grid size={{ xs: 12, md: 4 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-
             <SectionPaper
               title="Step 2 — Start the real migration"
               // A dry run is no longer required before this unlocks —
@@ -631,7 +827,11 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
               }
               sx={{
                 bgcolor: hasRunDryRun ? (isDark ? 'rgba(37,99,235,0.1)' : '#EFF6FF') : undefined,
-                borderColor: hasRunDryRun ? (isDark ? 'rgba(37,99,235,0.3)' : '#BFDBFE') : undefined,
+                borderColor: hasRunDryRun
+                  ? isDark
+                    ? 'rgba(37,99,235,0.3)'
+                    : '#BFDBFE'
+                  : undefined,
               }}
             >
               {hasRunDryRun && (
@@ -654,7 +854,12 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
                 fullWidth
                 variant="contained"
                 onClick={() => setConfirmAction('migrate')}
-                disabled={selectedDomains.length === 0 || dryRunLoading || starting || !forceRerunReasonValid}
+                disabled={
+                  selectedDomains.length === 0 ||
+                  dryRunLoading ||
+                  starting ||
+                  !forceRerunReasonValid
+                }
                 sx={{ textTransform: 'none', fontWeight: 700 }}
               >
                 {starting ? 'Starting…' : 'Start migration'}
@@ -664,18 +869,25 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
         </Grid>
       </Grid>
 
-      <Dialog open={confirmAction === 'dry_run'} onClose={() => setConfirmAction(null)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={confirmAction === 'dry_run'}
+        onClose={() => setConfirmAction(null)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <IconAlertTriangle size={20} color="#2563EB" />
           Confirm dry run
         </DialogTitle>
         <DialogContent>
           <Typography sx={{ fontSize: 13.5, mb: 1.5 }}>
-            This checks every record for <strong>{school?.tenant_name || tenantId}</strong> and reports what would
-            happen. It does not write anything to V2 — completely safe to run as many times as you like.
+            This checks every record for <strong>{school?.tenant_name || tenantId}</strong> and
+            reports what would happen. It does not write anything to V2 — completely safe to run as
+            many times as you like.
           </Typography>
           <Typography sx={{ fontSize: 13, mb: 1 }}>
-            <strong>Data types:</strong> {selectedDomains.map((d) => DATA_TYPE_BY_KEY[d]?.name || d).join(', ')}
+            <strong>Data types:</strong>{' '}
+            {selectedDomains.map((d) => DATA_TYPE_BY_KEY[d]?.name || d).join(', ')}
           </Typography>
           {dryRunEstimate && (
             <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#2563EB' }}>
@@ -684,34 +896,49 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setConfirmAction(null)} sx={{ textTransform: 'none', fontWeight: 600 }}>
+          <Button
+            onClick={() => setConfirmAction(null)}
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          >
             Cancel
           </Button>
-          <Button onClick={runDryRun} variant="contained" sx={{ textTransform: 'none', fontWeight: 700 }}>
+          <Button
+            onClick={runDryRun}
+            variant="contained"
+            sx={{ textTransform: 'none', fontWeight: 700 }}
+          >
             Yes, run dry run
           </Button>
         </DialogActions>
       </Dialog>
 
-      <Dialog open={confirmAction === 'migrate'} onClose={() => setConfirmAction(null)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={confirmAction === 'migrate'}
+        onClose={() => setConfirmAction(null)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <IconAlertTriangle size={20} color="#D97706" />
           Confirm migration
         </DialogTitle>
         <DialogContent>
           <Typography sx={{ fontSize: 13.5, mb: 1.5 }}>
-            You're about to copy real data from V1 into V2 for <strong>{school?.tenant_name || tenantId}</strong>.
-            This writes to the live database — it is not a preview.
+            You're about to copy real data from V1 into V2 for{' '}
+            <strong>{school?.tenant_name || tenantId}</strong>. This writes to the live database —
+            it is not a preview.
           </Typography>
           {forceRerunMode && (
             <Alert severity="warning" sx={{ mb: 1.5, fontSize: 12.5 }}>
-              Force re-check is on — this includes domains already marked "Migrated" and re-syncs them against V1
-              (new/changed records only; nothing in V2 is overwritten or deleted). Reason: "{forceRerunReason.trim()}"
+              Force re-check is on — this includes domains already marked "Migrated" and re-syncs
+              them against V1 (new/changed records only; nothing in V2 is overwritten or deleted).
+              Reason: "{forceRerunReason.trim()}"
             </Alert>
           )}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mb: 1.5 }}>
             <Typography sx={{ fontSize: 13 }}>
-              <strong>Data types:</strong> {selectedDomains.map((d) => DATA_TYPE_BY_KEY[d]?.name || d).join(', ')}
+              <strong>Data types:</strong>{' '}
+              {selectedDomains.map((d) => DATA_TYPE_BY_KEY[d]?.name || d).join(', ')}
             </Typography>
             <Typography sx={{ fontSize: 13 }}>
               <strong>Records to be copied:</strong> {totals.eligible.toLocaleString()}
@@ -724,10 +951,17 @@ const ReviewConfigureTab = ({ tenantId, school, selectedDomains, setSelectedDoma
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setConfirmAction(null)} sx={{ textTransform: 'none', fontWeight: 600 }}>
+          <Button
+            onClick={() => setConfirmAction(null)}
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          >
             Cancel
           </Button>
-          <Button onClick={startMigration} variant="contained" sx={{ textTransform: 'none', fontWeight: 700 }}>
+          <Button
+            onClick={startMigration}
+            variant="contained"
+            sx={{ textTransform: 'none', fontWeight: 700 }}
+          >
             Yes, start migration
           </Button>
         </DialogActions>

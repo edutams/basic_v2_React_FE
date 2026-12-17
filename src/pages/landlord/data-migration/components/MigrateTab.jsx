@@ -92,7 +92,15 @@ const detailFor = (run, waitingOnDeps) => {
   const migrated = run.migrated_count || 0;
   const eligible = run.eligible_count || 0;
   const suffix = run.error_count ? ` · ${run.error_count} errors` : '';
-  const prefix = run.status === 'paused' ? 'Paused at ' : '';
+  // Directly flagged, 2026-12-17: "Paused" read as broken to someone who
+  // doesn't know a batchable domain spends most of its life sitting here
+  // for a few seconds between one batch finishing and the next one
+  // self-chaining in — the exact same confusion the "Retry" button above
+  // already distinguishes via isStuckPaused(), just not reflected in this
+  // wording until now. A brief, healthy pause reads as ordinary progress;
+  // only once it's sat long enough to show "Retry" does the wording itself
+  // say so too, instead of looking identical to a few seconds in.
+  const prefix = run.status === 'paused' ? (isStuckPaused(run) ? 'This looks stuck — ' : 'Working — ') : '';
   // Several domains work through more than one internal pass, and these
   // two counters only ever track ONE of them — confirmed live, 2026-12-16:
   // Fees & payments sat at "50,843 of 50,843 migrated" (reads as finished)

@@ -3,7 +3,7 @@ import { Alert, Box, Button, LinearProgress, Typography, useTheme } from '@mui/m
 import { IconAlertTriangle, IconCheck, IconInfoCircle, IconPlayerPause, IconPlayerPlay, IconX } from '@tabler/icons-react';
 import SectionPaper from '@/pages/tenant/data-migration/components/SectionPaper';
 import { DATA_TYPE_BY_KEY, dependencyNames } from '@/pages/tenant/data-migration/domainTypes';
-import { fetchPlanStatus, pausePlan, resumePlan, cancelPlan, retryDomain } from '@/api/landlord/dataMigration/dataMigrationApi';
+import { fetchPlanStatus, pausePlan, resumePlan, cancelPlan, retryDomain, forceStopDomain } from '@/api/landlord/dataMigration/dataMigrationApi';
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -24,6 +24,23 @@ const isStuckPaused = (run) => {
   }
 
   return Date.now() - new Date(run.updated_at).getTime() > STUCK_PAUSED_THRESHOLD_MS;
+};
+
+// Real incident, 2026-12-17 (twice the same day) — a domain stuck at
+// status='running' (a worker died mid-batch) never showed any way to act
+// on it at all, since every "stuck" check here only ever looked at
+// 'paused'. A single batch can legitimately stay 'running' for a while
+// (this engine's own job --timeout is 900s/15 minutes) — set well past
+// that, not the few-second threshold 'paused' uses above, so a genuinely
+// slow-but-healthy batch is never flagged.
+const STUCK_RUNNING_THRESHOLD_MS = 20 * 60 * 1000;
+
+const isStuckRunning = (run) => {
+  if (run?.status !== 'running' || !run?.updated_at) {
+    return false;
+  }
+
+  return Date.now() - new Date(run.updated_at).getTime() > STUCK_RUNNING_THRESHOLD_MS;
 };
 
 const StatusIcon = ({ status }) => {
@@ -100,7 +117,14 @@ const detailFor = (run, waitingOnDeps) => {
   // wording until now. A brief, healthy pause reads as ordinary progress;
   // only once it's sat long enough to show "Retry" does the wording itself
   // say so too, instead of looking identical to a few seconds in.
-  const prefix = run.status === 'paused' ? (isStuckPaused(run) ? 'This looks stuck — ' : 'Working — ') : '';
+  // Same "don't look alarming unless it actually is" reasoning extended to
+  // 'running' — a domain stuck mid-batch (worker died) looks identical to
+  // one genuinely, healthily processing a big batch unless this says so.
+  const prefix = run.status === 'paused'
+    ? (isStuckPaused(run) ? 'This looks stuck — ' : 'Working — ')
+    : run.status === 'running' && isStuckRunning(run)
+      ? 'This looks stuck — '
+      : '';
   // Several domains work through more than one internal pass, and these
   // two counters only ever track ONE of them — confirmed live, 2026-12-16:
   // Fees & payments sat at "50,843 of 50,843 migrated" (reads as finished)
@@ -191,6 +215,30 @@ const MigrateTab = ({ tenantId, school, onContinue, onBack }) => {
       await poll();
     } catch (e) {
       setActionError(e?.response?.data?.message || e?.message || 'Could not retry this domain — please try again.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Real incident, 2026-12-17 (twice the same day) — a domain stuck with a
+  // dead worker and no working plan behind it had no way to stop it except
+  // someone with direct database access. This is the unconditional "I know
+  // this is dead" action — same shape as handleRetry above, works
+  // regardless of plan state. The server also auto-does this on its own
+  // after ~30 minutes of no progress (see v1-migration:auto-skip-stuck) —
+  // this button is just for not having to wait that long.
+  const handleForceStop = async (domain) => {
+    if (! window.confirm(`Force-stop ${DATA_TYPE_BY_KEY[domain]?.name || domain}? This marks it as failed right now and lets the rest of the migration move on. You can always re-run this data type later.`)) {
+      return;
+    }
+
+    setActionLoading(true);
+    setActionError('');
+    try {
+      await forceStopDomain(tenantId, domain);
+      await poll();
+    } catch (e) {
+      setActionError(e?.response?.data?.message || e?.message || 'Could not force-stop this domain — please try again.');
     } finally {
       setActionLoading(false);
     }
@@ -370,6 +418,18 @@ const MigrateTab = ({ tenantId, school, onContinue, onBack }) => {
                       sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, flexShrink: 0, minWidth: 0, px: 1 }}
                     >
                       Retry
+                    </Button>
+                  )}
+                  {isStuckRunning(run) && (
+                    <Button
+                      size="small"
+                      variant="text"
+                      color="error"
+                      disabled={actionLoading}
+                      onClick={() => handleForceStop(domain)}
+                      sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, flexShrink: 0, minWidth: 0, px: 1 }}
+                    >
+                      Force stop
                     </Button>
                   )}
                 </Box>

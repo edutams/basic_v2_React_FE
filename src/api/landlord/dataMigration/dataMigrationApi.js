@@ -119,3 +119,14 @@ export const retryDomain = async (tenantId, domain) => {
   const res = await api.post(`/v1/landlord/data-migration/${tenantId}/plans/retry`, { domain });
   return res.data;
 };
+
+// Real incident, 2026-12-17 (twice the same day) — a domain stuck with a
+// dead worker and no working plan behind it (Cancel only acts on a plan,
+// Retry refuses to touch a 'running' row until its lease expires) had no
+// way to stop it except someone with direct database access. This is the
+// unconditional "I know this is dead, stop pretending otherwise" action —
+// works regardless of plan state or how long it's been stuck.
+export const forceStopDomain = async (tenantId, domain) => {
+  const res = await api.post(`/v1/landlord/data-migration/${tenantId}/plans/force-stop`, { domain });
+  return res.data;
+};

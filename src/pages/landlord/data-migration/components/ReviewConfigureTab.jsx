@@ -123,12 +123,29 @@ const ReviewConfigureTab = ({
   // why this needs no special role or justification to use.
   const [recheckForNew, setRecheckForNew] = useState(false);
 
+  // Directly requested, 2026-12-17 — real incident: Enrolments' actual data
+  // genuinely finished migrating, but the separate confirmation step that
+  // marks it "done" got lost (the same worker trouble that stalled Fees
+  // that day), leaving Attendance/Results wrongly "Locked" even though the
+  // data they depend on was already safely there. For a school that's
+  // already had SOMETHING real attempted before, the admin doing this is
+  // presumably re-checking/fixing things, not performing a genuine
+  // first-time migration — the strict wait-your-turn ordering below exists
+  // specifically to protect a brand-new school with nothing migrated yet,
+  // where migrating Results before Enrolments even exists would genuinely
+  // break. Once that's no longer true, it's safe to let them pick freely.
+  const hasAnyMigratedDomain = completedDomains
+    ? Object.values(completedDomains).some(Boolean)
+    : false;
+
   // A row's dependencies are satisfied once every domain in its waitsFor
   // list has a completed REAL run (a dry run never counts) — mirrors
   // MigrationRun::unsatisfiedDependencies() server-side exactly, so the UI
   // never offers something the backend would reject anyway. Returns []
   // (nothing blocking) until completedDomains has actually loaded, so a
-  // row isn't shown as blocked for a split second on first render.
+  // row isn't shown as blocked for a split second on first render — and
+  // always, unconditionally, for a school that's already had something
+  // real migrated before (see hasAnyMigratedDomain above).
   //
   // completedDomains[key] is `true`, the string `'incomplete'`, or `false`
   // (see completedDomains() endpoint's own docblock) — `!completedDomains[key]`
@@ -139,7 +156,7 @@ const ReviewConfigureTab = ({
   // code needed here; only the chip label below needs to tell "Migrated"
   // apart from "Some data didn't fully migrate".
   const unsatisfiedDependencies = (row) =>
-    completedDomains
+    (completedDomains && !hasAnyMigratedDomain)
       ? (dependencyGraph[row.key] || []).filter((key) => !completedDomains[key])
       : [];
 
@@ -184,14 +201,6 @@ const ReviewConfigureTab = ({
     row.available &&
     unsatisfiedDependencies(row).length === 0 &&
     (recheckForNew || !completedDomains?.[row.key]);
-
-  // The "check for new records" toggle only makes sense once something
-  // has actually been migrated — directly requested, 2026-12-17: showing
-  // it for a school that hasn't migrated anything yet is just a confusing,
-  // irrelevant option on an otherwise-empty screen.
-  const hasAnyMigratedDomain = completedDomains
-    ? Object.values(completedDomains).some(Boolean)
-    : false;
 
   const toggleDomain = (key) => {
     const row = DATA_TYPE_BY_KEY[key];

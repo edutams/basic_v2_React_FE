@@ -44,7 +44,9 @@ import {
   approveSchoolOnboarding,
   deleteProspectiveTenant,
   reassignSchoolOrganization,
+  loginAsSchool,
 } from '@/api/landlord/school/schoolApi';
+import { safeWindowOpen } from '@/utils/safeWindowOpen';
 import agentApi from '@/api/landlord/organizations/agent';
 import SchoolProfileModal from '@/components/shared/SchoolProfileModal';
 import ReusablePieChart from '@/components/shared/charts/ReusablePieChart';
@@ -633,6 +635,20 @@ const SchoolsTab = ({
   const handleChangeOrganization = (school) => {
     setSchoolToReassign(school);
     setReassignModalOpen(true);
+  };
+
+  const handleLoginAsSchool = async (school) => {
+    if (!school) return;
+
+    try {
+      const response = await loginAsSchool(school.id);
+      const opened = response?.redirect_url && safeWindowOpen(response.redirect_url);
+      if (!opened) {
+        notify(response?.message || 'Failed to log in as this school', 'error');
+      }
+    } catch (err) {
+      notify(err?.message || 'Failed to log in as this school', 'error');
+    }
   };
 
   const handleSelectReassignTarget = (school, organization) => {
@@ -1365,6 +1381,8 @@ const SchoolsTab = ({
               }}
               onChangeOrganization={handleChangeOrganization}
               canReassignOrganization={user?.organization?.access_level == 1}
+              onLoginAsSchool={handleLoginAsSchool}
+              canLoginAsSchool={user?.organization?.access_level == 1}
             />
           )}
         </Box>

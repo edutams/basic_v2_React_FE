@@ -191,3 +191,15 @@ export const approveSchoolOnboarding = async (tenantId) => {
     throw error.response?.data || error;
   }
 };
+
+// Level-1/super_admin-only — mints a tenant login for that school's own
+// super_admin account; returns { redirect_url } to open in a new tab.
+export const loginAsSchool = async (tenantId) => {
+  try {
+    const res = await api.post(`/v1/landlord/tenant/${tenantId}/login-as`);
+    return res.data;
+  } catch (error) {
+    console.error('Error logging in as school:', error);
+    throw error.response?.data || error;
+  }
+};

@@ -30,6 +30,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import LoginIcon from '@mui/icons-material/Login';
 import SearchIcon from '@mui/icons-material/Search';
 import { IconRefresh } from '@tabler/icons-react';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
@@ -54,6 +55,8 @@ const ApprovedSchoolsTab = ({
   onManageGateway,
   onChangeOrganization,
   canReassignOrganization,
+  onLoginAsSchool,
+  canLoginAsSchool,
 }) => {
   const theme = useTheme();
   const [anchorEl, setAnchorEl] = useState(null);
@@ -453,6 +456,19 @@ const ApprovedSchoolsTab = ({
           >
             <SwapHorizIcon fontSize="small" sx={{ color: '#6b7280' }} />
             Change Agent/Organization
+          </MenuItem>
+        )}
+
+        {canLoginAsSchool && (
+          <MenuItem
+            onClick={() => {
+              onLoginAsSchool(activeRow);
+              setAnchorEl(null);
+            }}
+            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+          >
+            <LoginIcon fontSize="small" sx={{ color: '#6b7280' }} />
+            Login as School
           </MenuItem>
         )}
 

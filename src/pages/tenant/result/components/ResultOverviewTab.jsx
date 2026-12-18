@@ -1027,7 +1027,7 @@ const ResultOverviewTab = () => {
                 </Stack>
               </Stack>
             ) : (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexGrow: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, flexGrow: 1, minHeight: 0 }}>
                 <Box sx={{ width: 160, height: 160, flexShrink: 0 }}>
                   <Chart
                     type="donut"
@@ -1062,7 +1062,10 @@ const ResultOverviewTab = () => {
                     }}
                   />
                 </Box>
-                <Stack spacing={1.5} sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Stack
+                  spacing={1.5}
+                  sx={{ flexGrow: 1, minWidth: 0, maxHeight: 280, overflowY: 'auto', pr: 0.5 }}
+                >
                   {distribution.map((g, i) => (
                     <Stack
                       key={g.label + i}

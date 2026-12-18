@@ -803,7 +803,7 @@ const BursarySetupTab = ({
                   ))}
                 </Stack>
               ) : (
-                <Stack direction="row" spacing={1} sx={{ mb: 2, flexGrow: 1 }}>
+                <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mb: 2 }}>
                   {(viewSession?.terms || []).map((t) => {
                     const isActive = t.id === selectedSessionTerm;
                     const range = termDateRanges[t.id];

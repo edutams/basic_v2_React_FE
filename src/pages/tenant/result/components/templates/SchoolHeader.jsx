@@ -26,8 +26,8 @@ const SchoolHeader = ({ schoolName: schoolNameProp, address: addressProp, phone:
           {(schoolName || 'S').trim()?.[0]?.toUpperCase() || 'S'}
         </Avatar>
       )}
-      <div style={{ textAlign: 'center' }}>
-        <Typography variant="h2" fontWeight={800} sx={{ textTransform: 'uppercase', fontFamily: 'Times New Roman, serif' }}>
+      <div style={{ textAlign: 'center', ...(qrValue ? { paddingLeft: 72, paddingRight: 72 } : {}) }}>
+        <Typography variant="h2" fontWeight={800} sx={{ textTransform: 'uppercase', fontFamily: 'Times New Roman, serif', wordBreak: 'break-word' }}>
           {schoolName || ''}
         </Typography>
         {(address || phone) && (

@@ -549,7 +549,14 @@ const AdmissionSetup = () => {
 
   const loadSessionTerms = async (sessionId, activeSessionTerm = null) => {
     try {
-      const res = await fetchSessionTermsBySession(sessionId);
+      // activeOnly must stay false here: at most one session_term in the
+      // WHOLE tenant can ever be status='active' (SessionManagementController
+      // enforces this globally, not per-session), so filtering on it would
+      // return zero terms for every session except that one — exactly the
+      // "No session terms found" bug for any other session a user picks
+      // (migrated schools surface this because they actually have other,
+      // real, batch-bearing historical sessions to pick from).
+      const res = await fetchSessionTermsBySession(sessionId, false);
       const session_terms = extractList(res);
       setSessionTerms(session_terms);
       const selected =

@@ -57,9 +57,9 @@ const skoolpay = (data, onConfirm) => {
         // Subscription payments carry a `receivers` list (each agent level's
         // own cut of this payment, root excluded — see
         // SubscriptionService::buildGatewayReceivers()); bursary/admission
-        // payloads never set this key, so it's simply undefined there and
-        // SkoolPay treats it as "nothing to split", matching V1's behavior.
-        commission_split: data[0]?.receivers,
+        // payloads never set this key, so omit `commission_split` entirely
+        // there instead of sending `undefined` as a literal form field.
+        ...(data[0]?.receivers ? { commission_split: data[0].receivers } : {}),
         hash_type: "sha256",
         hash: data[0].hash,
         callback_url: "https://my_callback_url.test",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -27,7 +27,7 @@ import { useResultTemplate } from '@/context/ResultTemplateContext';
 import { useTenantAuth } from '@/hooks/useTenantAuth';
 import { usePermissions } from '@/context/TenantContext/permissions';
 import { getResultTemplate } from './templates';
-import { buildReportProp, gradeScaleFor, printNode } from './reportCardUtils';
+import { buildReportProp, gradeScaleFor } from './reportCardUtils';
 import ResultInsightsPanel from './ResultInsightsPanel';
 import ResultInsightsModal from './ResultInsightsModal';
 import resultDossierApi from '@/api/tenant/result-dossier/resultDossierApi';
@@ -64,7 +64,6 @@ const ReportCardTab = ({
   const { getTemplateIndexForSample } = useResultTemplate();
   const { roles } = useTenantAuth();
   const { can } = usePermissions();
-  const printRef = useRef(null);
 
   const [registrations, setRegistrations] = useState([]);
   const [selectedSessionTerm, setSelectedSessionTerm] = useState('');
@@ -77,6 +76,7 @@ const ReportCardTab = ({
   const [resumptionDates, setResumptionDates] = useState(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [insightsOpen, setInsightsOpen] = useState(false);
+  const [printing, setPrinting] = useState(false);
 
   const showSnackbar = (message, severity = 'success') =>
     setSnackbar({ open: true, message, severity });
@@ -235,9 +235,22 @@ const ReportCardTab = ({
   const fullyPublished = spaApproved && hosPublished;
   const publishBlocked = Boolean(report) && !fullyPublished;
 
-  const handlePrint = () => {
-    if (!printNode(printRef.current, 'Report Card')) {
-      showSnackbar('Pop-up blocked. Allow pop-ups to print your report card.', 'warning');
+  const handlePrint = async () => {
+    const studentRegistrationId = report?.student?.student_registration_id || selectedRegistration?.id;
+    if (!studentRegistrationId) return;
+    setPrinting(true);
+    try {
+      const res = await resultDossierApi.printStudentReport({
+        student_registration_id: studentRegistrationId,
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      console.error('Failed to generate report card PDF:', err);
+      showSnackbar('Failed to generate the report card PDF', 'error');
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -432,8 +445,9 @@ const ReportCardTab = ({
                 variant="contained"
                 startIcon={<IconPrinter size={16} />}
                 onClick={handlePrint}
+                disabled={printing}
               >
-                Print Report Card
+                {printing ? 'Preparing PDF...' : 'Print Report Card'}
               </Button>
             )}
           </Box>
@@ -518,10 +532,7 @@ const ReportCardTab = ({
           )}
         </Box>
 
-        <Box
-          sx={{ p: { xs: 1, sm: 2, md: 3 }, overflow: 'auto', width: '100%', maxWidth: '100%' }}
-          ref={printRef}
-        >
+        <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, overflow: 'auto', width: '100%', maxWidth: '100%' }}>
           {loadingReport ? (
             <Box sx={{ p: 6, textAlign: 'center' }}>
               <CircularProgress size={36} />
@@ -622,8 +633,9 @@ const ReportCardTab = ({
               variant="contained"
               startIcon={<IconPrinter size={16} />}
               onClick={handlePrint}
+              disabled={printing}
             >
-              Print Report Card
+              {printing ? 'Preparing PDF...' : 'Print Report Card'}
             </Button>
           </Box>
         )}

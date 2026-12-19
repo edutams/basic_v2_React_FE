@@ -64,7 +64,7 @@ import {
   IconUserFilled,
 } from '@tabler/icons-react';
 import Chart from 'react-apexcharts';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useResultTemplate } from '@/context/ResultTemplateContext';
 import { getResultTemplate } from './templates';
 import StatCard from '@/components/shared/StatCard';
@@ -83,7 +83,7 @@ import {
 } from '@/api/tenant/curriculum/tenantCurriculumApi';
 import { getTenantInfo } from '@/api/tenant/tenant_api';
 import { encodeLinkParams } from '@/utils/scoreLinks';
-import { displayScore, buildReportProp, gradeScaleFor, printNode } from './reportCardUtils';
+import { displayScore, buildReportProp, gradeScaleFor } from './reportCardUtils';
 import ResultInsightsPanel from './ResultInsightsPanel';
 import ResultInsightsModal from './ResultInsightsModal';
 
@@ -178,9 +178,10 @@ const ReportSheetTab = () => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const navigate = useNavigate();
+  const [, setSearchParams] = useSearchParams();
   const { getTemplateIndexForSample } = useResultTemplate();
-  const printRef = useRef(null);
   const tableAnchorRef = useRef(null);
+  const [printing, setPrinting] = useState(false);
 
   // ── Filters ──────────────────────────────────────────────
   const [sessions, setSessions] = useState([]);
@@ -489,6 +490,17 @@ const ReportSheetTab = () => {
     try {
       await loadStudentReport(student.student_registration_id);
       setView({ mode: 'single', student });
+      // So the open student is reflected in the address bar the same way
+      // "View CA Report" already is — refresh/share/back then behave sanely
+      // instead of silently dropping back to the class list.
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('student', student.student_registration_id);
+          return next;
+        },
+        { replace: false },
+      );
     } catch (err) {
       console.error('Failed to load report:', err);
       showSnackbar(err?.message || 'Failed to load student report', 'error');
@@ -523,9 +535,24 @@ const ReportSheetTab = () => {
   };
 
   // ── Print ────────────────────────────────────────────────
-  const handlePrint = () => {
-    if (!printNode(printRef.current, 'Print Dossier')) {
-      showSnackbar('Pop-up blocked. Allow pop-ups to print the dossier.', 'warning');
+  // Backend-rendered PDF (school letterhead, full Detailed Performance
+  // Insights section, attendance, comments) — not a client-side DOM print,
+  // so the printout never depends on the browser's own pagination/layout.
+  const handlePrint = async () => {
+    if (!view.student?.student_registration_id) return;
+    setPrinting(true);
+    try {
+      const res = await resultDossierApi.printStudentReport({
+        student_registration_id: view.student.student_registration_id,
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      console.error('Failed to generate dossier PDF:', err);
+      showSnackbar('Failed to generate the dossier PDF', 'error');
+    } finally {
+      setPrinting(false);
     }
   };
 
@@ -688,7 +715,14 @@ const ReportSheetTab = () => {
               size="small"
               variant="outlined"
               startIcon={<IconArrowLeft size={16} />}
-              onClick={() => setView({ mode: 'list' })}
+              onClick={() => {
+                setView({ mode: 'list' });
+                setSearchParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  next.delete('student');
+                  return next;
+                });
+              }}
             >
               Back to Class List
             </Button>
@@ -703,16 +737,14 @@ const ReportSheetTab = () => {
               size="small"
               startIcon={<IconPrinter size={16} />}
               onClick={handlePrint}
+              disabled={printing}
             >
-              Print Dossier
+              {printing ? 'Preparing PDF...' : 'Print Dossier'}
             </Button>
           )}
         </Box>
 
-        <Box
-          sx={{ p: { xs: 1, sm: 2, md: 3 }, overflow: 'auto', width: '100%', maxWidth: '100%' }}
-          ref={printRef}
-        >
+        <Box sx={{ p: { xs: 1, sm: 2, md: 3 }, overflow: 'auto', width: '100%', maxWidth: '100%' }}>
           {studentsForView.length > 0 ? (
             studentsForView.map((s, i) => {
               const report = reportCache[s.student_registration_id];

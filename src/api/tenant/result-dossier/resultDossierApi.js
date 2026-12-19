@@ -17,6 +17,12 @@ const resultDossierApi = {
   getStudentReport: (data) =>
     tenantApi.post('/result-dossier/student-report', data),
 
+  // Backend-rendered dossier PDF — full report card, Detailed Performance
+  // Insights, attendance, comments, letterheaded with the school's own logo.
+  // POST /result-dossier/student-report/print { student_registration_id } -> PDF blob
+  printStudentReport: (data) =>
+    tenantApi.post('/result-dossier/student-report/print', data, { responseType: 'blob' }),
+
   // The logged-in learner's own registrations (one row per session-term) +
   // the one to open by default. Drives the term selector on the learner
   // Report Card / CA Breakdown pages.

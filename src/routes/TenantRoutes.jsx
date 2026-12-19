@@ -194,9 +194,7 @@ const SalaryStructure = Loadable(
 const PayrollProcessing = Loadable(
   lazy(() => import('@/pages/tenant/finance/payroll/PayrollProcessing')),
 );
-const PayrollReports = Loadable(
-  lazy(() => import('@/pages/tenant/finance/payroll/Reports')),
-);
+const PayrollReports = Loadable(lazy(() => import('@/pages/tenant/finance/payroll/Reports')));
 const PostExpenditure = Loadable(
   lazy(() => import('@/pages/tenant/finance/expenditure/PostExpenditure')),
 );
@@ -449,7 +447,9 @@ const TenantRoutes = [
       {
         path: 'profile/:type/:id',
         element: (
-          <TenantProtectedRoute anyOf={['learner.setup.index', 'staff.setup.index', 'parent.setup.index']}>
+          <TenantProtectedRoute
+            anyOf={['learner.setup.index', 'staff.setup.index', 'parent.setup.index']}
+          >
             <UserProfilePage />
           </TenantProtectedRoute>
         ),
@@ -775,7 +775,9 @@ const TenantRoutes = [
       {
         path: 'result-ca_breakdown',
         element: (
-          <TenantProtectedRoute permission="result.client.ca_breakdown">
+          <TenantProtectedRoute
+            anyOf={['result.client.ca_breakdown', 'result.client.ca_breakdown.admin_view']}
+          >
             <CaBreakdownPage />
           </TenantProtectedRoute>
         ),

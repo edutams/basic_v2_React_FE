@@ -70,6 +70,10 @@ const scoreManagerApi = {
 
   // POST /ca-breakdown/student-terms { student_registration_id | user_id }
   getCaBreakdownStudentTerms: (data) => tenantApi.post('/ca-breakdown/student-terms', data),
+
+  // POST /ca-breakdown/export-excel { ...same as above, ca_index } -> XLSX blob
+  exportCaBreakdownExcel: (data) =>
+    tenantApi.post('/ca-breakdown/export-excel', data, { responseType: 'blob' }),
 };
 
 export default scoreManagerApi;

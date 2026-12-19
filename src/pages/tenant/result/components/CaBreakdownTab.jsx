@@ -23,6 +23,7 @@ import {
   Snackbar,
   Skeleton,
   LinearProgress,
+  Menu,
 } from '@mui/material';
 import {
   IconPrinter,
@@ -39,6 +40,9 @@ import {
   IconClipboardList,
   IconSearch,
   IconDownload,
+  IconChevronDown,
+  IconFileSpreadsheet,
+  IconFileTypePdf,
 } from '@tabler/icons-react';
 import Chart from 'react-apexcharts';
 import scoreManagerApi from '@/api/tenant/score-manager/scoreManagerApi';
@@ -494,37 +498,49 @@ const CaBreakdownTab = () => {
     }
   };
 
-  const handleExportCsv = () => {
-    if (!caConfig) return;
-    const header = [
-      '#',
-      'Subject',
-      ...(caConfig.entities || []).map((e) => `${e.display_name} (${e.max_score})`),
-      `Total (${caConfig.max_score})`,
-      'Percentage',
-      'Grade',
-    ];
-    const rows = displayRows.map((s, i) => [
-      i + 1,
-      s.subject_name,
-      ...(s.ca?.entities || caConfig.entities || []).map((e) => e.score ?? ''),
-      s.ca?.total ?? '',
-      s.ca?.percent != null ? `${s.ca.percent}%` : '',
-      s.ca?.grade ?? '',
-    ]);
-    const csv = [header, ...rows]
-      .map((row) => row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ca-breakdown-${(student?.lname || 'student').replace(/\s+/g, '-')}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    showSnackbar('CA breakdown exported');
+  // Both export formats are real backend documents — a full school
+  // letterhead, the same stat/AI-insight figures as the on-screen page, and
+  // (for Excel) the school logo embedded as an actual image — never a
+  // client-side CSV dump of whatever happens to be in memory.
+  const [exportAnchor, setExportAnchor] = useState(null);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportExcel = async () => {
+    if (selectedCaIndex === '') return;
+    setExportAnchor(null);
+    setExporting(true);
+    try {
+      const body = {
+        session_term_id: effectiveSessionTermId ? Number(effectiveSessionTermId) : undefined,
+        class_arm_id: classArmId ? Number(classArmId) : undefined,
+        ca_index: selectedCaIndex,
+      };
+      if (studentRegistrationId) body.student_registration_id = Number(studentRegistrationId);
+      else if (userId) body.user_id = userId;
+
+      const res = await scoreManagerApi.exportCaBreakdownExcel(body);
+      const url = window.URL.createObjectURL(
+        new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ca-breakdown-${(student?.lname || 'student').replace(/\s+/g, '-')}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      showSnackbar('CA breakdown exported');
+    } catch (err) {
+      console.error('Failed to export CA breakdown to Excel:', err);
+      showSnackbar('Failed to export the CA breakdown', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleExportPdf = () => {
+    setExportAnchor(null);
+    handlePrint();
   };
 
   // ── Self mode: still resolving the learner's registration, or the first
@@ -1031,11 +1047,28 @@ const CaBreakdownTab = () => {
                 size="small"
                 variant="outlined"
                 startIcon={<IconDownload size={15} />}
-                onClick={handleExportCsv}
-                disabled={!hasAnyScore}
+                endIcon={<IconChevronDown size={14} />}
+                onClick={(e) => setExportAnchor(e.currentTarget)}
+                disabled={!hasAnyScore || exporting}
               >
-                Export
+                {exporting ? 'Exporting...' : 'Export'}
               </Button>
+              <Menu
+                anchorEl={exportAnchor}
+                open={Boolean(exportAnchor)}
+                onClose={() => setExportAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+              >
+                <MenuItem onClick={handleExportExcel}>
+                  <IconFileSpreadsheet size={16} style={{ marginRight: 8 }} color="#16A34A" />
+                  Export as Excel
+                </MenuItem>
+                <MenuItem onClick={handleExportPdf}>
+                  <IconFileTypePdf size={16} style={{ marginRight: 8 }} color="#DC2626" />
+                  Export as PDF
+                </MenuItem>
+              </Menu>
               {hasAnyScore && (
                 <Button
                   size="small"

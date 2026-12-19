@@ -28,6 +28,8 @@ import { useTenantAuth } from '@/hooks/useTenantAuth';
 import { usePermissions } from '@/context/TenantContext/permissions';
 import { getResultTemplate } from './templates';
 import { buildReportProp, gradeScaleFor, printNode } from './reportCardUtils';
+import ResultInsightsPanel from './ResultInsightsPanel';
+import ResultInsightsModal from './ResultInsightsModal';
 import resultDossierApi from '@/api/tenant/result-dossier/resultDossierApi';
 import resultSetupApi from '@/api/tenant/result-setup/resultSetupApi';
 import { getTenantInfo } from '@/api/tenant/tenant_api';
@@ -74,6 +76,7 @@ const ReportCardTab = ({
   const [schoolInfo, setSchoolInfo] = useState(null);
   const [resumptionDates, setResumptionDates] = useState(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  const [insightsOpen, setInsightsOpen] = useState(false);
 
   const showSnackbar = (message, severity = 'success') =>
     setSnackbar({ open: true, message, severity });
@@ -184,6 +187,32 @@ const ReportCardTab = ({
   const selectedRegistration = registrations.find(
     (r) => String(r.session_term_id) === String(selectedSessionTerm),
   );
+
+  // Session + Term as two separate dropdowns (session first, term cascades
+  // from it) instead of one combined "2025/2026 - First Term" select —
+  // `registrations` already carries session_name/term_name flattened per
+  // row, so both lists are derived from it rather than fetched separately.
+  const sessionOptions = useMemo(() => {
+    const seen = new Set();
+    return registrations.filter((r) => {
+      if (!r.session_name || seen.has(r.session_name)) return false;
+      seen.add(r.session_name);
+      return true;
+    });
+  }, [registrations]);
+  const selectedSessionName = selectedRegistration?.session_name || '';
+  const termOptionsForSession = registrations.filter((r) => r.session_name === selectedSessionName);
+
+  const handleSessionChange = (sessionName) => {
+    const regsForSession = registrations.filter((r) => r.session_name === sessionName);
+    if (regsForSession[0]) setSelectedSessionTerm(regsForSession[0].session_term_id);
+  };
+  const handleTermChange = (termName) => {
+    const match = registrations.find(
+      (r) => r.session_name === selectedSessionName && r.term_name === termName,
+    );
+    if (match) setSelectedSessionTerm(match.session_term_id);
+  };
 
   const sessionTermLabel = report?.session_term
     ? `${report.session_term.session_name} - ${report.session_term.term_name}`
@@ -326,21 +355,35 @@ const ReportCardTab = ({
             }}
           >
             {headerAccessory}
-            <FormControl size="small" sx={{ minWidth: 240 }}>
-              <InputLabel>Session-Term</InputLabel>
+            <FormControl size="small" sx={{ minWidth: 150 }}>
+              <InputLabel>Session</InputLabel>
               <Select
-                value={selectedSessionTerm}
-                label="Session-Term"
-                onChange={(e) => setSelectedSessionTerm(e.target.value)}
+                value={selectedSessionName}
+                label="Session"
+                onChange={(e) => handleSessionChange(e.target.value)}
               >
-                {registrations.length === 0 && (
+                {sessionOptions.length === 0 && (
                   <MenuItem value="" disabled>
-                    -- No terms --
+                    -- No sessions --
                   </MenuItem>
                 )}
-                {registrations.map((r) => (
-                  <MenuItem key={r.session_term_id} value={r.session_term_id}>
-                    {r.session_name} - {r.term_name}
+                {sessionOptions.map((r) => (
+                  <MenuItem key={r.session_name} value={r.session_name}>
+                    {r.session_name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <FormControl size="small" sx={{ minWidth: 150 }} disabled={termOptionsForSession.length === 0}>
+              <InputLabel>Term</InputLabel>
+              <Select
+                value={selectedRegistration?.term_name || ''}
+                label="Term"
+                onChange={(e) => handleTermChange(e.target.value)}
+              >
+                {termOptionsForSession.map((r) => (
+                  <MenuItem key={r.session_term_id} value={r.term_name}>
+                    {r.term_name}
                   </MenuItem>
                 ))}
               </Select>
@@ -535,13 +578,16 @@ const ReportCardTab = ({
               )}
             </Box>
           ) : report ? (
-            <ReportCardView
-              report={report}
-              className={className}
-              sessionTermLabel={sessionTermLabel}
-              getTemplateIndexForSample={getTemplateIndexForSample}
-              resumptionDates={resumptionDates}
-            />
+            <>
+              <ResultInsightsPanel report={report} onViewDetails={() => setInsightsOpen(true)} />
+              <ReportCardView
+                report={report}
+                className={className}
+                sessionTermLabel={sessionTermLabel}
+                getTemplateIndexForSample={getTemplateIndexForSample}
+                resumptionDates={resumptionDates}
+              />
+            </>
           ) : (
             <Box sx={{ p: 5, textAlign: 'center' }}>
               <IconClipboardCheck
@@ -597,6 +643,8 @@ const ReportCardTab = ({
           {snackbar.message}
         </Alert>
       </Snackbar>
+
+      <ResultInsightsModal open={insightsOpen} onClose={() => setInsightsOpen(false)} report={report} />
     </>
   );
 };

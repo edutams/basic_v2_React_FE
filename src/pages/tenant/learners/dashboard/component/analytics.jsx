@@ -41,7 +41,7 @@ const SUBJECT_COLORS = [
 // sit in rather than being clipped by the container's overflowY: 'hidden'
 // (needed to keep overflowX: 'auto' scrolling without a vertical scrollbar).
 const BAR_AREA_HEIGHT = 135;
-const LABEL_AREA_HEIGHT = 38;
+const LABEL_AREA_HEIGHT = 24;
 
 // Session + Term filter — two separate dropdowns (session first, term
 // second) instead of one combined "2025/2026 · 1st Term" select, same split
@@ -145,7 +145,9 @@ const DaysInTermCard = ({ attendance = {}, loading = false }) => {
         {loading ? (
           <CardSkeleton rows={3} />
         ) : schoolDays === 0 ? (
-          <Typography sx={{ fontSize: '0.72rem', color: 'text.secondary', py: 4, textAlign: 'center' }}>
+          <Typography
+            sx={{ fontSize: '0.72rem', color: 'text.secondary', py: 4, textAlign: 'center' }}
+          >
             No school days configured for this term yet.
           </Typography>
         ) : (
@@ -245,7 +247,8 @@ const DaysInTermCard = ({ attendance = {}, loading = false }) => {
               sx={{
                 mt: 1.25,
                 bgcolor: 'action.hover',
-                border: '1px solid', borderColor: 'divider',
+                border: '1px solid',
+                borderColor: 'divider',
                 borderRadius: '6px',
                 px: 1.25,
                 py: 0.75,
@@ -341,7 +344,15 @@ const Analytics = ({
                   {/* Gridlines — positioned as percentages of BAR_AREA_HEIGHT
                       only, via this fixed-height overlay, so adding room
                       below for the rotated labels doesn't stretch them. */}
-                  <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: BAR_AREA_HEIGHT }}>
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: BAR_AREA_HEIGHT,
+                    }}
+                  >
                     {[100, 75, 50, 25, 0].map((val, idx) => (
                       <Box
                         key={val}
@@ -461,7 +472,7 @@ const Analytics = ({
                                   right: 0,
                                   display: 'flex',
                                   justifyContent: 'center',
-                                  mt: 0.75,
+                                  mt: 0.25,
                                 }}
                               >
                                 <Typography
@@ -471,7 +482,7 @@ const Analytics = ({
                                     color: 'text.secondary',
                                     fontWeight: 600,
                                     transform: 'rotate(-45deg)',
-                                    transformOrigin: 'center',
+                                    transformOrigin: 'top center',
                                     maxWidth: 56,
                                   }}
                                 >

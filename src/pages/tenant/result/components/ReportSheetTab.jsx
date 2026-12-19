@@ -84,6 +84,8 @@ import {
 import { getTenantInfo } from '@/api/tenant/tenant_api';
 import { encodeLinkParams } from '@/utils/scoreLinks';
 import { displayScore, buildReportProp, gradeScaleFor, printNode } from './reportCardUtils';
+import ResultInsightsPanel from './ResultInsightsPanel';
+import ResultInsightsModal from './ResultInsightsModal';
 
 // API sends sex lowercase ('male'/'female') — case-insensitive check so
 // either casing renders correctly.
@@ -226,6 +228,7 @@ const ReportSheetTab = () => {
   const [columnsAnchor, setColumnsAnchor] = useState(null);
   const [visibleColumns, setVisibleColumns] = useState(() => ALL_COLUMNS.map((c) => c.key));
   const [selectedIds, setSelectedIds] = useState([]);
+  const [insightsOpen, setInsightsOpen] = useState(false);
 
   // ── Table search / sort / filter ─────────────────────────
   const [searchText, setSearchText] = useState('');
@@ -657,6 +660,7 @@ const ReportSheetTab = () => {
     const studentsForView = [view.student];
 
     return (
+      <>
       <Paper
         elevation={0}
         sx={{
@@ -718,7 +722,10 @@ const ReportSheetTab = () => {
                   sx={{ mb: 2, '@media print': { pageBreakAfter: 'always' } }}
                 >
                   {report ? (
-                    renderDossier(s)
+                    <>
+                      <ResultInsightsPanel report={report} onViewDetails={() => setInsightsOpen(true)} />
+                      {renderDossier(s)}
+                    </>
                   ) : (
                     <Box sx={{ p: 4, textAlign: 'center' }}>
                       <CircularProgress size={22} />
@@ -748,6 +755,12 @@ const ReportSheetTab = () => {
           )}
         </Box>
       </Paper>
+      <ResultInsightsModal
+        open={insightsOpen}
+        onClose={() => setInsightsOpen(false)}
+        report={reportCache[view.student?.student_registration_id]}
+      />
+      </>
     );
   }
 

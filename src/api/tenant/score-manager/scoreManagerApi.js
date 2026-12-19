@@ -67,6 +67,9 @@ const scoreManagerApi = {
   // POST /ca-breakdown/print { ...same as above, ca_index } -> PDF blob
   printCaBreakdown: (data) =>
     tenantApi.post('/ca-breakdown/print', data, { responseType: 'blob' }),
+
+  // POST /ca-breakdown/student-terms { student_registration_id | user_id }
+  getCaBreakdownStudentTerms: (data) => tenantApi.post('/ca-breakdown/student-terms', data),
 };
 
 export default scoreManagerApi;

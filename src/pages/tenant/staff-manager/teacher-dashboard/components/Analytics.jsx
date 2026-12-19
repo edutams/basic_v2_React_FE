@@ -5,8 +5,6 @@ import {
   Stack,
   Typography,
   Divider,
-  Select,
-  MenuItem,
   CircularProgress,
   useTheme,
 } from '@mui/material';
@@ -14,10 +12,7 @@ import ReusableGaugeChart from '@/components/shared/charts/ReusableGaugeChart';
 import { EmojiEventsOutlined, CalendarTodayOutlined } from '@mui/icons-material';
 import dayjs from 'dayjs';
 
-import {
-  fetchSessionTerms,
-  fetchActiveTenantSessionTerm,
-} from '@/api/tenant/session-term/sessionTermApi';
+import { fetchActiveTenantSessionTerm } from '@/api/tenant/session-term/sessionTermApi';
 import { fetchWeeks } from '@/api/tenant/term-weeks/weekApi';
 import { fetchHolidays } from '@/api/tenant/holidays/holidayApi';
 
@@ -85,44 +80,6 @@ const getPanelSx = (isDark, theme) => ({
     boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
   },
 });
-
-// Helper to format session term labels
-const termLabel = (t) =>
-  [t?.session?.session_name, t?.term?.term_name].filter(Boolean).join(' · ') ||
-  'This Term';
-
-// Reusable Controlled Term Select Dropdown
-const TermSelect = ({ value, onChange, sessionTerms = [], size = 'small' }) => (
-  <Select
-    value={String(value || '') || 'current'}
-    size={size}
-    onChange={(e) => onChange && onChange(e.target.value)}
-    sx={{
-      height: 26,
-      fontSize: '0.7rem',
-      fontWeight: 600,
-      color: 'text.primary',
-      bgcolor: 'action.hover',
-      borderRadius: '6px',
-      '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
-    }}
-  >
-    {sessionTerms.length === 0 && (
-      <MenuItem value="current" sx={{ fontSize: '0.7rem' }}>
-        This Term
-      </MenuItem>
-    )}
-    {sessionTerms.map((t) => (
-      <MenuItem
-        key={t.id || t.session_term_id}
-        value={String(t.id || t.session_term_id)}
-        sx={{ fontSize: '0.7rem' }}
-      >
-        {termLabel(t)}
-      </MenuItem>
-    ))}
-  </Select>
-);
 
 function TeachingEngagementChart() {
   const theme = useTheme();
@@ -324,7 +281,9 @@ function TeachingEngagementChart() {
 function DaysInTermChart() {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const [sessionTerms, setSessionTerms] = useState([]);
+  // Always the active (current) session term — no user-facing filter, per
+  // request: this card only ever means "right now", so a dropdown just
+  // invites showing a stale/inactive term's days by mistake.
   const [selectedTermId, setSelectedTermId] = useState('');
   const [loading, setLoading] = useState(true);
   const [termStats, setTermStats] = useState({
@@ -343,29 +302,9 @@ function DaysInTermChart() {
       try {
         setLoading(true);
 
-        // Scope the dropdown to the tenant's active session only — a plain
-        // fetchSessionTerms() with no filter returns every term across every
-        // session this tenant has ever mirrored, including future sessions
-        // (e.g. 2027/2028) the school hasn't started operating in yet.
         const activeResult = await fetchActiveTenantSessionTerm().catch(() => null);
         const activeSessionTerm = activeResult?.data ?? null;
-
-        const termsRes = await fetchSessionTerms(activeSessionTerm?.session_id ?? null).catch(
-          () => null,
-        );
-        const termsList = termsRes?.data ?? (Array.isArray(termsRes) ? termsRes : []);
-
-        if (isMounted && termsList.length > 0) {
-          setSessionTerms(termsList);
-        }
-
-        let activeTermId = activeSessionTerm?.id ? String(activeSessionTerm.id) : null;
-
-        if (!activeTermId && termsList.length > 0) {
-          const activeTerm =
-            termsList.find((t) => t.status === 'active' || t.is_active || t.active) || termsList[0];
-          activeTermId = String(activeTerm?.id || activeTerm?.session_term_id || '');
-        }
+        const activeTermId = activeSessionTerm?.id ? String(activeSessionTerm.id) : null;
 
         if (isMounted && activeTermId) {
           setSelectedTermId(activeTermId);
@@ -454,12 +393,6 @@ function DaysInTermChart() {
           <Typography sx={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3, color: 'text.primary' }}>
             Days in the Term
           </Typography>
-
-          <TermSelect
-            value={selectedTermId}
-            onChange={(val) => setSelectedTermId(val)}
-            sessionTerms={sessionTerms}
-          />
         </Stack>
 
         {loading ? (

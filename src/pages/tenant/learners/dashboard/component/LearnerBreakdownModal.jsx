@@ -25,7 +25,11 @@ import {
 import { Search as SearchIcon } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import tenantApi from '@/api/tenant/tenant_api';
-import { fetchSessionTerms } from '@/api/tenant/curriculum/tenantCurriculumApi';
+import {
+  fetchTenantSessions,
+  fetchSessionTerms,
+  fetchActiveTenantSessionTerm,
+} from '@/api/tenant/session-term/sessionTermApi';
 
 // Fallback titles until the backend returns a `title`.
 const TITLES = {
@@ -53,8 +57,12 @@ const TITLES = {
  *   - `search`      → text filter sent to the backend
  *   - `sessionTerm` → optional preselected term (the stat cards reflect the
  *                     active term, so this is usually left empty and the
- *                     learner picks a term inside the modal)
+ *                     learner picks a session + term inside the modal)
  *   - `type`        → drives the column layout (see columnsFor)
+ *
+ * Session and term are two separate dropdowns (session first, term cascades
+ * from it) — same split pattern used across the rest of the dashboard —
+ * rather than one combined "2025/2026 · 1st Term" select.
  */
 const LearnerBreakdownModal = ({ open, type, onClose, sessionTerm, academicOverview = {} }) => {
   const navigate = useNavigate();
@@ -64,22 +72,51 @@ const LearnerBreakdownModal = ({ open, type, onClose, sessionTerm, academicOverv
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
-  const [sessionTerms, setSessionTerms] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [sessionId, setSessionId] = useState('');
+  const [terms, setTerms] = useState([]);
   const [sessionTermId, setSessionTermId] = useState(sessionTerm || '');
   const searchTimer = useRef(null);
 
-  // Load session terms once (for the dropdown).
+  // Load this tenant's sessions once, and default to the active session (the
+  // same term the stat cards reflect) the first time this loads.
   useEffect(() => {
     let mounted = true;
-    fetchSessionTerms()
-      .then((res) => {
-        if (mounted && res?.status) setSessionTerms(res.data || []);
+    Promise.all([fetchTenantSessions({ pagination: false }), fetchActiveTenantSessionTerm()])
+      .then(([sessionsRes, activeRes]) => {
+        if (!mounted) return;
+        setSessions(sessionsRes?.data || []);
+        const active = activeRes?.data;
+        if (active?.session_id) setSessionId((prev) => prev || active.session_id);
       })
-      .catch((err) => console.error('Failed to fetch session terms:', err));
+      .catch((err) => console.error('Failed to fetch sessions:', err));
     return () => {
       mounted = false;
     };
   }, []);
+
+  // Terms cascade from the selected session. Keeps the current term if it's
+  // still in the new list, otherwise falls back to the session's first term.
+  useEffect(() => {
+    if (!sessionId) {
+      setTerms([]);
+      return;
+    }
+    let mounted = true;
+    fetchSessionTerms(sessionId)
+      .then((res) => {
+        if (!mounted) return;
+        const list = res?.data || [];
+        setTerms(list);
+        setSessionTermId((prev) =>
+          list.some((t) => String(t.id) === String(prev)) ? prev : String(list[0]?.id || ''),
+        );
+      })
+      .catch((err) => console.error('Failed to fetch terms for session:', err));
+    return () => {
+      mounted = false;
+    };
+  }, [sessionId]);
 
   const LOCAL_TYPES = [
     'assignments_submitted',
@@ -94,8 +131,19 @@ const LearnerBreakdownModal = ({ open, type, onClose, sessionTerm, academicOverv
   ];
   const isLocal = LOCAL_TYPES.includes(type);
 
-  const fetchBreakdown = (p = 0, rpp = rowsPerPage, termId = sessionTermId, term = search) => {
-    if (!open || !type || isLocal) return () => {};
+  // Reset pagination + search whenever the modal opens for a (possibly new) type.
+  useEffect(() => {
+    if (!open || !type) return;
+    setPage(0);
+    setSearch('');
+    setSearchInput('');
+  }, [open, type]);
+
+  // Refetch whenever the modal is open and any of these actually change —
+  // single source of truth for the data request, so every filter/pagination
+  // handler below just updates state instead of also calling fetch itself.
+  useEffect(() => {
+    if (!open || !type || isLocal || !sessionTermId) return () => {};
 
     let cancelled = false;
     setLoading(true);
@@ -104,10 +152,10 @@ const LearnerBreakdownModal = ({ open, type, onClose, sessionTerm, academicOverv
       .get('/dashboard/learner/overview-breakdown', {
         params: {
           type,
-          page: p + 1,
-          per_page: rpp,
-          search: term || undefined,
-          session_term_id: termId || undefined,
+          page: page + 1,
+          per_page: rowsPerPage,
+          search: search || undefined,
+          session_term_id: sessionTermId,
         },
       })
       .then((res) => {
@@ -124,18 +172,8 @@ const LearnerBreakdownModal = ({ open, type, onClose, sessionTerm, academicOverv
     return () => {
       cancelled = true;
     };
-  };
-
-  // Reset page + filters and refetch whenever the modal opens or the type changes.
-  useEffect(() => {
-    if (!open || !type) return;
-    setPage(0);
-    setSearch('');
-    setSearchInput('');
-    setSessionTermId(sessionTerm || '');
-    return fetchBreakdown(0, rowsPerPage, sessionTerm || '', '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, type, sessionTerm]);
+  }, [open, type, isLocal, page, rowsPerPage, search, sessionTermId]);
 
   const handleSearchChange = (e) => {
     const value = e.target.value;
@@ -145,27 +183,26 @@ const LearnerBreakdownModal = ({ open, type, onClose, sessionTerm, academicOverv
     searchTimer.current = setTimeout(() => {
       setSearch(value);
       setPage(0);
-      fetchBreakdown(0, rowsPerPage, sessionTermId, value);
     }, 400);
   };
 
-  const handleTermChange = (e) => {
-    const value = e.target.value;
-    setSessionTermId(value);
+  const handleSessionChange = (e) => {
+    setSessionId(e.target.value);
     setPage(0);
-    fetchBreakdown(0, rowsPerPage, value, search);
+  };
+
+  const handleTermChange = (e) => {
+    setSessionTermId(e.target.value);
+    setPage(0);
   };
 
   const handleChangePage = (_, newPage) => {
     setPage(newPage);
-    fetchBreakdown(newPage, rowsPerPage, sessionTermId, search);
   };
 
   const handleChangeRowsPerPage = (e) => {
-    const rpp = parseInt(e.target.value, 10);
-    setRowsPerPage(rpp);
+    setRowsPerPage(parseInt(e.target.value, 10));
     setPage(0);
-    fetchBreakdown(0, rpp, sessionTermId, search);
   };
 
   const rows = data?.rows || [];
@@ -381,17 +418,29 @@ const LearnerBreakdownModal = ({ open, type, onClose, sessionTerm, academicOverv
         <TextField
           select
           size="small"
-          label="Session Term"
+          label="Session"
+          value={sessionId}
+          onChange={handleSessionChange}
+          sx={{ flex: '1 1 140px', maxWidth: 160 }}
+        >
+          {sessions.map((s) => (
+            <MenuItem key={s.id} value={s.id}>
+              {s.session_name}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          select
+          size="small"
+          label="Term"
           value={sessionTermId}
           onChange={handleTermChange}
-          sx={{ flex: '1 1 200px', maxWidth: 260 }}
+          disabled={terms.length === 0}
+          sx={{ flex: '1 1 140px', maxWidth: 160 }}
         >
-          <MenuItem value="">
-            <em>All session terms</em>
-          </MenuItem>
-          {sessionTerms.map((st) => (
-            <MenuItem key={st.id} value={String(st.id)}>
-              {st.session?.session_name} — {st.term?.term_name}
+          {terms.map((t) => (
+            <MenuItem key={t.id} value={String(t.id)}>
+              {t.term_name}
             </MenuItem>
           ))}
         </TextField>

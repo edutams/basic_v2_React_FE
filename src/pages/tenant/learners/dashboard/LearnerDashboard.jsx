@@ -2,7 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Box } from '@mui/material';
 import PageContainer from '@/components/container/PageContainer';
 import tenantApi from '@/api/tenant/tenant_api';
-import { fetchSessionTerms, fetchActiveSessionTerm } from '@/api/tenant/curriculum/tenantCurriculumApi';
+import {
+  fetchTenantSessions,
+  fetchSessionTerms,
+  fetchActiveTenantSessionTerm,
+} from '@/api/tenant/session-term/sessionTermApi';
 
 import StatCards from './component/statcard';
 import Analytics from './component/analytics';
@@ -47,41 +51,33 @@ const useSection = (path, sessionTermId) => {
 };
 
 const LearnerDashboard = () => {
-  // Session terms the learner is registered in, newest first. The first term
-  // becomes the default for every section; the two chart cards each keep their
-  // own term so a dropdown only ever refetches its own card.
-  const [sessionTerms, setSessionTerms] = useState([]);
+  // The active session/term drives every section except Academic
+  // Performance, which keeps its own session + term filter (two separate
+  // dropdowns — session first, term second) so switching it only refetches
+  // that one card. "Days in the Term" has no filter of its own anymore: it
+  // always reflects the active (current) session term, like every other
+  // non-dropdown section here.
   const [defaultTermId, setDefaultTermId] = useState('');
+
+  const [sessions, setSessions] = useState([]);
+  const [academicSessionId, setAcademicSessionId] = useState('');
+  const [academicTerms, setAcademicTerms] = useState([]);
   const [academicTermId, setAcademicTermId] = useState('');
-  const [attendanceTermId, setAttendanceTermId] = useState('');
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([fetchSessionTerms(), fetchActiveSessionTerm()])
-      .then(([termsRes, activeRes]) => {
+    Promise.all([fetchTenantSessions({ pagination: false }), fetchActiveTenantSessionTerm()])
+      .then(([sessionsRes, activeRes]) => {
         if (!mounted) return;
-        const terms = termsRes?.status ? termsRes.data || [] : [];
-        setSessionTerms(terms);
+        setSessions(sessionsRes?.data || []);
 
-        // Determine the default term: prefer the active session term,
-        // fall back to the first entry (same logic as MarkAttendance).
-        const activeData = activeRes?.data?.data || activeRes?.data || activeRes;
-        let defaultId = '';
-        if (terms.length > 0) {
-          if (activeData?.session_id && activeData?.term_id) {
-            const match = terms.find(
-              (st) =>
-                String(st.session?.id || st.session_id) === String(activeData.session_id) &&
-                String(st.term?.id || st.term_id) === String(activeData.term_id),
-            );
-            defaultId = match ? String(match.id) : String(terms[0].id);
-          } else {
-            defaultId = String(terms[0].id);
-          }
+        const active = activeRes?.data;
+        const activeTermId = active?.id ? String(active.id) : '';
+        setDefaultTermId(activeTermId);
+        setAcademicTermId(activeTermId);
+        if (active?.session_id) {
+          setAcademicSessionId(active.session_id);
         }
-        setDefaultTermId(defaultId);
-        setAcademicTermId(defaultId);
-        setAttendanceTermId(defaultId);
       })
       .catch((err) => console.error('Failed to fetch session terms:', err));
     return () => {
@@ -90,13 +86,35 @@ const LearnerDashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Terms cascade from the selected session, same pattern as the Parent
+  // Dashboard's Academic Overview session/term filter. Falls back to the
+  // session's first term if the previously-selected one isn't in the new list.
+  useEffect(() => {
+    if (!academicSessionId) {
+      setAcademicTerms([]);
+      return;
+    }
+    let mounted = true;
+    fetchSessionTerms(academicSessionId)
+      .then((res) => {
+        if (!mounted) return;
+        const list = res?.data || [];
+        setAcademicTerms(list);
+        setAcademicTermId((prev) => (list.some((t) => String(t.id) === String(prev)) ? prev : String(list[0]?.id || '')));
+      })
+      .catch((err) => console.error('Failed to fetch terms for session:', err));
+    return () => {
+      mounted = false;
+    };
+  }, [academicSessionId]);
+
   // Every section waits for a session term before fetching (dependent fetch).
-  // Non-dropdown sections (stat cards, assignments, notifications, events) use
-  // the default term; the two chart cards use their own term, so each dropdown
-  // only affects its own card.
+  // Non-dropdown sections (stat cards, assignments, attendance, notifications,
+  // events) use the active term; only Academic Performance uses its own
+  // session/term filter.
   const overview = useSection('/dashboard/learner/overview', defaultTermId);
   const academics = useSection('/dashboard/learner/academic-performance', academicTermId);
-  const attendance = useSection('/dashboard/learner/attendance', attendanceTermId);
+  const attendance = useSection('/dashboard/learner/attendance', defaultTermId);
   const assignments = useSection('/dashboard/learner/assignments', defaultTermId);
 
   // Stat-card breakdown modal — holds the clicked card type.
@@ -127,11 +145,12 @@ const LearnerDashboard = () => {
             attendance={attendance.data}
             assignments={assignments.data}
             loading={academics.loading || attendance.loading || assignments.loading}
-            sessionTerms={sessionTerms}
+            sessions={sessions}
+            academicSessionId={academicSessionId}
+            onAcademicSessionChange={setAcademicSessionId}
+            academicTerms={academicTerms}
             academicTermId={academicTermId}
-            attendanceTermId={attendanceTermId}
             onAcademicTermChange={setAcademicTermId}
-            onAttendanceTermChange={setAttendanceTermId}
             onCardClick={setBreakdownType}
           />
         </Box>
@@ -159,6 +178,7 @@ const LearnerDashboard = () => {
         type={breakdownType}
         overview={overview.data}
         academicOverview={academics.data}
+        sessionTerm={defaultTermId}
         onClose={() => setBreakdownType(null)}
       />
     </PageContainer>

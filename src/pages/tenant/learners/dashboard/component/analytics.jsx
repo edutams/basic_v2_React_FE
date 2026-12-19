@@ -4,23 +4,13 @@ import {
   Card,
   Typography,
   Stack,
-  Select,
   MenuItem,
+  TextField,
   Divider,
   Skeleton,
   Tooltip,
 } from '@mui/material';
-import {
-  CalculateOutlined,
-  MenuBookOutlined,
-  ScienceOutlined,
-  BiotechOutlined,
-  PetsOutlined,
-  FunctionsOutlined,
-  AccountBalanceOutlined,
-  ComputerOutlined,
-  CalendarTodayOutlined,
-} from '@mui/icons-material';
+import { CalendarTodayOutlined } from '@mui/icons-material';
 import ReusableGaugeChart from '@/components/shared/charts/ReusableGaugeChart';
 import AcademicOverview from './AcademicOverview';
 import AcademicPerformanceModal from './AcademicPerformanceModal';
@@ -44,53 +34,66 @@ const SUBJECT_COLORS = [
   '#6366F1',
 ];
 
-const subjectMeta = (name, index) => {
-  const n = String(name || '').toLowerCase();
-  let icon = MenuBookOutlined;
-  if (n.includes('math')) icon = CalculateOutlined;
-  else if (n.includes('english')) icon = MenuBookOutlined;
-  else if (n.includes('physic')) icon = ScienceOutlined;
-  else if (n.includes('chem')) icon = BiotechOutlined;
-  else if (n.includes('bio')) icon = PetsOutlined;
-  else if (n.includes('further') || n.includes('addit')) icon = FunctionsOutlined;
-  else if (n.includes('civic')) icon = AccountBalanceOutlined;
-  else if (n.includes('ict') || n.includes('comput')) icon = ComputerOutlined;
-  return { icon, color: SUBJECT_COLORS[index % SUBJECT_COLORS.length] };
+// Fixed pixel heights the bars area and the rotated-label area below it are
+// built around — the gridlines are positioned as percentages of
+// BAR_AREA_HEIGHT only, while the scroll container is BAR_AREA_HEIGHT +
+// LABEL_AREA_HEIGHT tall so a label rotated below a bar has real room to
+// sit in rather than being clipped by the container's overflowY: 'hidden'
+// (needed to keep overflowX: 'auto' scrolling without a vertical scrollbar).
+const BAR_AREA_HEIGHT = 135;
+const LABEL_AREA_HEIGHT = 38;
+
+// Session + Term filter — two separate dropdowns (session first, term
+// second) instead of one combined "2025/2026 · 1st Term" select, same split
+// pattern as the Parent Dashboard's Academic Overview filter.
+const SessionTermFilter = ({
+  sessions,
+  sessionId,
+  onSessionChange,
+  terms,
+  termId,
+  onTermChange,
+}) => {
+  const selectSx = {
+    minWidth: 76,
+    '& .MuiInputBase-input': { fontSize: '0.7rem', fontWeight: 600, py: 0.5 },
+    '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
+  };
+
+  return (
+    <Stack direction="row" spacing={0.5}>
+      <TextField
+        select
+        size="small"
+        value={sessionId || ''}
+        onChange={(e) => onSessionChange(e.target.value)}
+        sx={selectSx}
+        SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 260 } } } }}
+      >
+        {sessions.map((s) => (
+          <MenuItem key={s.id} value={s.id} sx={{ fontSize: '0.75rem' }}>
+            {s.session_name}
+          </MenuItem>
+        ))}
+      </TextField>
+      <TextField
+        select
+        size="small"
+        value={String(termId || '')}
+        onChange={(e) => onTermChange(e.target.value)}
+        disabled={terms.length === 0}
+        sx={selectSx}
+        SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 260 } } } }}
+      >
+        {terms.map((t) => (
+          <MenuItem key={t.id} value={String(t.id)} sx={{ fontSize: '0.75rem' }}>
+            {t.term_name}
+          </MenuItem>
+        ))}
+      </TextField>
+    </Stack>
+  );
 };
-
-// Label for a session term, e.g. "2025/2026 · 1st Term".
-const termLabel = (t) =>
-  [t?.session?.session_name, t?.term?.term_name].filter(Boolean).join(' · ') ||
-  'This Term';
-
-// Controlled term dropdown shared by the chart cards.
-const TermSelect = ({ value, onChange, sessionTerms, size = 'small' }) => (
-  <Select
-    value={String(value || '') || 'this_term'}
-    size={size}
-    onChange={(e) => onChange(e.target.value)}
-    sx={{
-      height: size === 'small' ? 26 : 24,
-      fontSize: size === 'small' ? '0.7rem' : '0.68rem',
-      fontWeight: 600,
-      color: 'text.primary',
-      bgcolor: 'action.hover',
-      borderRadius: '6px',
-      '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
-    }}
-  >
-    {sessionTerms.length === 0 && (
-      <MenuItem value="this_term" sx={{ fontSize: '0.7rem' }}>
-        This Term
-      </MenuItem>
-    )}
-    {sessionTerms.map((t) => (
-      <MenuItem key={t.id} value={String(t.id)} sx={{ fontSize: '0.7rem' }}>
-        {termLabel(t)}
-      </MenuItem>
-    ))}
-  </Select>
-);
 
 // Per-card skeletons
 const CardSkeleton = ({ rows = 3 }) => (
@@ -108,13 +111,7 @@ const CardSkeleton = ({ rows = 3 }) => (
 //   days_passed        – school days elapsed so far (excl. weekends & past holidays)
 //   term_end_date      – formatted end date of the last configured week
 //   present / absent / late – learner's personal attendance counts
-const DaysInTermCard = ({
-  attendance = {},
-  loading = false,
-  sessionTerms = [],
-  termId = '',
-  onTermChange = () => {},
-}) => {
+const DaysInTermCard = ({ attendance = {}, loading = false }) => {
   const absent = Number(attendance.absent || 0);
   const late = Number(attendance.late || 0);
 
@@ -143,12 +140,6 @@ const DaysInTermCard = ({
           <Typography fontWeight="700" sx={{ fontSize: '0.85rem', color: 'text.primary' }}>
             Days in the Term
           </Typography>
-          <TermSelect
-            value={termId}
-            onChange={onTermChange}
-            sessionTerms={sessionTerms}
-            size="xs"
-          />
         </Stack>
 
         {loading ? (
@@ -280,11 +271,12 @@ const Analytics = ({
   academics = {},
   attendance = {},
   loading = false,
-  sessionTerms = [],
+  sessions = [],
+  academicSessionId = '',
+  onAcademicSessionChange = () => {},
+  academicTerms = [],
   academicTermId = '',
-  attendanceTermId = '',
   onAcademicTermChange = () => {},
-  onAttendanceTermChange = () => {},
   onCardClick,
 }) => {
   const subjects = Array.isArray(academics.subjects) ? academics.subjects : [];
@@ -319,10 +311,13 @@ const Analytics = ({
                   Your performance across all subjects
                 </Typography>
               </Box>
-              <TermSelect
-                value={academicTermId}
-                onChange={onAcademicTermChange}
-                sessionTerms={sessionTerms}
+              <SessionTermFilter
+                sessions={sessions}
+                sessionId={academicSessionId}
+                onSessionChange={onAcademicSessionChange}
+                terms={academicTerms}
+                termId={academicTermId}
+                onTermChange={onAcademicTermChange}
               />
             </Stack>
 
@@ -336,125 +331,158 @@ const Analytics = ({
               </Typography>
             ) : (
               <Box sx={{ position: 'relative', pt: 0.5, pb: 0.5 }}>
-                <Box sx={{ position: 'relative', height: 135, mb: 3.5, ml: 3.5 }}>
-                  {[100, 75, 50, 25, 0].map((val, idx) => (
-                    <Box
-                      key={val}
-                      sx={{
-                        position: 'absolute',
-                        top: `${idx * 25}%`,
-                        left: 0,
-                        right: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <Typography
+                <Box
+                  sx={{
+                    position: 'relative',
+                    height: BAR_AREA_HEIGHT + LABEL_AREA_HEIGHT,
+                    ml: 3.5,
+                  }}
+                >
+                  {/* Gridlines — positioned as percentages of BAR_AREA_HEIGHT
+                      only, via this fixed-height overlay, so adding room
+                      below for the rotated labels doesn't stretch them. */}
+                  <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: BAR_AREA_HEIGHT }}>
+                    {[100, 75, 50, 25, 0].map((val, idx) => (
+                      <Box
+                        key={val}
                         sx={{
                           position: 'absolute',
-                          left: -30,
-                          fontSize: '0.62rem',
-                          color: 'text.secondary',
-                          fontWeight: 500,
+                          top: `${idx * 25}%`,
+                          left: 0,
+                          right: 0,
+                          display: 'flex',
+                          alignItems: 'center',
                         }}
                       >
-                        {val}%
-                      </Typography>
-                      <Box
-                        sx={{
-                          width: '100%',
-                          borderTop: '1px dashed #F3F4F6',
-                        }}
-                      />
-                    </Box>
-                  ))}
+                        <Typography
+                          sx={{
+                            position: 'absolute',
+                            left: -30,
+                            fontSize: '0.62rem',
+                            color: 'text.secondary',
+                            fontWeight: 500,
+                          }}
+                        >
+                          {val}%
+                        </Typography>
+                        <Box
+                          sx={{
+                            width: '100%',
+                            borderTop: '1px dashed #F3F4F6',
+                          }}
+                        />
+                      </Box>
+                    ))}
+                  </Box>
 
+                  {/* Horizontally scrollable so each subject's bar/label gets
+                      fixed, readable width instead of all of them being
+                      squeezed to fit the card — with more than a handful of
+                      subjects, squeezed labels run into each other. Tall
+                      enough (bars + label area) that overflowY: 'hidden'
+                      never clips the rotated code label below each bar. */}
                   <Box
                     sx={{
                       position: 'absolute',
                       top: 0,
-                      bottom: 0,
                       left: 0,
                       right: 0,
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      justifyContent: 'space-around',
-                      px: 0.5,
+                      height: BAR_AREA_HEIGHT + LABEL_AREA_HEIGHT,
+                      overflowX: 'auto',
+                      overflowY: 'hidden',
                     }}
                   >
-                    {subjects.map((subj, index) => {
-                      const meta = subjectMeta(subj.subject, index);
-                      const IconComponent = meta.icon;
-                      return (
-                        <Tooltip
-                          title={`${subj.subject}: ${Math.round(Number(subj.score || 0))}%`}
-                          placement="top"
-                          arrow
-                          sx={{ cursor: 'pointer' }}
-                        >
-                          <Box
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        height: BAR_AREA_HEIGHT,
+                        width: 'fit-content',
+                        minWidth: '100%',
+                        justifyContent: subjects.length <= 8 ? 'space-around' : 'flex-start',
+                        gap: subjects.length <= 8 ? 0 : 1,
+                        px: 0.5,
+                      }}
+                    >
+                      {subjects.map((subj, index) => {
+                        const color = SUBJECT_COLORS[index % SUBJECT_COLORS.length];
+                        const code = subj.code || subj.subject;
+                        return (
+                          <Tooltip
                             key={subj.subject}
-                            sx={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              height: '100%',
-                              justifyContent: 'flex-end',
-                              width: { xs: 20, sm: 28, md: 32 },
-                              position: 'relative',
-                            }}
+                            title={`${subj.subject}: ${Math.round(Number(subj.score || 0))}%`}
+                            placement="top"
+                            arrow
                           >
-                            <Typography
-                              fontWeight="700"
-                              sx={{
-                                fontSize: '0.62rem',
-                                color: 'text.secondary',
-                                mb: 0.2,
-                              }}
-                            >
-                              {Math.round(Number(subj.score || 0))}%
-                            </Typography>
-
                             <Box
                               sx={{
-                                width: { xs: 12, sm: 16, md: 18 },
-                                height: `${Math.min(100, Number(subj.score || 0))}%`,
-                                bgcolor: meta.color,
-                                borderRadius: '3px 3px 0 0',
-                                transition: 'height 0.3s ease',
-                                '&:hover': { opacity: 0.8 },
-                              }}
-                            />
-
-                            <Box
-                              sx={{
-                                position: 'absolute',
-                                bottom: -30,
                                 display: 'flex',
                                 flexDirection: 'column',
                                 alignItems: 'center',
-                                gap: 0.1,
-                                width: 50,
+                                height: '100%',
+                                justifyContent: 'flex-end',
+                                flexShrink: 0,
+                                width: 36,
+                                position: 'relative',
+                                cursor: 'pointer',
                               }}
                             >
-                              <IconComponent sx={{ fontSize: 11, color: meta.color }} />
                               <Typography
-                                noWrap
+                                fontWeight="700"
                                 sx={{
-                                  fontSize: '0.6rem',
+                                  fontSize: '0.62rem',
                                   color: 'text.secondary',
-                                  fontWeight: 600,
-                                  textAlign: 'center',
-                                  maxWidth: '100%',
+                                  mb: 0.2,
                                 }}
                               >
-                                {subj.subject}
+                                {Math.round(Number(subj.score || 0))}%
                               </Typography>
+
+                              <Box
+                                sx={{
+                                  width: 16,
+                                  height: `${Math.min(100, Number(subj.score || 0))}%`,
+                                  bgcolor: color,
+                                  borderRadius: '3px 3px 0 0',
+                                  transition: 'height 0.3s ease',
+                                  '&:hover': { opacity: 0.8 },
+                                }}
+                              />
+
+                              {/* Rotated subject-code label — the full
+                                  subject name only shows on hover (Tooltip
+                                  above), since many names are too long to
+                                  fit under a bar. */}
+                              <Box
+                                sx={{
+                                  position: 'absolute',
+                                  top: '100%',
+                                  left: 0,
+                                  right: 0,
+                                  display: 'flex',
+                                  justifyContent: 'center',
+                                  mt: 0.75,
+                                }}
+                              >
+                                <Typography
+                                  noWrap
+                                  sx={{
+                                    fontSize: '0.62rem',
+                                    color: 'text.secondary',
+                                    fontWeight: 600,
+                                    transform: 'rotate(-45deg)',
+                                    transformOrigin: 'center',
+                                    maxWidth: 56,
+                                  }}
+                                >
+                                  {code}
+                                </Typography>
+                              </Box>
                             </Box>
-                          </Box>
-                        </Tooltip>
-                      );
-                    })}
+                          </Tooltip>
+                        );
+                      })}
+                    </Box>
                   </Box>
                 </Box>
               </Box>
@@ -479,14 +507,8 @@ const Analytics = ({
           </Box>
         </Card>
 
-        {/* Days in the Term */}
-        <DaysInTermCard
-          attendance={attendance}
-          loading={loading}
-          sessionTerms={sessionTerms}
-          termId={attendanceTermId}
-          onTermChange={onAttendanceTermChange}
-        />
+        {/* Days in the Term — always the active/current session term, no filter */}
+        <DaysInTermCard attendance={attendance} loading={loading} />
       </Stack>
 
       {/* ─── ROW 2: Academic Overview (spans full width) ─── */}

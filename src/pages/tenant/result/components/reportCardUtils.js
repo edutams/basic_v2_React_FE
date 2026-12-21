@@ -273,7 +273,6 @@ export const buildReportProp = (report) => {
     grade_settings: report.grade_settings || [],
     // Signatories resolved from comment_nomenclatures (see above).
     signatures: resolveSignatures(report.comment_nomenclatures),
-    pass_mark: report.pass_mark,
     publish: report.result_publish,
     // Third-term promotion fields (see promotionLine below).
     promotion_recommendation: report.promotion_recommendation || '',

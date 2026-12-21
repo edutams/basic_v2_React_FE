@@ -7,7 +7,6 @@ import { IconEdit } from '@tabler/icons-react';
 import { useTheme } from '@mui/material/styles';
 import GradeSettingsDialog from './GradeSettingsDialog';
 import MarkConfigDialog from './MarkConfigDialog';
-import PassMarkDialog from './PassMarkDialog';
 import resultSetupApi from '@/api/tenant/result-setup/resultSetupApi';
 
 const GradeConfiguration = ({ sessionTermId, refreshKey = 0 }) => {
@@ -21,7 +20,6 @@ const GradeConfiguration = ({ sessionTermId, refreshKey = 0 }) => {
   // Dialog state
   const [gradeDialog, setGradeDialog] = useState({ open: false, division: null, index: -1 });
   const [markDialog, setMarkDialog] = useState({ open: false, division: null, index: -1 });
-  const [passMarkDialog, setPassMarkDialog] = useState({ open: false, division: null, index: -1 });
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const showSnackbar = (message, severity = 'success') => setSnackbar({ open: true, message, severity });
 
@@ -122,27 +120,6 @@ const GradeConfiguration = ({ sessionTermId, refreshKey = 0 }) => {
     setMarkDialog({ open: false, division: null, index: -1 });
   }, [markDialog.division, sessionTermId, fetchConfigurations]);
 
-  const handlePassMarkSave = useCallback(async (passData) => {
-    try {
-      const response = await resultSetupApi.savePassMark({
-        session_term_id: sessionTermId,
-        division_id: passMarkDialog.division.id,
-        pass_mark: passData.statePassMark,
-      });
-
-      if (response.data.status) {
-        await fetchConfigurations();
-        showSnackbar(response.data.message || 'Pass mark saved successfully');
-      } else {
-        showSnackbar(response.data.message || 'Failed to save pass mark', 'error');
-      }
-    } catch (err) {
-      console.error('Failed to save pass mark:', err);
-      showSnackbar('Failed to save pass mark', 'error');
-    }
-    setPassMarkDialog({ open: false, division: null, index: -1 });
-  }, [passMarkDialog.division, sessionTermId, fetchConfigurations]);
-
   if (!sessionTermId) {
     return (
       <Box sx={{ textAlign: 'center', py: 4 }}>
@@ -160,10 +137,9 @@ const GradeConfiguration = ({ sessionTermId, refreshKey = 0 }) => {
           <Table size="small" sx={{ border: '1px solid', borderColor: 'divider' }}>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, width: '15%', bgcolor: isDark ? 'grey.900' : 'grey.50' }}>Division</TableCell>
-                <TableCell sx={{ fontWeight: 700, width: '30%', bgcolor: isDark ? 'grey.900' : 'grey.50' }}>Mark Configuration</TableCell>
-                <TableCell sx={{ fontWeight: 700, width: '15%', bgcolor: isDark ? 'grey.900' : 'grey.50' }}>Pass Mark</TableCell>
-                <TableCell sx={{ fontWeight: 700, width: '40%', bgcolor: isDark ? 'grey.900' : 'grey.50' }}>Grade Settings</TableCell>
+                <TableCell sx={{ fontWeight: 700, width: '20%', bgcolor: isDark ? 'grey.900' : 'grey.50' }}>Division</TableCell>
+                <TableCell sx={{ fontWeight: 700, width: '35%', bgcolor: isDark ? 'grey.900' : 'grey.50' }}>Mark Configuration</TableCell>
+                <TableCell sx={{ fontWeight: 700, width: '45%', bgcolor: isDark ? 'grey.900' : 'grey.50' }}>Grade Settings</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -174,7 +150,6 @@ const GradeConfiguration = ({ sessionTermId, refreshKey = 0 }) => {
                     <Skeleton variant="text" width="80%" />
                     <Skeleton variant="text" width="50%" />
                   </TableCell>
-                  <TableCell><Skeleton variant="text" width="60%" /></TableCell>
                   <TableCell><Skeleton variant="rounded" height={90} /></TableCell>
                 </TableRow>
               ))}
@@ -212,10 +187,9 @@ const GradeConfiguration = ({ sessionTermId, refreshKey = 0 }) => {
           >
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem', width: '15%', bgcolor: isDark ? 'grey.800' : '#F1F5F9', borderBottom: '2px solid', borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#CBD5E1' }}>Division</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem', width: '30%', bgcolor: isDark ? 'grey.800' : '#F1F5F9', borderBottom: '2px solid', borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#CBD5E1' }}>Mark Configuration</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem', width: '15%', bgcolor: isDark ? 'grey.800' : '#F1F5F9', borderBottom: '2px solid', borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#CBD5E1' }}>Pass Mark</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem', width: '40%', bgcolor: isDark ? 'grey.800' : '#F1F5F9', borderBottom: '2px solid', borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#CBD5E1' }}>Grade Settings</TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem', width: '20%', bgcolor: isDark ? 'grey.800' : '#F1F5F9', borderBottom: '2px solid', borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#CBD5E1' }}>Division</TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem', width: '35%', bgcolor: isDark ? 'grey.800' : '#F1F5F9', borderBottom: '2px solid', borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#CBD5E1' }}>Mark Configuration</TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: '0.78rem', width: '45%', bgcolor: isDark ? 'grey.800' : '#F1F5F9', borderBottom: '2px solid', borderColor: isDark ? 'rgba(255,255,255,0.18)' : '#CBD5E1' }}>Grade Settings</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -285,53 +259,6 @@ const GradeConfiguration = ({ sessionTermId, refreshKey = 0 }) => {
                           <IconButton
                             size="small"
                             onClick={() => setMarkDialog({ open: true, division, index })}
-                            sx={{
-                              bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9',
-                              '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.12)' : '#E2E8F0' },
-                            }}
-                          >
-                            <IconEdit size={16} />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    )}
-                  </TableCell>
-
-                  {/* Pass Mark */}
-                  <TableCell>
-                    {division.statePassMark === null || division.statePassMark === undefined ? (
-                      <Alert severity="info" sx={{ py: 0 }}>
-                        Not set
-                        <Tooltip title="Set Pass Mark">
-                          <IconButton size="small" onClick={() => setPassMarkDialog({ open: true, division, index })} sx={{ ml: 0.5 }}>
-                            <IconEdit fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Alert>
-                    ) : (
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
-                        <Box
-                          sx={{
-                            px: 1,
-                            py: 0.5,
-                            borderRadius: '8px',
-                            bgcolor: isDark ? 'rgba(234,179,8,0.15)' : '#FEFCE8',
-                            border: '1px solid',
-                            borderColor: isDark ? 'rgba(234,179,8,0.3)' : '#FEF08A',
-                            display: 'inline-block',
-                          }}
-                        >
-                          <Typography sx={{ fontSize: '0.72rem', color: isDark ? '#fde047' : '#a16207', fontWeight: 600 }}>
-                            Pass Mark
-                          </Typography>
-                          <Typography sx={{ fontSize: '0.95rem', fontWeight: 800, color: isDark ? '#fff' : '#713f12', lineHeight: 1.2 }}>
-                            {division.statePassMark}
-                          </Typography>
-                        </Box>
-                        <Tooltip title="Edit Pass Mark">
-                          <IconButton
-                            size="small"
-                            onClick={() => setPassMarkDialog({ open: true, division, index })}
                             sx={{
                               bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9',
                               '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.12)' : '#E2E8F0' },
@@ -435,15 +362,6 @@ const GradeConfiguration = ({ sessionTermId, refreshKey = 0 }) => {
         onReset={handleMarkReset}
         data={markDialog.division}
         divisionName={markDialog.division?.division_name}
-      />
-
-      <PassMarkDialog
-        open={passMarkDialog.open}
-        onClose={() => setPassMarkDialog({ open: false, division: null, index: -1 })}
-        onSave={handlePassMarkSave}
-        data={passMarkDialog.division}
-        divisionName={passMarkDialog.division?.division_name}
-        isSchoolUser={false}
       />
 
       <Snackbar

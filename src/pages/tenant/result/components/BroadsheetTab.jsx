@@ -684,10 +684,7 @@ const BroadsheetTab = () => {
       rows = rows.filter((s) => s.persisted_class_position === null);
     }
     if (atRiskOnly) {
-      const passMark = sheet?.stats?.pass_mark;
-      rows = rows.filter(
-        (s) => passMark != null && s.student_average != null && s.student_average < passMark,
-      );
+      rows = rows.filter((s) => (s.subjects_failed ?? 0) > (s.subjects_passed ?? 0));
     }
     return rows;
   })();
@@ -1554,9 +1551,7 @@ const BroadsheetTab = () => {
                     : '—'
                 }
                 label="Pass Rate"
-                subtitle={
-                  stats.pass_mark ? `Students at/above ${stats.pass_mark}%` : 'Pass mark not set'
-                }
+                subtitle="Students passing more subjects than they fail"
                 icon={IconAward}
                 colorIndex={3}
                 loading={loading}

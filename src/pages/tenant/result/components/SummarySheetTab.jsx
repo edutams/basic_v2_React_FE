@@ -411,24 +411,29 @@ const SummarySheetTab = () => {
 
   const subjectPerformance = useMemo(() => {
     if (!data) return [];
+    const subjectPassMarks = data.subject_pass_marks || {};
     return subjects
       .filter((s) => s.submitted)
-      .map((s) => ({
-        subject_id: s.subject_id,
-        name: s.subject_name,
-        average: analytics.subject_averages?.[s.subject_id] ?? null,
-        // Pass count for this subject = sum of matrix counts in bands whose
-        // min_score is at/above the term pass mark — lets "Top Performing
-        // Subjects" sort by pass rate too, without another round trip.
-        passCount: analytics.pass_mark != null
-          ? grades.reduce((sum, g, gi) => (
-            (parseFloat(g.min_score) >= parseFloat(analytics.pass_mark))
-              ? sum + (data.matrix?.[s.subject_id]?.[gi] ?? 0)
-              : sum
-          ), 0)
-          : null,
-        total: data.totals?.[s.subject_id] ?? 0,
-      }));
+      .map((s) => {
+        const subjectPassMark = subjectPassMarks[s.subject_id];
+        return {
+          subject_id: s.subject_id,
+          name: s.subject_name,
+          average: analytics.subject_averages?.[s.subject_id] ?? null,
+          // Pass count for this subject = sum of matrix counts in bands whose
+          // min_score is at/above THIS SUBJECT's own pass mark (Curriculum
+          // Setup) — lets "Top Performing Subjects" sort by pass rate too,
+          // without another round trip.
+          passCount: subjectPassMark != null
+            ? grades.reduce((sum, g, gi) => (
+              (parseFloat(g.min_score) >= parseFloat(subjectPassMark))
+                ? sum + (data.matrix?.[s.subject_id]?.[gi] ?? 0)
+                : sum
+            ), 0)
+            : null,
+          total: data.totals?.[s.subject_id] ?? 0,
+        };
+      });
   }, [data, subjects, grades, analytics]);
 
   const [topSortMode, setTopSortMode] = useState('average');

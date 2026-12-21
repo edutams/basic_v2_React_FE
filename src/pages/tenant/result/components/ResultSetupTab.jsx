@@ -96,7 +96,6 @@ const ResultSetupTab = () => {
   const [gradeStats, setGradeStats] = useState({
     total_grades: 0,
     has_config: false,
-    pass_mark: '—',
     subjects: 0,
     mark_range: '—',
   });
@@ -137,7 +136,7 @@ const ResultSetupTab = () => {
   });
   const [syncingConfig, setSyncingConfig] = useState(false);
   const [syncRefreshKey, setSyncRefreshKey] = useState(0);
-  const [gradeStatDetail, setGradeStatDetail] = useState(null); // 'total_grades' | 'pass_mark' | 'subjects' | 'mark_range' | null
+  const [gradeStatDetail, setGradeStatDetail] = useState(null); // 'total_grades' | 'subjects' | 'mark_range' | null
   const [promotionStatDetail, setPromotionStatDetail] = useState(null); // 'programmes' | 'pass_mark' | 'subject_types' | 'total_subjects' | null
   const [expandedProgramme, setExpandedProgramme] = useState(null);
   const [expandedClass, setExpandedClass] = useState(null);
@@ -218,7 +217,6 @@ const ResultSetupTab = () => {
       setGradeStats({
         total_grades: 0,
         has_config: false,
-        pass_mark: '—',
         subjects: 0,
         mark_range: '—',
       });
@@ -386,22 +384,11 @@ const ResultSetupTab = () => {
             reserveProgressRow={false}
           />
           <StatCard
-            count={gradeStats.pass_mark}
-            label="Pass Mark"
-            subtitle={`Minimum passing grade${divisions.length ? ` · ${divisions.length} division${divisions.length === 1 ? '' : 's'}` : ''}`}
-            icon={IconCheck}
-            colorIndex={1}
-            loading={gradeStatsLoading}
-            tooltip="Click to compare the pass mark across divisions"
-            onClick={() => setGradeStatDetail('pass_mark')}
-            reserveProgressRow={false}
-          />
-          <StatCard
             count={gradeStats.subjects}
             label="Subjects"
             subtitle="Distinct, across all programmes & classes"
             icon={IconBook}
-            colorIndex={2}
+            colorIndex={1}
             loading={gradeStatsLoading}
             tooltip="Click to see the subjects by programme, then by class, with each one's real compulsory/optional status"
             onClick={() => setGradeStatDetail('subjects')}
@@ -412,7 +399,7 @@ const ResultSetupTab = () => {
             label="Mark Range"
             subtitle={`Min - Max scores${divisions.length ? ` · ${divisions.length} division${divisions.length === 1 ? '' : 's'}` : ''}`}
             icon={IconHash}
-            colorIndex={3}
+            colorIndex={2}
             loading={gradeStatsLoading}
             tooltip="Click to see the score range per division"
             onClick={() => setGradeStatDetail('mark_range')}
@@ -1271,7 +1258,6 @@ const ResultSetupTab = () => {
       >
         <DialogTitle sx={{ fontWeight: 700 }}>
           {gradeStatDetail === 'total_grades' && 'Grades by Division'}
-          {gradeStatDetail === 'pass_mark' && 'Pass Mark by Division'}
           {gradeStatDetail === 'mark_range' && 'Mark Range by Division'}
           {gradeStatDetail === 'subjects' && 'Subjects by Programme'}
         </DialogTitle>
@@ -1500,7 +1486,6 @@ const ResultSetupTab = () => {
                 <Alert
                   severity={
                     (gradeStatDetail === 'total_grades' && divisionsAgreeOn('grades')) ||
-                    (gradeStatDetail === 'pass_mark' && divisionsAgreeOn('pass_mark')) ||
                     (gradeStatDetail === 'mark_range' && divisionsAgreeOn('mark_range'))
                       ? 'success'
                       : 'warning'
@@ -1511,10 +1496,6 @@ const ResultSetupTab = () => {
                     (divisionsAgreeOn('grades')
                       ? `All ${byDivision.length} divisions use the same grading scale.`
                       : 'Divisions use different grading scales — check each row below.')}
-                  {gradeStatDetail === 'pass_mark' &&
-                    (divisionsAgreeOn('pass_mark')
-                      ? `All ${byDivision.length} divisions share the same pass mark.`
-                      : 'Divisions have different pass marks — check each row below.')}
                   {gradeStatDetail === 'mark_range' &&
                     (divisionsAgreeOn('mark_range')
                       ? `All ${byDivision.length} divisions use the same mark range.`
@@ -1528,11 +1509,6 @@ const ResultSetupTab = () => {
                       <TableCell sx={{ fontWeight: 700 }}>Division</TableCell>
                       {gradeStatDetail === 'total_grades' && (
                         <TableCell sx={{ fontWeight: 700 }}>Grades</TableCell>
-                      )}
-                      {gradeStatDetail === 'pass_mark' && (
-                        <TableCell align="right" sx={{ fontWeight: 700 }}>
-                          Pass Mark
-                        </TableCell>
                       )}
                       {gradeStatDetail === 'mark_range' && (
                         <TableCell align="right" sx={{ fontWeight: 700 }}>
@@ -1561,9 +1537,6 @@ const ResultSetupTab = () => {
                             <TableCell>
                               {row.grades && row.grades.length > 0 ? row.grades.join(', ') : '—'}
                             </TableCell>
-                          )}
-                          {gradeStatDetail === 'pass_mark' && (
-                            <TableCell align="right">{row.pass_mark}</TableCell>
                           )}
                           {gradeStatDetail === 'mark_range' && (
                             <TableCell align="right">{row.mark_range}</TableCell>

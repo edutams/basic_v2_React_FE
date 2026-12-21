@@ -42,9 +42,6 @@ const resultSetupApi = {
   saveGradeSettings: (data) =>
     tenantApi.post('/result-setup/grade-settings', data),
 
-  savePassMark: (data) =>
-    tenantApi.post('/result-setup/pass-mark', data),
-
   resetMarkConfiguration: (data) =>
     tenantApi.delete('/result-setup/mark-configurations/reset', { data }),
 

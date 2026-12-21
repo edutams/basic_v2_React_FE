@@ -38,7 +38,14 @@ const ResultInsightsPanel = ({ report, onViewDetails }) => {
 
   const barOptions = {
     chart: { type: 'bar', toolbar: { show: false }, fontFamily: theme.typography.fontFamily },
-    plotOptions: { bar: { borderRadius: 4, columnWidth: '55%', distributed: true, dataLabels: { position: 'top' } } },
+    plotOptions: {
+      bar: {
+        borderRadius: 4,
+        columnWidth: '55%',
+        distributed: true,
+        dataLabels: { position: 'top' },
+      },
+    },
     colors: sorted.map((s) => (s.overall_total >= PASS_BENCHMARK ? '#22C55E' : '#F59E0B')),
     dataLabels: {
       enabled: true,
@@ -60,10 +67,23 @@ const ResultInsightsPanel = ({ report, onViewDetails }) => {
 
   return (
     <Box sx={{ mb: 2.5 }}>
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 1.5, alignItems: 'stretch' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          gap: 1.5,
+          alignItems: 'stretch',
+        }}
+      >
         <Paper
           elevation={0}
-          sx={{ flex: 1.3, p: 1.5, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}
+          sx={{
+            flex: 1.3,
+            p: 1.5,
+            borderRadius: '10px',
+            border: '1px solid',
+            borderColor: 'divider',
+          }}
         >
           <SectionHeading icon={null} title="Subject Performance (Total Score %)" />
           <Chart options={barOptions} series={barSeries} type="bar" height={230} />
@@ -72,7 +92,13 @@ const ResultInsightsPanel = ({ report, onViewDetails }) => {
         {gradeDistribution.length > 0 && (
           <Paper
             elevation={0}
-            sx={{ flex: 1, p: 1.5, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}
+            sx={{
+              flex: 1,
+              p: 1.5,
+              borderRadius: '10px',
+              border: '1px solid',
+              borderColor: 'divider',
+            }}
           >
             <SectionHeading icon={null} title={`Grade Distribution (${scored.length} Subjects)`} />
 
@@ -97,7 +123,11 @@ const ResultInsightsPanel = ({ report, onViewDetails }) => {
                 <Typography variant="caption" fontWeight={700} color="text.secondary">
                   Grade Average
                 </Typography>
-                <Typography variant="h6" fontWeight={800} sx={{ color: '#7C3AED', lineHeight: 1.1 }}>
+                <Typography
+                  variant="h6"
+                  fontWeight={800}
+                  sx={{ color: '#7C3AED', lineHeight: 1.1 }}
+                >
                   {summary.average_score != null ? `${summary.average_score}%` : '-'}
                 </Typography>
               </Box>
@@ -161,12 +191,16 @@ const ResultInsightsPanel = ({ report, onViewDetails }) => {
             <IconRobotFace size={17} color="#fff" />
           </Box>
 
-          <SectionHeading icon={<IconSparkles size={18} color="#7C3AED" />} title="AI Performance Insight" color="#6D28D9" />
+          <SectionHeading
+            icon={<IconSparkles size={18} color="#7C3AED" />}
+            title="AI Performance Insight"
+            color="#6D28D9"
+          />
           <Typography variant="body2" fontWeight={700} sx={{ flexGrow: 0 }}>
             {insights.ai_insight}
           </Typography>
 
-          {recommendations.length > 0 && (
+          {/* {recommendations.length > 0 && (
             <>
               <Typography variant="body2" fontWeight={800} sx={{ mt: 1.25, color: '#6D28D9' }}>
                 Recommendations:
@@ -181,33 +215,33 @@ const ResultInsightsPanel = ({ report, onViewDetails }) => {
                 ))}
               </Box>
             </>
-          )}
-        </Paper>
-      </Box>
+          )} */}
 
-      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1.5 }}>
-        <Button
-          variant="outlined"
-          startIcon={<IconSparkles size={16} />}
-          onClick={onViewDetails}
-          sx={{
-            borderRadius: 999,
-            borderWidth: 1.5,
-            borderColor: '#7C3AED',
-            color: '#7C3AED',
-            fontWeight: 800,
-            px: 3,
-            bgcolor: isDark ? 'rgba(124,58,237,0.1)' : '#F5F3FF',
-            '&:hover': {
-              borderWidth: 1.5,
-              borderColor: '#6D28D9',
-              bgcolor: isDark ? 'rgba(124,58,237,0.22)' : '#EDE9FE',
-              color: '#6D28D9',
-            },
-          }}
-        >
-          View Detailed Performance Insights
-        </Button>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1.5 }}>
+            <Button
+              variant="outlined"
+              startIcon={<IconSparkles size={16} />}
+              onClick={onViewDetails}
+              sx={{
+                borderRadius: 999,
+                borderWidth: 1.5,
+                borderColor: '#7C3AED',
+                color: '#7C3AED',
+                fontWeight: 800,
+                px: 3,
+                bgcolor: isDark ? 'rgba(124,58,237,0.1)' : '#F5F3FF',
+                '&:hover': {
+                  borderWidth: 1.5,
+                  borderColor: '#6D28D9',
+                  bgcolor: isDark ? 'rgba(124,58,237,0.22)' : '#EDE9FE',
+                  color: '#6D28D9',
+                },
+              }}
+            >
+              View Detailed Performance Insights
+            </Button>
+          </Box>
+        </Paper>
       </Box>
     </Box>
   );

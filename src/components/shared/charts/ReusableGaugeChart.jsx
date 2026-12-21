@@ -13,6 +13,8 @@ const ReusableGaugeChart = ({
   minValue = 0,
   maxValue = 100,
   colorRanges = [],
+  trackWidth = '12%', // NEW: ring thickness
+  hollowSize = '80%',
 }) => {
   const theme = useTheme();
 
@@ -22,8 +24,7 @@ const ReusableGaugeChart = ({
   // radialBar always wants a 0-100 percentage for its series data,
   // so we normalize the actual value against min/max before passing it in.
   const range = maxValue - minValue;
-  const percentage =
-    range > 0 ? ((clampedValue - minValue) / range) * 100 : 0;
+  const percentage = range > 0 ? ((clampedValue - minValue) / range) * 100 : 0;
 
   const getColor = () => {
     if (colorRanges.length > 0) {
@@ -61,14 +62,11 @@ const ReusableGaugeChart = ({
         endAngle: 130,
 
         track: {
-          background:
-            theme.palette.mode === 'dark'
-              ? 'rgba(255,255,255,0.1)'
-              : '#e0e0e0',
+          background: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#e0e0e0',
           // Smaller strokeWidth = thinner ring. Since this is a percentage
           // of the chart's diameter (not a fixed px value), the ring stays
           // proportionally thin no matter what height/width you pass in.
-          strokeWidth: '12%',
+          strokeWidth: trackWidth,
           margin: 5,
         },
 
@@ -76,7 +74,7 @@ const ReusableGaugeChart = ({
           margin: 0,
           // hollow.size + track.strokeWidth should add up to roughly 100%
           // (diameter). Growing this is what makes the ring thin.
-          size: '80%',
+          size: hollowSize,
           background: 'transparent',
         },
 
@@ -139,13 +137,7 @@ const ReusableGaugeChart = ({
         alignItems: 'center',
       }}
     >
-      <Chart
-        options={options}
-        series={series}
-        type="radialBar"
-        height={height}
-        width={width}
-      />
+      <Chart options={options} series={series} type="radialBar" height={height} width={width} />
 
       {subtitle && (
         <Typography
@@ -171,6 +163,8 @@ ReusableGaugeChart.propTypes = {
   width: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   minValue: PropTypes.number,
   maxValue: PropTypes.number,
+  trackWidth: PropTypes.string,
+  hollowSize: PropTypes.string,
   colorRanges: PropTypes.arrayOf(
     PropTypes.shape({
       from: PropTypes.number,

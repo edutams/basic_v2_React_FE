@@ -1,13 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Box,
-  Grid,
-  Stack,
-  Typography,
-  Divider,
-  CircularProgress,
-  useTheme,
-} from '@mui/material';
+import { Box, Grid, Stack, Typography, Divider, CircularProgress, useTheme } from '@mui/material';
 import ReusableGaugeChart from '@/components/shared/charts/ReusableGaugeChart';
 import { EmojiEventsOutlined, CalendarTodayOutlined } from '@mui/icons-material';
 import dayjs from 'dayjs';
@@ -91,7 +83,13 @@ function TeachingEngagementChart() {
     <Box sx={getPanelSx(isDark, theme)}>
       <Box>
         <Typography
-          sx={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3, color: 'text.primary', mb: 1.5 }}
+          sx={{
+            fontWeight: 700,
+            fontSize: 17,
+            letterSpacing: -0.3,
+            color: 'text.primary',
+            mb: 1.5,
+          }}
         >
           Teaching Engagement{' '}
           <Typography component="span" sx={{ color: '#7c3aed', fontWeight: 700, fontSize: 17 }}>
@@ -242,7 +240,12 @@ function TeachingEngagementChart() {
                       {cls.classLabel}
                     </Typography>
                     <Typography
-                      sx={{ fontSize: 9.5, color: 'text.secondary', fontWeight: 500, lineHeight: 1.2 }}
+                      sx={{
+                        fontSize: 9.5,
+                        color: 'text.secondary',
+                        fontWeight: 500,
+                        lineHeight: 1.2,
+                      }}
                     >
                       {cls.subjectLabel}
                     </Typography>
@@ -390,7 +393,9 @@ function DaysInTermChart() {
     <Box sx={getPanelSx(isDark, theme)}>
       <Box>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3, color: 'text.primary' }}>
+          <Typography
+            sx={{ fontWeight: 700, fontSize: 17, letterSpacing: -0.3, color: 'text.primary' }}
+          >
             Days in the Term
           </Typography>
         </Stack>

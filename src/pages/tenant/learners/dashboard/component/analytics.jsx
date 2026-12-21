@@ -156,8 +156,10 @@ const DaysInTermCard = ({ attendance = {}, loading = false }) => {
               <ReusableGaugeChart
                 value={percentageCompleted}
                 label="Completed"
-                height={300}
-                width={250}
+                height={340}
+                width="100%"
+                trackWidth="22%"
+                hollowSize="62%"
                 colorRanges={[{ from: 0, to: 100, color: '#16a34a' }]}
               />
             </Box>
@@ -290,6 +292,7 @@ const Analytics = ({
       {/* ─── ROW 1: Academic Performance & Days in the Term ─── */}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems="stretch">
         {/* Academic Performance */}
+        {/* Academic Performance */}
         <Card
           elevation={0}
           sx={{
@@ -298,32 +301,39 @@ const Analytics = ({
             p: '12px 14px',
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'space-between',
           }}
         >
-          <Box>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
-              <Box>
-                <Typography
-                  fontWeight="700"
-                  sx={{ fontSize: '0.88rem', color: 'text.primary', lineHeight: 1.2 }}
-                >
-                  Academic Performance
-                </Typography>
-                <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary', mt: 0.1 }}>
-                  Your performance across all subjects
-                </Typography>
-              </Box>
-              <SessionTermFilter
-                sessions={sessions}
-                sessionId={academicSessionId}
-                onSessionChange={onAcademicSessionChange}
-                terms={academicTerms}
-                termId={academicTermId}
-                onTermChange={onAcademicTermChange}
-              />
-            </Stack>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+            <Box>
+              <Typography
+                fontWeight="700"
+                sx={{ fontSize: '0.88rem', color: 'text.primary', lineHeight: 1.2 }}
+              >
+                Academic Performance
+              </Typography>
+              <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary', mt: 0.1 }}>
+                Your performance across all subjects
+              </Typography>
+            </Box>
+            <SessionTermFilter
+              sessions={sessions}
+              sessionId={academicSessionId}
+              onSessionChange={onAcademicSessionChange}
+              terms={academicTerms}
+              termId={academicTermId}
+              onTermChange={onAcademicTermChange}
+            />
+          </Stack>
 
+          {/* This area grows to fill the card's height */}
+          <Box
+            sx={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              minHeight: BAR_AREA_HEIGHT + LABEL_AREA_HEIGHT,
+            }}
+          >
             {loading ? (
               <CardSkeleton rows={4} />
             ) : subjects.length === 0 ? (
@@ -333,167 +343,136 @@ const Analytics = ({
                 No results recorded for this term yet.
               </Typography>
             ) : (
-              <Box sx={{ position: 'relative', pt: 0.5, pb: 0.5 }}>
+              <Box sx={{ position: 'relative', flex: 1, ml: 3.5 }}>
+                {/* Gridlines: only cover the bar area (everything above the label strip) */}
                 <Box
                   sx={{
-                    position: 'relative',
-                    height: BAR_AREA_HEIGHT + LABEL_AREA_HEIGHT,
-                    ml: 3.5,
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: LABEL_AREA_HEIGHT,
                   }}
                 >
-                  {/* Gridlines — positioned as percentages of BAR_AREA_HEIGHT
-                      only, via this fixed-height overlay, so adding room
-                      below for the rotated labels doesn't stretch them. */}
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: BAR_AREA_HEIGHT,
-                    }}
-                  >
-                    {[100, 75, 50, 25, 0].map((val, idx) => (
-                      <Box
-                        key={val}
-                        sx={{
-                          position: 'absolute',
-                          top: `${idx * 25}%`,
-                          left: 0,
-                          right: 0,
-                          display: 'flex',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Typography
-                          sx={{
-                            position: 'absolute',
-                            left: -30,
-                            fontSize: '0.62rem',
-                            color: 'text.secondary',
-                            fontWeight: 500,
-                          }}
-                        >
-                          {val}%
-                        </Typography>
-                        <Box
-                          sx={{
-                            width: '100%',
-                            borderTop: '1px dashed #F3F4F6',
-                          }}
-                        />
-                      </Box>
-                    ))}
-                  </Box>
-
-                  {/* Horizontally scrollable so each subject's bar/label gets
-                      fixed, readable width instead of all of them being
-                      squeezed to fit the card — with more than a handful of
-                      subjects, squeezed labels run into each other. Tall
-                      enough (bars + label area) that overflowY: 'hidden'
-                      never clips the rotated code label below each bar. */}
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: BAR_AREA_HEIGHT + LABEL_AREA_HEIGHT,
-                      overflowX: 'auto',
-                      overflowY: 'hidden',
-                    }}
-                  >
+                  {[100, 75, 50, 25, 0].map((val, idx) => (
                     <Box
+                      key={val}
                       sx={{
+                        position: 'absolute',
+                        top: `${idx * 25}%`,
+                        left: 0,
+                        right: 0,
                         display: 'flex',
-                        alignItems: 'flex-end',
-                        height: BAR_AREA_HEIGHT,
-                        width: 'fit-content',
-                        minWidth: '100%',
-                        justifyContent: subjects.length <= 8 ? 'space-around' : 'flex-start',
-                        gap: subjects.length <= 8 ? 0 : 1,
-                        px: 0.5,
+                        alignItems: 'center',
                       }}
                     >
-                      {subjects.map((subj, index) => {
-                        const color = SUBJECT_COLORS[index % SUBJECT_COLORS.length];
-                        const code = subj.code || subj.subject;
-                        return (
-                          <Tooltip
-                            key={subj.subject}
-                            title={`${subj.subject}: ${Math.round(Number(subj.score || 0))}%`}
-                            placement="top"
-                            arrow
+                      <Typography
+                        sx={{
+                          position: 'absolute',
+                          left: -30,
+                          fontSize: '0.62rem',
+                          color: 'text.secondary',
+                          fontWeight: 500,
+                        }}
+                      >
+                        {val}%
+                      </Typography>
+                      <Box sx={{ width: '100%', borderTop: '1px dashed #F3F4F6' }} />
+                    </Box>
+                  ))}
+                </Box>
+
+                {/* Scroll container */}
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    overflowX: 'auto',
+                    overflowY: 'hidden',
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'flex-end',
+                      height: `calc(100% - ${LABEL_AREA_HEIGHT}px)`,
+                      width: 'fit-content',
+                      minWidth: '100%',
+                      justifyContent: subjects.length <= 8 ? 'space-around' : 'flex-start',
+                      gap: subjects.length <= 8 ? 0 : 1,
+                      px: 0.5,
+                    }}
+                  >
+                    {subjects.map((subj, index) => {
+                      const color = SUBJECT_COLORS[index % SUBJECT_COLORS.length];
+                      const code = subj.code || subj.subject;
+                      return (
+                        <Tooltip
+                          key={subj.subject}
+                          title={`${subj.subject}: ${Math.round(Number(subj.score || 0))}%`}
+                          placement="top"
+                          arrow
+                        >
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              height: '100%',
+                              justifyContent: 'flex-end',
+                              flexShrink: 0,
+                              width: 36,
+                              position: 'relative',
+                              cursor: 'pointer',
+                            }}
                           >
+                            <Typography
+                              fontWeight="700"
+                              sx={{ fontSize: '0.62rem', color: 'text.secondary', mb: 0.2 }}
+                            >
+                              {Math.round(Number(subj.score || 0))}%
+                            </Typography>
+
                             <Box
                               sx={{
+                                width: 16,
+                                height: `${Math.min(100, Number(subj.score || 0))}%`,
+                                bgcolor: color,
+                                borderRadius: '3px 3px 0 0',
+                                transition: 'height 0.3s ease',
+                                '&:hover': { opacity: 0.8 },
+                              }}
+                            />
+
+                            <Box
+                              sx={{
+                                position: 'absolute',
+                                top: '100%',
+                                left: 0,
+                                right: 0,
                                 display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                height: '100%',
-                                justifyContent: 'flex-end',
-                                flexShrink: 0,
-                                width: 36,
-                                position: 'relative',
-                                cursor: 'pointer',
+                                justifyContent: 'center',
+                                mt: 0.25,
                               }}
                             >
                               <Typography
-                                fontWeight="700"
+                                noWrap
                                 sx={{
                                   fontSize: '0.62rem',
                                   color: 'text.secondary',
-                                  mb: 0.2,
+                                  fontWeight: 600,
+                                  transform: 'rotate(-45deg)',
+                                  transformOrigin: 'top center',
+                                  maxWidth: 56,
                                 }}
                               >
-                                {Math.round(Number(subj.score || 0))}%
+                                {code}
                               </Typography>
-
-                              <Box
-                                sx={{
-                                  width: 16,
-                                  height: `${Math.min(100, Number(subj.score || 0))}%`,
-                                  bgcolor: color,
-                                  borderRadius: '3px 3px 0 0',
-                                  transition: 'height 0.3s ease',
-                                  '&:hover': { opacity: 0.8 },
-                                }}
-                              />
-
-                              {/* Rotated subject-code label — the full
-                                  subject name only shows on hover (Tooltip
-                                  above), since many names are too long to
-                                  fit under a bar. */}
-                              <Box
-                                sx={{
-                                  position: 'absolute',
-                                  top: '100%',
-                                  left: 0,
-                                  right: 0,
-                                  display: 'flex',
-                                  justifyContent: 'center',
-                                  mt: 0.25,
-                                }}
-                              >
-                                <Typography
-                                  noWrap
-                                  sx={{
-                                    fontSize: '0.62rem',
-                                    color: 'text.secondary',
-                                    fontWeight: 600,
-                                    transform: 'rotate(-45deg)',
-                                    transformOrigin: 'top center',
-                                    maxWidth: 56,
-                                  }}
-                                >
-                                  {code}
-                                </Typography>
-                              </Box>
                             </Box>
-                          </Tooltip>
-                        );
-                      })}
-                    </Box>
+                          </Box>
+                        </Tooltip>
+                      );
+                    })}
                   </Box>
                 </Box>
               </Box>

@@ -905,6 +905,9 @@ const PaymentHistory = () => {
   const [requeryingId, setRequeryingId] = useState(null);
   const [actionAnchorEl, setActionAnchorEl] = useState(null);
   const [activeRow, setActiveRow] = useState(null);
+  const [printMenuAnchorEl, setPrintMenuAnchorEl] = useState(null);
+  const handlePrintMenuOpen = (event) => setPrintMenuAnchorEl(event.currentTarget);
+  const handlePrintMenuClose = () => setPrintMenuAnchorEl(null);
 
   const handleActionMenuOpen = (event, row) => {
     setActionAnchorEl(event.currentTarget);
@@ -1030,13 +1033,16 @@ const PaymentHistory = () => {
     if (!selectedUserId) return;
     setPrinting(true);
     try {
-      const allRows = await fetchAllFilteredTransactions();
+      const allRows = (await fetchAllFilteredTransactions())
+        .slice()
+        .sort((a, b) => new Date(b.trans_date) - new Date(a.trans_date));
       const rowsHtml = allRows
         .map(
           (r, i) => `
           <tr>
             <td>${i + 1}</td>
             <td>${r.trans_date || ''}</td>
+            <td>${r.order_id || ''}</td>
             <td>${r.payment_name || ''}</td>
             <td>${r.pay_option || ''}</td>
             <td>${money(r.amount_paid)}</td>
@@ -1068,7 +1074,7 @@ const PaymentHistory = () => {
             </div>
             <table>
               <thead>
-                <tr><th>#</th><th>Date</th><th>Payment Name</th><th>Type</th><th>Amount</th><th>Status</th><th>Channel</th></tr>
+                <tr><th>#</th><th>Date</th><th>Transaction ID</th><th>Payment Name</th><th>Type</th><th>Amount</th><th>Status</th><th>Channel</th></tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
             </table>
@@ -1469,20 +1475,6 @@ const PaymentHistory = () => {
                       <MenuItem value="DECLINED">Declined</MenuItem>
                     </TextField>
                   </Grid>
-                  {selectedTermId !== 'all' && (
-                    <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
-                      <Button
-                        fullWidth
-                        variant="outlined"
-                        size="small"
-                        startIcon={<PrintOutlinedIcon />}
-                        sx={{ height: '100%' }}
-                        onClick={handlePrintSessionReceipt}
-                      >
-                        Print Term Receipt
-                      </Button>
-                    </Grid>
-                  )}
                 </Grid>
               </Paper>
 
@@ -1529,8 +1521,8 @@ const PaymentHistory = () => {
                     </Typography>
                   )}
 
-                  {!showingMyself && (
-                    <Stack direction="row" spacing={1} sx={{ pb: 1 }}>
+                  <Stack direction="row" spacing={1} sx={{ pb: 1 }}>
+                    {!showingMyself && (
                       <Button
                         variant="outlined"
                         size="small"
@@ -1542,23 +1534,23 @@ const PaymentHistory = () => {
                       >
                         Export
                       </Button>
-                      <Button
-                        variant="contained"
-                        size="small"
-                        startIcon={
-                          printing ? (
-                            <CircularProgress size={14} color="inherit" />
-                          ) : (
-                            <PrintOutlinedIcon />
-                          )
-                        }
-                        onClick={handlePrintStatement}
-                        disabled={printing}
-                      >
-                        Print Statement
-                      </Button>
-                    </Stack>
-                  )}
+                    )}
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={
+                        printing ? (
+                          <CircularProgress size={14} color="inherit" />
+                        ) : (
+                          <PrintOutlinedIcon />
+                        )
+                      }
+                      onClick={handlePrintMenuOpen}
+                      disabled={printing}
+                    >
+                      Print
+                    </Button>
+                  </Stack>
                 </Box>
                 <Divider />
                 <TableContainer sx={{ maxHeight: 560, overflow: 'auto' }}>
@@ -1788,6 +1780,35 @@ const PaymentHistory = () => {
           <MenuItem onClick={() => handleRequery(activeRow)}>
             <RefreshIcon sx={{ mr: 1.5, fontSize: 20, color: '#ed6c02' }} />
             Requery Transaction
+          </MenuItem>
+        )}
+      </Menu>
+
+      <Menu
+        anchorEl={printMenuAnchorEl}
+        open={Boolean(printMenuAnchorEl)}
+        onClose={handlePrintMenuClose}
+        PaperProps={{ sx: { borderRadius: 2, minWidth: 220 } }}
+      >
+        <MenuItem
+          disabled={selectedTermId === 'all'}
+          onClick={() => {
+            handlePrintMenuClose();
+            handlePrintSessionReceipt();
+          }}
+        >
+          <ReceiptLongOutlinedIcon sx={{ mr: 1.5, fontSize: 20 }} />
+          Print Term Receipt
+        </MenuItem>
+        {!showingMyself && (
+          <MenuItem
+            onClick={() => {
+              handlePrintMenuClose();
+              handlePrintStatement();
+            }}
+          >
+            <PrintOutlinedIcon sx={{ mr: 1.5, fontSize: 20 }} />
+            Print Term Statement
           </MenuItem>
         )}
       </Menu>

@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Box,
-  Card,
-  Typography,
-  Stack,
-  Button,
-  IconButton,
-  Skeleton,
-  Tooltip,
-} from '@mui/material';
+import { Box, Card, Typography, Stack, Button, IconButton, Skeleton, Tooltip } from '@mui/material';
 import {
   SchoolOutlined,
   CalendarTodayOutlined,
@@ -73,8 +64,21 @@ const walletCardBase = {
 const StatCardSkeleton = ({ lean = false }) =>
   lean ? (
     <Card elevation={0} sx={{ ...leanCardBase }}>
-      <Skeleton variant="rectangular" width={54} height={54} sx={{ borderRadius: '12px', flexShrink: 0 }} />
-      <Box sx={{ flex: 1, ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+      <Skeleton
+        variant="rectangular"
+        width={54}
+        height={54}
+        sx={{ borderRadius: '12px', flexShrink: 0 }}
+      />
+      <Box
+        sx={{
+          flex: 1,
+          ml: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-end',
+        }}
+      >
         <Skeleton variant="text" width={100} height={16} />
         <Skeleton variant="text" width={80} height={36} sx={{ mt: 0.25 }} />
         <Skeleton variant="text" width={70} height={14} sx={{ mt: 0.25 }} />
@@ -98,11 +102,14 @@ const StatCardSkeleton = ({ lean = false }) =>
 const TrendRow = ({ growth, label }) => {
   const up = Number(growth) >= 0;
   return (
-    <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={0.5} sx={{ mt: 0.75 }}>
-      <Typography
-        fontWeight="600"
-        sx={{ fontSize: '0.8rem', color: up ? '#16A34A' : '#DC2626' }}
-      >
+    <Stack
+      direction="row"
+      alignItems="center"
+      justifyContent="flex-end"
+      spacing={0.5}
+      sx={{ mt: 0.75 }}
+    >
+      <Typography fontWeight="600" sx={{ fontSize: '0.8rem', color: up ? '#16A34A' : '#DC2626' }}>
         {up ? '↑' : '↓'} {Math.abs(Number(growth || 0))}%
       </Typography>
       <Typography sx={{ fontSize: '0.8rem', color: 'text.secondary', fontWeight: 400 }}>
@@ -157,16 +164,25 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
             <SchoolOutlined sx={{ fontSize: 30 }} />
           </Box>
 
-          <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
+          <Box
+            sx={{
+              ml: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              textAlign: 'right',
+            }}
+          >
             <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
               Average Score
             </Typography>
-            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}>
+            <Typography
+              fontWeight="700"
+              sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}
+            >
               {Number(overview.average_score || 0)}%
             </Typography>
-            <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>
-              This Term
-            </Typography>
+            <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>This Term</Typography>
             <TrendRow growth={overview.average_score_growth} label="last term" />
           </Box>
         </Card>
@@ -183,16 +199,25 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
             <CalendarTodayOutlined sx={{ fontSize: 30 }} />
           </Box>
 
-          <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
+          <Box
+            sx={{
+              ml: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              textAlign: 'right',
+            }}
+          >
             <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
               Attendance
             </Typography>
-            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}>
+            <Typography
+              fontWeight="700"
+              sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}
+            >
               {Number(overview.attendance_rate || 0)}%
             </Typography>
-            <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>
-              This Term
-            </Typography>
+            <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>This Term</Typography>
             <TrendRow growth={overview.attendance_growth} label="last term" />
           </Box>
         </Card>
@@ -209,11 +234,22 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
             <AccountBalanceWalletOutlined sx={{ fontSize: 30 }} />
           </Box>
 
-          <Box sx={{ ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
+          <Box
+            sx={{
+              ml: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              textAlign: 'right',
+            }}
+          >
             <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
               Pending Payment
             </Typography>
-            <Typography fontWeight="700" sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}>
+            <Typography
+              fontWeight="700"
+              sx={{ fontSize: '1.9rem', color: 'text.primary', lineHeight: 1.2 }}
+            >
               {formatNaira(overview.outstanding_fees)}
             </Typography>
             <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>
@@ -237,6 +273,13 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
         <Stack direction="row" justifyContent="space-between" alignItems="center">
           <Typography fontWeight="700" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
             My Wallet Account
+            {wallet.account_name && (
+              <Box>
+                <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary', mt: 0.1 }}>
+                  {wallet.account_name}
+                </Typography>
+              </Box>
+            )}
           </Typography>
 
           <Stack direction="row" alignItems="center" spacing={0.5}>
@@ -286,7 +329,10 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                 </Box>
 
                 <Box>
-                  <Typography fontWeight="700" sx={{ fontSize: '0.74rem', color: 'text.primary', lineHeight: 1.1 }}>
+                  <Typography
+                    fontWeight="700"
+                    sx={{ fontSize: '0.74rem', color: 'text.primary', lineHeight: 1.1 }}
+                  >
                     Wallet Account
                   </Typography>
                   <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', mt: 0.1 }}>
@@ -295,7 +341,12 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                 </Box>
               </Stack>
 
-              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 0.3 }}>
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                sx={{ mt: 0.3 }}
+              >
                 <Box>
                   <Typography
                     fontWeight="800"
@@ -309,11 +360,21 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                     }}
                   >
                     {wallet.account_no}
-                    {wallet.bank_name && ` (${wallet.bank_name})`}
+                    {/* {wallet.bank_name && ` (${wallet.bank_name})`} */}
                   </Typography>
-                  {wallet.account_name && (
-                    <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary', mt: 0.1 }}>
-                      {wallet.account_name}
+                  {wallet.bank_name && (
+                    <Typography
+                      fontWeight="800"
+                      sx={{
+                        fontSize: '1.1rem',
+                        color: 'text.primary',
+                        letterSpacing: '0.5px',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      ({wallet.bank_name} Bank)
                     </Typography>
                   )}
                 </Box>
@@ -355,8 +416,11 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
               }}
             >
               <InfoOutlined sx={{ fontSize: 16, color: '#2563EB', mt: 0.1, flexShrink: 0 }} />
-              <Typography sx={{ fontSize: '0.7rem', color: '#1d4ed8', fontWeight: 600, lineHeight: 1.4 }}>
-                A wallet account has not been set up yet. Make a payment to generate your wallet account.
+              <Typography
+                sx={{ fontSize: '0.7rem', color: '#1d4ed8', fontWeight: 600, lineHeight: 1.4 }}
+              >
+                A wallet account has not been set up yet. Make a payment to generate your wallet
+                account.
               </Typography>
             </Box>
           )}

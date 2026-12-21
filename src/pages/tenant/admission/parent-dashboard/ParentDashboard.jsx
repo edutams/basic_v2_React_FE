@@ -161,10 +161,13 @@ const ParentDashboard2 = () => {
     };
   }, [termsReady]);
 
-  useEffect(() => {
+  useEffect(async () => {
     if (!termsReady) return;
     let mounted = true;
-    getParentFinance()
+
+    const active = await fetchActiveSessionTerm();
+    const sessionTermId = active?.status ? active?.data?.session_term_id : null;
+    getParentFinance(sessionTermId)
       .then((res) => {
         if (mounted && res?.status) setFinance(res.data);
       })

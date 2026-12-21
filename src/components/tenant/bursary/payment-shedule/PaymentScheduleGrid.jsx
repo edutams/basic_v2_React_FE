@@ -588,8 +588,17 @@ const PaymentScheduleGrid = ({
     [categoriesList],
   );
 
+  // Guards against out-of-order responses: switching term/class quickly
+  // can leave an older request in flight, and if it resolves after the
+  // newer one it would otherwise overwrite the grid with the previous
+  // term/class's schedules — including their real invoices_count, making
+  // a brand-new term's cells look locked by invoices that don't belong to
+  // it. Only the response matching the latest request is committed.
+  const latestScheduleRequestIdRef = useRef(0);
+
   const loadPaymentSchedules = async (search = '') => {
     if (!sessionId || !activeTermId || !classId) return;
+    const requestId = ++latestScheduleRequestIdRef.current;
     try {
       setLoadingSchedules(true);
       // No pay_option passed — combines Compulsory + Optional, sorted
@@ -602,6 +611,10 @@ const PaymentScheduleGrid = ({
         payType,
         search,
       );
+
+      if (requestId !== latestScheduleRequestIdRef.current) {
+        return;
+      }
 
       if (data?.data && Array.isArray(data.data)) {
         const transformed = data.data.map((paymentName) => {
@@ -660,7 +673,9 @@ const PaymentScheduleGrid = ({
       showSnackbar?.('Failed to load payment schedules', 'error');
       console.error('Error loading schedules:', err);
     } finally {
-      setLoadingSchedules(false);
+      if (requestId === latestScheduleRequestIdRef.current) {
+        setLoadingSchedules(false);
+      }
     }
   };
 

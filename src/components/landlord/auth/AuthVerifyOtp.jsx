@@ -3,7 +3,7 @@ import { Box, Button, TextField, Alert, CircularProgress } from '@mui/material';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import api from '@/api/landlord/landlord_api';
 
-const AuthVerifyOtp = ({ emailProp, onSuccess, resetPath = '/reset_password' }) => {
+const AuthVerifyOtp = ({ emailProp, onSuccess, resetPath = '/agent/reset_password' }) => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 

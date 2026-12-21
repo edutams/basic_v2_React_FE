@@ -24,7 +24,7 @@ const AuthLogin = ({
   title,
   subtitle,
   subtext,
-  forgotPasswordPath = '/forgot_password',
+  forgotPasswordPath = '/agent/forgot_password',
   onForgotPassword,
 }) => {
   const [formData, setFormData] = useState({

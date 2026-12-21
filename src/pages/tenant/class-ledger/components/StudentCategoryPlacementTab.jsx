@@ -356,14 +356,23 @@ const StudentCategoryPlacementTab = () => {
 
   const resetSelection = () => setSelectedRows(new Set());
 
+  // Guards against out-of-order responses: switching class/term quickly
+  // can leave an older request in flight, and if it resolves after the
+  // newer one it would otherwise overwrite the table with the previous
+  // class/term's students. Only the response matching the latest request
+  // is committed.
+  const latestRequestIdRef = useRef(0);
+
   const loadStudents = useCallback(async () => {
     if (!classArmId || !sessionTermId) {
       notify.warning('Please select a programme, class and term');
       return;
     }
+    const requestId = ++latestRequestIdRef.current;
     setLoading(true);
     try {
       const res = await fetchStudentsForClass({ classArmId, sessionTermId });
+      if (requestId !== latestRequestIdRef.current) return;
       if (res?.status) {
         setStudents(res.data.students || []);
         setStats(
@@ -377,9 +386,10 @@ const StudentCategoryPlacementTab = () => {
         resetSelection();
       }
     } catch (err) {
+      if (requestId !== latestRequestIdRef.current) return;
       notify.error('Failed to load students');
     } finally {
-      setLoading(false);
+      if (requestId === latestRequestIdRef.current) setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classArmId, sessionTermId, notify]);

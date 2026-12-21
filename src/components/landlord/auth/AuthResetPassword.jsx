@@ -3,7 +3,7 @@ import { Box, Button, TextField, Alert, CircularProgress } from '@mui/material';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import api from '@/api/landlord/landlord_api';
 
-const AuthResetPassword = ({ emailProp, tokenProp, onSuccess, loginPath = '/login' }) => {
+const AuthResetPassword = ({ emailProp, tokenProp, onSuccess, loginPath = '/agent/login' }) => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 

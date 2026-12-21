@@ -6,7 +6,7 @@ import api from '@/api/landlord/landlord_api';
 import CustomTextField from '@/components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '@/components/forms/theme-elements/CustomFormLabel';
 
-const AuthForgotPassword = ({ loginPath = '/login', verifyOtpPath = '/verify_otp', onBackToLogin, onSuccess }) => {
+const AuthForgotPassword = ({ loginPath = '/agent/login', verifyOtpPath = '/agent/verify_otp', onBackToLogin, onSuccess }) => {
   const resolvedLoginPath = loginPath;
   const resolvedVerifyOtpPath = verifyOtpPath;
 

@@ -330,7 +330,12 @@ const ClassLedger = () => {
     }
   };
 
-  const fetchInFlightRef = React.useRef(false);
+  // Guards against out-of-order responses: a fetch for an older
+  // programme/class/term selection can resolve after a newer one (e.g. the
+  // user switches classes quickly, or the stale request is just slower),
+  // and would otherwise overwrite the table with the previous selection's
+  // data. Only the response matching the latest request is committed.
+  const latestRequestIdRef = React.useRef(0);
 
   const fetchClassLedgerData = async (overrides = {}) => {
     if (!programme || !classLevel) {
@@ -338,7 +343,7 @@ const ClassLedger = () => {
       return;
     }
 
-    fetchInFlightRef.current = true;
+    const requestId = ++latestRequestIdRef.current;
     setLoadingTable(true);
     setLoadingAnalytics(true);
 
@@ -359,20 +364,25 @@ const ClassLedger = () => {
 
       // Fetch Analytics for Stat Cards
       const analyticsRes = await fetchClassLedgerAnalytics(payload);
-      setAnalyticsData(analyticsRes);
 
       // Fetch Table Data
       const tableRes = await getClassStudentsPaymentStatus(payload);
+
+      if (requestId !== latestRequestIdRef.current) return;
+
+      setAnalyticsData(analyticsRes);
       setLedgerData(tableRes.students?.data || []);
       setMeta(tableRes.students);
       setBursarySessionTermId(tableRes.bursary_session_term_id ?? null);
     } catch (error) {
+      if (requestId !== latestRequestIdRef.current) return;
       console.error(error);
       notify.error('Failed to load class ledger data');
     } finally {
-      setLoadingTable(false);
-      setLoadingAnalytics(false);
-      fetchInFlightRef.current = false;
+      if (requestId === latestRequestIdRef.current) {
+        setLoadingTable(false);
+        setLoadingAnalytics(false);
+      }
     }
   };
 

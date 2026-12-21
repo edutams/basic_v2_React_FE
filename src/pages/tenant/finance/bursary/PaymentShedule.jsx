@@ -409,13 +409,17 @@ const PaymentShedule = () => {
     loadSubTerms();
   }, [selectedSession, selectedTerm]);
 
-  // Defaults the Term select to the first term once its list loads (e.g.
-  // after a session change reset it to null) — the Term select itself now
-  // owns this choice; there's no more per-tab term-pill component resolving
-  // it internally.
+  // Defaults the Term select once its list loads (e.g. after a session
+  // change reset it to null) — prefer the term the session/term picker
+  // already resolved as active (`selectedTerm`), then any term this list
+  // itself flags as active, and only then fall back to the first term —
+  // the Term select itself now owns this choice; there's no more per-tab
+  // term-pill component resolving it internally.
   useEffect(() => {
     if (subTerms.length > 0 && !activeSubTermId) {
-      setActiveSubTermId(subTerms[0].term_id);
+      const matchesSelectedTerm = subTerms.find((term) => term.term_id === selectedTerm);
+      const activeTerm = subTerms.find((term) => term.status === 'active');
+      setActiveSubTermId((matchesSelectedTerm || activeTerm || subTerms[0]).term_id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subTerms]);

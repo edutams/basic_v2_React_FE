@@ -79,7 +79,11 @@ const FEE_STYLES = [
   { test: /lesson/i, icon: IconFileText, bg: '#F3E8FF', color: '#9333EA' },
 ];
 const feeStyleFor = (name = '') =>
-  FEE_STYLES.find((s) => s.test.test(name)) || { icon: IconReceipt, bg: '#F1F5F9', color: '#64748B' };
+  FEE_STYLES.find((s) => s.test.test(name)) || {
+    icon: IconReceipt,
+    bg: '#F1F5F9',
+    color: '#64748B',
+  };
 
 // Small coloured icon-in-square badge — same shape the shared StatCard uses
 // internally (40px, 12px radius), reused here for the section headers and
@@ -120,7 +124,9 @@ const PaymentInfoBox = () => (
       ].map((line) => (
         <Stack key={line} direction="row" spacing={1} alignItems="flex-start">
           <IconCircleCheck size={16} color="#16A34A" style={{ marginTop: 2, flexShrink: 0 }} />
-          <Typography sx={{ fontSize: '0.78rem', color: '#1E40AF', lineHeight: 1.5 }}>{line}</Typography>
+          <Typography sx={{ fontSize: '0.78rem', color: '#1E40AF', lineHeight: 1.5 }}>
+            {line}
+          </Typography>
         </Stack>
       ))}
     </Stack>
@@ -130,10 +136,22 @@ const PaymentInfoBox = () => (
 // Breaks the ward's selection down by compulsory vs. optional before the
 // grand total, instead of just showing one lump sum — so a parent can see
 // at a glance how much of what they're about to pay is mandatory.
-const PaymentSummaryCard = ({ compulsoryCount, compulsoryTotal, optionalCount, optionalTotal, totalSelected }) => (
+const PaymentSummaryCard = ({
+  compulsoryCount,
+  compulsoryTotal,
+  optionalCount,
+  optionalTotal,
+  totalSelected,
+}) => (
   <Card
     elevation={0}
-    sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', p: 2 }}
+    sx={{
+      borderRadius: '14px',
+      border: '1px solid',
+      borderColor: '#94a3b8',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+      p: 2,
+    }}
   >
     <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.5 }}>
       <IconBadge icon={IconChartBar} bg="#F3E8FF" color="#9333EA" size={36} />
@@ -185,7 +203,9 @@ const PayNowButton = ({ paying, disabled, onClick, fullWidth = true }) => (
     variant="contained"
     size="large"
     disabled={disabled || paying}
-    startIcon={paying ? <CircularProgress size={18} color="inherit" /> : <IconCreditCard size={20} />}
+    startIcon={
+      paying ? <CircularProgress size={18} color="inherit" /> : <IconCreditCard size={20} />
+    }
     endIcon={!paying ? <IconArrowRight size={18} /> : null}
     onClick={onClick}
     sx={{
@@ -314,7 +334,14 @@ const FeeListCard = ({
           sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700, fontSize: '0.7rem' }}
         />
       ) : (
-        <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary', fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>
+        <Typography
+          sx={{
+            fontSize: '0.78rem',
+            color: 'text.secondary',
+            fontWeight: 600,
+            display: { xs: 'none', sm: 'block' },
+          }}
+        >
           Select any to include
         </Typography>
       )}
@@ -335,7 +362,15 @@ const FeeListCard = ({
       <Typography sx={{ flex: 1, fontSize: '0.72rem', fontWeight: 700, color: 'text.secondary' }}>
         Fee Item
       </Typography>
-      <Typography sx={{ width: 140, textAlign: 'right', fontSize: '0.72rem', fontWeight: 700, color: 'text.secondary' }}>
+      <Typography
+        sx={{
+          width: 140,
+          textAlign: 'right',
+          fontSize: '0.72rem',
+          fontWeight: 700,
+          color: 'text.secondary',
+        }}
+      >
         Amount (₦)
       </Typography>
     </Stack>
@@ -370,10 +405,22 @@ const FeeListCard = ({
               }}
             />
             <IconBadge icon={FeeIcon} bg={bg} color={color} size={40} />
-            <Typography fontWeight={700} sx={{ fontSize: '0.95rem', color: 'text.primary', flex: 1, minWidth: 0 }} noWrap>
+            <Typography
+              fontWeight={700}
+              sx={{ fontSize: '0.95rem', color: 'text.primary', flex: 1, minWidth: 0 }}
+              noWrap
+            >
               {p.payment_name}
             </Typography>
-            <Typography fontWeight={800} sx={{ fontSize: '1.05rem', color: 'text.primary', textAlign: 'right', width: { xs: 'auto', md: 140 } }}>
+            <Typography
+              fontWeight={800}
+              sx={{
+                fontSize: '1.05rem',
+                color: 'text.primary',
+                textAlign: 'right',
+                width: { xs: 'auto', md: 140 },
+              }}
+            >
               {naira(p.payable)}
             </Typography>
           </Box>
@@ -389,7 +436,16 @@ const FeeListCard = ({
 const IconTextCardSkeleton = () => (
   <Card
     elevation={0}
-    sx={{ height: '100%', p: '14px', borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', display: 'flex', alignItems: 'center', gap: 1.5 }}
+    sx={{
+      height: '100%',
+      p: '14px',
+      borderRadius: '14px',
+      border: '1px solid',
+      borderColor: '#94a3b8',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1.5,
+    }}
   >
     <Skeleton variant="circular" width={40} height={40} />
     <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -404,7 +460,12 @@ const FeeRowSkeleton = () => (
     direction="row"
     alignItems="center"
     spacing={1.5}
-    sx={{ py: '12px', borderBottom: '1px solid', borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}
+    sx={{
+      py: '12px',
+      borderBottom: '1px solid',
+      borderColor: 'divider',
+      '&:last-child': { borderBottom: 0 },
+    }}
   >
     <Skeleton variant="circular" width={20} height={20} />
     <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: '12px' }} />
@@ -414,7 +475,10 @@ const FeeRowSkeleton = () => (
 );
 
 const FeeListCardSkeleton = ({ rows }) => (
-  <Card elevation={0} sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', overflow: 'hidden' }}>
+  <Card
+    elevation={0}
+    sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', overflow: 'hidden' }}
+  >
     <Stack direction="row" alignItems="center" spacing={1.25} sx={{ p: '14px 16px' }}>
       <Skeleton variant="circular" width={40} height={40} />
       <Skeleton variant="text" width={150} height={24} />
@@ -431,7 +495,10 @@ const FeeListCardSkeleton = ({ rows }) => (
 );
 
 const PaymentSummaryCardSkeleton = () => (
-  <Card elevation={0} sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', p: 2 }}>
+  <Card
+    elevation={0}
+    sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', p: 2 }}
+  >
     <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.5 }}>
       <Skeleton variant="circular" width={36} height={36} />
       <Skeleton variant="text" width={150} height={22} />
@@ -585,7 +652,9 @@ const PaySchoolFees = () => {
   // Tag each payment with its ward id so a flattened list (used for the
   // mobile "pay everything" bar and the wallet-modal amount) can still tell
   // which ward it belongs to.
-  const allPayments = owingWards.flatMap((w) => (w.payments || []).map((p) => ({ ...p, _wardId: w.id })));
+  const allPayments = owingWards.flatMap((w) =>
+    (w.payments || []).map((p) => ({ ...p, _wardId: w.id })),
+  );
   const selectedCount = allPayments.filter((p) => selected[p.invoice_id]).length;
   const totalSelected = allPayments
     .filter((p) => selected[p.invoice_id])
@@ -689,7 +758,10 @@ const PaySchoolFees = () => {
     setError('');
     try {
       const payload = buildSchedulePayload(activeWardIds);
-      const res = await createPendingPayment({ schedules: payload, payer_user_id: selectedWalletId });
+      const res = await createPendingPayment({
+        schedules: payload,
+        payer_user_id: selectedWalletId,
+      });
       if (res?.success) {
         const paymentData = res.data || [];
         if (paymentData.length === 0) {
@@ -736,7 +808,7 @@ const PaySchoolFees = () => {
 
   return (
     <PageContainer title="Pay School Fees" description="Pay for one or more wards">
-      <Button
+      {/* <Button
         variant="text"
         color="primary"
         startIcon={<ArrowBackIcon />}
@@ -744,12 +816,18 @@ const PaySchoolFees = () => {
         sx={{ mb: 2, textTransform: 'none', fontWeight: 600 }}
       >
         Back to Dashboard
-      </Button>
+      </Button> */}
 
       <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 3 }}>
         <IconBadge icon={IconWallet} bg="#DCFCE7" color="#16A34A" size={48} />
         <Box>
-          <Typography sx={{ fontSize: { xs: '1.25rem', md: '1.5rem' }, fontWeight: 800, color: 'text.primary' }}>
+          <Typography
+            sx={{
+              fontSize: { xs: '1.25rem', md: '1.5rem' },
+              fontWeight: 800,
+              color: 'text.primary',
+            }}
+          >
             Pay School Fees
           </Typography>
           <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary' }}>
@@ -776,7 +854,9 @@ const PaySchoolFees = () => {
             No outstanding payments
           </Typography>
           <Typography variant="body2" sx={{ color: '#9CA3AF', mt: 0.5 }}>
-            {wardIdFilter ? 'All fees for this ward are settled.' : 'All fees for your wards are settled.'}
+            {wardIdFilter
+              ? 'All fees for this ward are settled.'
+              : 'All fees for your wards are settled.'}
           </Typography>
         </Paper>
       ) : (
@@ -784,11 +864,21 @@ const PaySchoolFees = () => {
           <Stack spacing={4}>
             {owingWards.map((ward) => {
               const payments = ward.payments || [];
-              const compulsoryItems = payments.filter((p) => (p.pay_option || 'COMPULSORY') === 'COMPULSORY');
-              const optionalItems = payments.filter((p) => (p.pay_option || 'COMPULSORY') !== 'COMPULSORY');
-              const compulsoryTotal = compulsoryItems.reduce((s, p) => s + (Number(p.payable) || 0), 0);
+              const compulsoryItems = payments.filter(
+                (p) => (p.pay_option || 'COMPULSORY') === 'COMPULSORY',
+              );
+              const optionalItems = payments.filter(
+                (p) => (p.pay_option || 'COMPULSORY') !== 'COMPULSORY',
+              );
+              const compulsoryTotal = compulsoryItems.reduce(
+                (s, p) => s + (Number(p.payable) || 0),
+                0,
+              );
               const optionalSelectedItems = optionalItems.filter((p) => selected[p.invoice_id]);
-              const optionalSelectedTotal = optionalSelectedItems.reduce((s, p) => s + (Number(p.payable) || 0), 0);
+              const optionalSelectedTotal = optionalSelectedItems.reduce(
+                (s, p) => s + (Number(p.payable) || 0),
+                0,
+              );
               const wardSelectedCount = payments.filter((p) => selected[p.invoice_id]).length;
               const wardTotalPayable = payments.reduce((s, p) => s + (Number(p.payable) || 0), 0);
               const wardSelected = payments
@@ -798,7 +888,8 @@ const PaySchoolFees = () => {
               const { session, term } = parseSessionLabel(payments[0]?.session_label);
               const compulsoryId = `compulsory-fees-${ward.id}`;
               const optionalId = `optional-fees-${ward.id}`;
-              const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              const scrollTo = (id) =>
+                document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
               return (
                 <Box key={ward.id}>
@@ -819,15 +910,34 @@ const PaySchoolFees = () => {
                           gap: 1.5,
                         }}
                       >
-                        <Avatar sx={{ width: 40, height: 40, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700, flexShrink: 0 }}>
+                        <Avatar
+                          sx={{
+                            width: 40,
+                            height: 40,
+                            bgcolor: '#DBEAFE',
+                            color: '#1E40AF',
+                            fontWeight: 700,
+                            flexShrink: 0,
+                          }}
+                        >
                           {initialsOf(ward.name)}
                         </Avatar>
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography fontWeight={700} sx={{ fontSize: '0.88rem', color: 'text.primary' }} noWrap>
+                          <Typography
+                            fontWeight={700}
+                            sx={{ fontSize: '0.88rem', color: 'text.primary' }}
+                            noWrap
+                          >
                             {ward.name}
                           </Typography>
-                          <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary', lineHeight: 1.4 }}>
-                            {[payments[0]?.class_name, session && `Session: ${session}`, term && `Term: ${term}`]
+                          <Typography
+                            sx={{ fontSize: '0.7rem', color: 'text.secondary', lineHeight: 1.4 }}
+                          >
+                            {[
+                              payments[0]?.class_name,
+                              session && `Session: ${session}`,
+                              term && `Term: ${term}`,
+                            ]
                               .filter(Boolean)
                               .join(' | ')}
                           </Typography>
@@ -881,7 +991,11 @@ const PaySchoolFees = () => {
                   {/* Fee list (left) and Payment Summary / Payment Information / Pay Now (right), side by side */}
                   <Grid container spacing={1.5}>
                     <Grid size={{ xs: 12, md: 7 }}>
-                      <Stack direction="row" spacing={1.25} sx={{ mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
+                      <Stack
+                        direction="row"
+                        spacing={1.25}
+                        sx={{ mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}
+                      >
                         <FeeTabPill
                           icon={IconSchool}
                           label="Compulsory Fees"
@@ -946,7 +1060,9 @@ const PaySchoolFees = () => {
                         <PaymentInfoBox />
 
                         <PayNowButton
-                          paying={paying && activeWardIds.length === 1 && activeWardIds[0] === ward.id}
+                          paying={
+                            paying && activeWardIds.length === 1 && activeWardIds[0] === ward.id
+                          }
                           disabled={wardSelected <= 0 || paying || walletsLoading}
                           onClick={() => handlePayWard(ward.id)}
                         />
@@ -963,27 +1079,27 @@ const PaySchoolFees = () => {
 
           {/* ── Mobile-only sticky bar: pays everything selected across every owing ward ── */}
           {owingWards.length > 0 && (
-          <Paper
-            elevation={3}
-            sx={{
-              display: { xs: 'flex', md: 'none' },
-              position: 'sticky',
-              bottom: 0,
-              zIndex: 10,
-              mt: 3,
-              p: 2,
-              borderRadius: '14px 14px 0 0',
-              boxShadow: '0 -4px 16px rgba(0,0,0,0.1)',
-            }}
-          >
-            <PayNowContent
-              totalSelected={totalSelected}
-              selectedCount={selectedCount}
-              paying={paying && activeWardIds.length !== 1}
-              disabled={totalSelected <= 0 || paying || walletsLoading}
-              onClick={handlePayAll}
-            />
-          </Paper>
+            <Paper
+              elevation={3}
+              sx={{
+                display: { xs: 'flex', md: 'none' },
+                position: 'sticky',
+                bottom: 0,
+                zIndex: 10,
+                mt: 3,
+                p: 2,
+                borderRadius: '14px 14px 0 0',
+                boxShadow: '0 -4px 16px rgba(0,0,0,0.1)',
+              }}
+            >
+              <PayNowContent
+                totalSelected={totalSelected}
+                selectedCount={selectedCount}
+                paying={paying && activeWardIds.length !== 1}
+                disabled={totalSelected <= 0 || paying || walletsLoading}
+                onClick={handlePayAll}
+              />
+            </Paper>
           )}
         </Box>
       )}

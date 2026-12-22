@@ -387,13 +387,25 @@ const InvoiceStudentsView = () => {
     const student = optionalModalStudent;
     const userId = student.user_id;
     const invoiceNumber = student.compulsory_invoice_number;
+    const optionPaymentIds = [...selectedOptionalIds];
 
-    // Check if invoice has been generated (need invoice_number)
+    // No compulsory invoice yet — nothing to attach these to on the
+    // backend. Just hold the selection locally (same map
+    // handleConfirmGenerateInvoice already reads per student) so it's
+    // included the moment this student's invoice is actually generated,
+    // instead of forcing optional items to be a separate step after.
     if (!invoiceNumber) {
+      const totalAmount = optionalPaymentList
+        .flatMap((g) => g.options)
+        .filter((opt) => optionPaymentIds.includes(opt.option_id))
+        .reduce((sum, opt) => sum + (Number(opt.amount) || 0), 0);
+
+      setStudentSelectedOptionIds((prev) => ({ ...prev, [userId]: optionPaymentIds }));
+      setStudentOptionalAmounts((prev) => ({ ...prev, [userId]: totalAmount }));
       handleCloseOptionalModal();
       setInvoiceResult({
-        success: false,
-        message: 'No invoice generated yet for this student. Please generate an invoice first.',
+        success: true,
+        message: 'Optional items selected — they\u2019ll be included when this student\u2019s invoice is generated.',
       });
       return;
     }
@@ -402,8 +414,6 @@ const InvoiceStudentsView = () => {
     handleCloseOptionalModal();
 
     try {
-      const optionPaymentIds = [...selectedOptionalIds];
-
       const res = await saveStudentOptionalPayments({
         invoice_number: Number(invoiceNumber),
         user_id: userId,
@@ -1084,7 +1094,6 @@ const InvoiceStudentsView = () => {
                                 e.stopPropagation();
                                 handleOpenOptionalModal(student);
                               }}
-                              disabled={!student.compulsory_invoice_number}
                               sx={{
                                 textTransform: 'none',
                                 fontWeight: 600,

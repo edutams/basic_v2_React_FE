@@ -40,6 +40,19 @@ export const fetchPrintReceipt = async ({ order_id, bulk_order_id, user_id, sess
     return res.data;
 };
 
+// Real PDF binary from the backend (BursaryReceiptPdfService), not the
+// JSON printReceipt() above feeds to the in-app printable page — used by
+// "Download Receipt" to actually save a file, instead of faking a download
+// client-side via window.print().
+export const downloadReceiptPdf = async ({ order_id, bulk_order_id, user_id, session_term_id }) => {
+    const res = await api.post(
+        '/bursary/transactions/download_receipt',
+        { order_id, bulk_order_id, user_id, session_term_id },
+        { responseType: 'blob' },
+    );
+    return res.data;
+};
+
 export const checkTransactionStatus = async (id) => {
     const res = await api.get('/bursary/transactions/update_status', {
         params: { id },

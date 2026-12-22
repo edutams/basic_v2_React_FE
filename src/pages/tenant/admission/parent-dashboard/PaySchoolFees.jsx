@@ -51,6 +51,7 @@ import PageContainer from '@/components/container/PageContainer';
 import StatCard from '@/components/shared/StatCard';
 import { fetchParentPayments } from '@/api/tenant/bursary/classLedger';
 import { createPendingPayment } from '@/api/tenant/bursary/bursaryPayment';
+import { downloadReceiptPdf } from '@/api/tenant/bursary/transactionApi';
 import { getParentPaymentWallets } from '@/api/tenant/admission/admissionApi';
 import { makePayment } from '@/utils/paymentGateway';
 import { useNotification } from '@/hooks/useNotification';
@@ -277,16 +278,37 @@ const DetailLine = ({ icon: Icon, label, value, isLast }) => (
 // same student-info header, but a success banner + fee summary + the last
 // payment's receipt details instead of a checkbox list to pay.
 const PaidWardCard = ({ ward }) => {
+  const notify = useNotification();
   const { session, term } = parseSessionLabel(ward.session_label);
   const lastPayment = ward.last_payment;
+  const [downloading, setDownloading] = useState(false);
 
-  const openReceipt = (autoprint) => {
-    const token = encodeLinkParams({
-      user_id: ward.id,
-      session_term_id: ward.session_term_id,
-      ...(autoprint ? { autoprint: true } : {}),
-    });
+  const openReceipt = () => {
+    const token = encodeLinkParams({ user_id: ward.id, session_term_id: ward.session_term_id });
     window.open(`/bursary/transactions/print_receipt?t=${token}`, '_blank', 'noopener,noreferrer');
+  };
+
+  // Real backend-generated PDF (BursaryReceiptPdfService, via a proper
+  // `attachment` download) — not a frontend trick like opening the print
+  // page and calling window.print().
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      const blob = await downloadReceiptPdf({ user_id: ward.id, session_term_id: ward.session_term_id });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `receipt-${ward.name || ward.id}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to download receipt:', err);
+      notify.error('Failed to download receipt');
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (
@@ -383,7 +405,7 @@ const PaidWardCard = ({ ward }) => {
       </Box>
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 4, sm: 4 }}>
           <StatCard
             align="left"
             icon={IconWallet}
@@ -395,7 +417,7 @@ const PaidWardCard = ({ ward }) => {
             sx={{ height: '100%' }}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 4, sm: 4 }}>
           <StatCard
             align="left"
             icon={IconCreditCard}
@@ -407,7 +429,7 @@ const PaidWardCard = ({ ward }) => {
             sx={{ height: '100%' }}
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 4 }}>
+        <Grid size={{ xs: 4, sm: 4 }}>
           <StatCard
             align="left"
             icon={IconCircleCheck}
@@ -478,8 +500,9 @@ const PaidWardCard = ({ ward }) => {
               fullWidth
               variant="contained"
               size="large"
-              startIcon={<IconFileDownload size={18} />}
-              onClick={() => openReceipt(true)}
+              disabled={downloading}
+              startIcon={downloading ? <CircularProgress size={16} color="inherit" /> : <IconFileDownload size={18} />}
+              onClick={handleDownload}
               sx={{
                 py: 1.2,
                 fontWeight: 700,
@@ -493,14 +516,14 @@ const PaidWardCard = ({ ward }) => {
                 '&:hover': { bgcolor: '#3b1572' },
               }}
             >
-              Download Receipt
+              {downloading ? 'Downloading…' : 'Download Receipt'}
             </Button>
             <Button
               fullWidth
               variant="outlined"
               size="large"
               startIcon={<IconEye size={18} />}
-              onClick={() => openReceipt(false)}
+              onClick={openReceipt}
               sx={{
                 py: 1.2,
                 fontWeight: 700,
@@ -834,7 +857,7 @@ const PaySchoolFees = () => {
                 <Box key={ward.id}>
                   {/* Student info + stat row — full width, not squeezed into the left column */}
                   <Grid container spacing={1.5} sx={{ mb: 2 }} alignItems="stretch">
-                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                    <Grid size={{ xs: 12, md: 3 }}>
                       <Card
                         elevation={0}
                         sx={{
@@ -864,7 +887,7 @@ const PaySchoolFees = () => {
                         </Box>
                       </Card>
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                    <Grid size={{ xs: 4, md: 3 }}>
                       <StatCard
                         align="left"
                         icon={IconWallet}
@@ -876,7 +899,7 @@ const PaySchoolFees = () => {
                         sx={{ height: '100%' }}
                       />
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                    <Grid size={{ xs: 4, md: 3 }}>
                       <StatCard
                         align="left"
                         icon={IconCircleCheck}
@@ -888,7 +911,7 @@ const PaySchoolFees = () => {
                         sx={{ height: '100%' }}
                       />
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                    <Grid size={{ xs: 4, md: 3 }}>
                       <StatCard
                         align="left"
                         icon={IconWallet}

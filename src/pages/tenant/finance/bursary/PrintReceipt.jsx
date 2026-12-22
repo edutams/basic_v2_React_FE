@@ -77,7 +77,7 @@ const DetailRow = ({ icon, label, value, big, sub, isLast }) => (
 const PrintReceipt = () => {
   const [searchParams] = useSearchParams();
   const linkParams = decodeLinkParams(searchParams.get('t'));
-  const { order_id, bulk_order_id, user_id, session_term_id, autoprint } = linkParams;
+  const { order_id, bulk_order_id, user_id, session_term_id } = linkParams;
 
   const [receiptData, setReceiptData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -97,14 +97,6 @@ const PrintReceipt = () => {
       .then((res) => {
         if (res.status === true && res.data) {
           setReceiptData(res.data);
-          // "Download Receipt" (Pay School Fees' fully-paid view) links here
-          // with autoprint=1 — there's no separate binary PDF endpoint, so
-          // the closest real "download" is popping the browser's own print
-          // dialog immediately, where Save as PDF is a native option. Give
-          // the receipt a tick to actually paint before printing it.
-          if (autoprint) {
-            setTimeout(() => window.print(), 300);
-          }
         } else {
           setError(res.message || 'Receipt not found.');
         }

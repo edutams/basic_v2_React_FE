@@ -178,6 +178,18 @@ export const getParentWards = async (sessionTermId = null) => {
   return response.data;
 };
 
+// Create (or fetch, if one already exists) a ward's SkoolPay wallet
+export const createWardWallet = async (wardId) => {
+  const response = await api.post('/admission/parent/create_ward_wallet', { ward_id: wardId });
+  return response.data;
+};
+
+// Create (or fetch, if one already exists) the logged-in guardian's own wallet
+export const createParentWallet = async () => {
+  const response = await api.post('/admission/parent/create_parent_wallet');
+  return response.data;
+};
+
 // Open admission batches for the parent dashboard
 export const getParentBatches = async (sessionTermId = null) => {
   const response = await api.get('/admission/parent/batches', { params: parentParams(sessionTermId) });

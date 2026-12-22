@@ -19,6 +19,7 @@ import ReceiptOutlinedIcon from '@mui/icons-material/ReceiptOutlined';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import WardPaymentHistoryModal from './ward-payment-history-modal';
+import WalletActionModal from './wallet-action-modal';
 
 function GaugeRing({ value, label, color }) {
   return (
@@ -77,8 +78,9 @@ const initialsOf = (name = '') =>
     .join('')
     .toUpperCase() || 'W';
 
-const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
+const WardCard = ({ ward, onSelect, isSelected, onViewPayments, onWalletCreated }) => {
   const navigate = useNavigate();
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
 
   return (
     <Card
@@ -316,7 +318,7 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
           >
             <Typography sx={{ fontSize: 10.5, fontWeight: 600, color: '#1d4ed8', lineHeight: 1.4 }}>
               ℹ️ A wallet account has not been generated for{' '}
-              {ward.name.split(' ').slice(0, 2).join(' ')}, make payment to generate.
+              {ward.name.split(' ').slice(0, 2).join(' ')} yet. Tap Create Wallet below to set one up.
             </Typography>
           </Box>
         )}
@@ -382,7 +384,10 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
           size="small"
           disableElevation
           startIcon={<AddCircleOutlineIcon sx={{ fontSize: 14 }} />}
-          onClick={() => navigate(`/pay-school-fees?t=${encodeLinkParams({ ward_id: ward.id })}`)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setWalletModalOpen(true);
+          }}
           sx={{
             flex: 1,
             borderRadius: '7px',
@@ -397,14 +402,31 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
             '&:hover': { opacity: 0.9 },
           }}
         >
-          Fund Wallet
+          {ward.walletAccount ? 'Fund Wallet' : 'Create Wallet'}
         </Button>
       </Stack>
+
+      <WalletActionModal
+        open={walletModalOpen}
+        onClose={() => setWalletModalOpen(false)}
+        ownerName={ward.name.split(' ').slice(0, 2).join(' ')}
+        wardId={ward.id}
+        existingWallet={
+          ward.walletAccount
+            ? {
+                account_number: ward.walletAccount,
+                bank_name: ward.walletBankName,
+                balance: ward.walletBalance,
+              }
+            : null
+        }
+        onWalletCreated={(walletData) => onWalletCreated && onWalletCreated(ward.id, walletData)}
+      />
     </Card>
   );
 };
 
-const MyWards = ({ wards = [], loading = false, selectedWard, onSelectWard }) => {
+const MyWards = ({ wards = [], loading = false, selectedWard, onSelectWard, onWalletCreated }) => {
   const [startIndex, setStartIndex] = useState(0);
   const [paymentHistoryWard, setPaymentHistoryWard] = useState(null);
 
@@ -527,6 +549,7 @@ const MyWards = ({ wards = [], loading = false, selectedWard, onSelectWard }) =>
                 isSelected={selectedWard?.id === ward.id && selectedWard?.class === ward.class}
                 onSelect={onSelectWard}
                 onViewPayments={setPaymentHistoryWard}
+                onWalletCreated={onWalletCreated}
               />
             ))}
           </Box>

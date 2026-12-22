@@ -225,6 +225,20 @@ const ParentDashboard2 = () => {
             loading={loadingWards}
             selectedWard={selectedWard}
             onSelectWard={setSelectedWard}
+            onWalletCreated={(wardId, walletData) =>
+              setWards((prev) =>
+                prev.map((w) =>
+                  w.id === wardId
+                    ? {
+                        ...w,
+                        walletAccount: walletData.account_number,
+                        walletBankName: walletData.bank_name,
+                        walletBalance: walletData.balance,
+                      }
+                    : w,
+                ),
+              )
+            }
           />
 
           <QuickActions
@@ -256,6 +270,14 @@ const ParentDashboard2 = () => {
             bankName={finance?.walletBankName}
             walletBalance={finance?.walletBalance}
             parentName={[user?.fname, user?.lname].filter(Boolean).join(' ')}
+            onWalletCreated={(walletData) =>
+              setFinance((prev) => ({
+                ...prev,
+                walletAccount: walletData.account_number,
+                walletBankName: walletData.bank_name,
+                walletBalance: walletData.balance,
+              }))
+            }
           />
           <TermCalendar {...termInfo} />
           <ActivityLogs />

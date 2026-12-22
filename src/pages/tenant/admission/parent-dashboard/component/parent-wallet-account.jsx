@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Box, Card, Typography, Stack, Button, IconButton, useTheme } from '@mui/material';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import WalletTransactionsModal from './wallet-transactions-modal';
+import WalletActionModal from './wallet-action-modal';
 
-const ParentWalletAccount = ({ totalPayable = 0, accountNumber, bankName, walletBalance, parentName }) => {
-  const navigate = useNavigate();
+const ParentWalletAccount = ({
+  totalPayable = 0,
+  accountNumber,
+  bankName,
+  walletBalance,
+  parentName,
+  onWalletCreated,
+}) => {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
   const [transactionsOpen, setTransactionsOpen] = useState(false);
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
 
   return (
     <>
@@ -119,7 +126,8 @@ const ParentWalletAccount = ({ totalPayable = 0, accountNumber, bankName, wallet
             }}
           >
             <Typography sx={{ fontSize: 10.5, fontWeight: 600, color: '#1d4ed8', lineHeight: 1.4 }}>
-              ℹ️ A wallet account has not been generated for {parentName || 'you'}, make payment to generate.
+              ℹ️ A wallet account has not been generated for {parentName || 'you'} yet. Tap Create Wallet below to
+              set one up.
             </Typography>
           </Box>
         )}
@@ -132,7 +140,7 @@ const ParentWalletAccount = ({ totalPayable = 0, accountNumber, bankName, wallet
           size="small"
           disableElevation
           startIcon={<AddCircleOutlineIcon sx={{ fontSize: 14 }} />}
-          onClick={() => navigate('/pay-school-fees')}
+          onClick={() => setWalletModalOpen(true)}
           sx={{
             flex: 1,
             borderRadius: '7px',
@@ -148,7 +156,7 @@ const ParentWalletAccount = ({ totalPayable = 0, accountNumber, bankName, wallet
             '&:hover': { bgcolor: '#1d4ed8' },
           }}
         >
-          Fund Wallet
+          {accountNumber ? 'Fund Wallet' : 'Create Wallet'}
         </Button>
         <Button
           variant="outlined"
@@ -186,6 +194,14 @@ const ParentWalletAccount = ({ totalPayable = 0, accountNumber, bankName, wallet
       </Stack>
     </Card>
     <WalletTransactionsModal open={transactionsOpen} onClose={() => setTransactionsOpen(false)} />
+    <WalletActionModal
+      open={walletModalOpen}
+      onClose={() => setWalletModalOpen(false)}
+      ownerName={parentName}
+      wardId={null}
+      existingWallet={accountNumber ? { account_number: accountNumber, bank_name: bankName, balance: walletBalance } : null}
+      onWalletCreated={onWalletCreated}
+    />
     </>
   );
 };

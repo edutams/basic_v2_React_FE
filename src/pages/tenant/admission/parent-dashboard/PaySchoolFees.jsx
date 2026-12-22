@@ -258,40 +258,11 @@ const PayNowContent = ({ totalSelected, selectedCount, paying, disabled, onClick
   </Stack>
 );
 
-// One fee-type pill — "Compulsory Fees (4)" / "Optional Fees (3)" — purely
-// a quick-jump control (scrolls its own section into view); both sections
-// are always rendered below, never hidden behind a real tab switch, so
-// nothing about selection state depends on which pill was clicked last.
-const FeeTabPill = ({ icon: Icon, label, count, active, onClick }) => (
-  <Button
-    onClick={onClick}
-    startIcon={<Icon size={18} />}
-    sx={{
-      textTransform: 'none',
-      fontWeight: 700,
-      fontSize: '0.85rem',
-      borderRadius: '10px',
-      px: 2,
-      py: 1,
-      bgcolor: active ? '#9333EA' : '#ffffff',
-      color: active ? '#ffffff' : 'text.primary',
-      border: '1px solid',
-      borderColor: active ? '#9333EA' : '#D1D5DB',
-      transition: 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease',
-      '&:hover': {
-        bgcolor: active ? '#7E22CE' : '#F3E8FF',
-        borderColor: '#9333EA',
-        boxShadow: '0 2px 6px rgba(147,51,234,0.2)',
-      },
-    }}
-  >
-    {label} ({count})
-  </Button>
-);
-
 // One fee-type card — "Compulsory Fees" or "Optional Fees" — same row
-// layout either way, just different header chip/copy and whether its
-// checkboxes are locked on.
+// layout either way, just different header copy. Compulsory items start
+// pre-selected (see the `defaults` map in loadPayments()) but — like
+// optional ones — can still be unchecked, for a parent who wants to pay
+// only some of what's due right now.
 const FeeListCard = ({
   id,
   icon: Icon,
@@ -299,7 +270,7 @@ const FeeListCard = ({
   iconColor,
   title,
   items,
-  locked,
+  compulsory,
   selected,
   onToggle,
 }) => (
@@ -326,7 +297,7 @@ const FeeListCard = ({
         sx={{ bgcolor: '#F3E8FF', color: '#9333EA', fontWeight: 700, fontSize: '0.7rem' }}
       />
       <Box sx={{ flex: 1 }} />
-      {locked ? (
+      {compulsory ? (
         <Chip
           icon={<IconCircleCheck size={14} />}
           label="Required (Pre-selected)"
@@ -381,27 +352,25 @@ const FeeListCard = ({
         return (
           <Box
             key={p.invoice_id}
-            onClick={() => !locked && onToggle(p.invoice_id)}
+            onClick={() => onToggle(p.invoice_id)}
             sx={{
               display: 'flex',
               alignItems: 'center',
               gap: 1.5,
               py: '12px',
-              cursor: locked ? 'default' : 'pointer',
+              cursor: 'pointer',
               borderBottom: '1px solid',
               borderColor: 'divider',
               '&:last-child': { borderBottom: 0 },
-              '&:hover': locked ? {} : { bgcolor: 'action.hover' },
+              '&:hover': { bgcolor: 'action.hover' },
             }}
           >
             <Checkbox
               size="small"
-              checked={locked ? true : !!selected[p.invoice_id]}
-              disabled={locked}
+              checked={!!selected[p.invoice_id]}
               sx={{
                 color: '#9333EA',
                 '&.Mui-checked': { color: '#9333EA' },
-                '&.Mui-disabled.Mui-checked': { color: '#9333EA' },
               }}
             />
             <IconBadge icon={FeeIcon} bg={bg} color={color} size={40} />
@@ -888,8 +857,6 @@ const PaySchoolFees = () => {
               const { session, term } = parseSessionLabel(payments[0]?.session_label);
               const compulsoryId = `compulsory-fees-${ward.id}`;
               const optionalId = `optional-fees-${ward.id}`;
-              const scrollTo = (id) =>
-                document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
               return (
                 <Box key={ward.id}>
@@ -991,27 +958,6 @@ const PaySchoolFees = () => {
                   {/* Fee list (left) and Payment Summary / Payment Information / Pay Now (right), side by side */}
                   <Grid container spacing={1.5}>
                     <Grid size={{ xs: 12, md: 7 }}>
-                      <Stack
-                        direction="row"
-                        spacing={1.25}
-                        sx={{ mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}
-                      >
-                        <FeeTabPill
-                          icon={IconSchool}
-                          label="Compulsory Fees"
-                          count={compulsoryItems.length}
-                          active
-                          onClick={() => scrollTo(compulsoryId)}
-                        />
-                        <FeeTabPill
-                          icon={IconStack2}
-                          label="Optional Fees"
-                          count={optionalItems.length}
-                          active={false}
-                          onClick={() => scrollTo(optionalId)}
-                        />
-                      </Stack>
-
                       <Stack spacing={1.5}>
                         {compulsoryItems.length > 0 && (
                           <FeeListCard
@@ -1021,7 +967,7 @@ const PaySchoolFees = () => {
                             iconColor="#9333EA"
                             title="Compulsory Fees"
                             items={compulsoryItems}
-                            locked
+                            compulsory
                             selected={selected}
                             onToggle={toggle}
                           />
@@ -1034,7 +980,6 @@ const PaySchoolFees = () => {
                             iconColor="#9333EA"
                             title="Optional Fees"
                             items={optionalItems}
-                            locked={false}
                             selected={selected}
                             onToggle={toggle}
                           />

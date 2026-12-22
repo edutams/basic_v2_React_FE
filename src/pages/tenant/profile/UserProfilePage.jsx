@@ -40,6 +40,7 @@ import {
 import staffApi from '@/api/tenant/staffs/staffApi';
 import learnerApi from '@/api/tenant/learners/learnerApi';
 import parentApi from '@/api/tenant/guardians/parentApi';
+import LearnerProfileOverview from './LearnerProfileOverview';
 
 const money = (amount) => `₦${(Number(amount) || 0).toLocaleString('en-NG')}`;
 const titleCase = (s) => (s ? s.replace(/^\w/, (c) => c.toUpperCase()) : s);
@@ -225,6 +226,14 @@ const UserProfilePage = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Learner profiles use a dedicated, richer overview page (CGPA, attendance
+  // trend, financial ledger, class history, AI insight) instead of this
+  // generic tab layout — still fully static while the design is being
+  // signed off, same as every other profile type reached from here.
+  if (type === 'learner') {
+    return <LearnerProfileOverview />;
+  }
 
   const statusValue = profile?.status || profile?.account_status || profile?.enrolment_status;
   const isActive = ['active', 'student'].includes(statusValue);

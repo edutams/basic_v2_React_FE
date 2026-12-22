@@ -22,6 +22,7 @@ import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import {
   IconWallet,
   IconCircleCheck,
+  IconCircleCheckFilled,
   IconStack2,
   IconBolt,
   IconInfoCircle,
@@ -39,6 +40,12 @@ import {
   IconCoin,
   IconFileText,
   IconReceipt,
+  IconFileDownload,
+  IconEye,
+  IconCalendarEvent,
+  IconFileInvoice,
+  IconCreditCard,
+  IconConfetti,
 } from '@tabler/icons-react';
 import PageContainer from '@/components/container/PageContainer';
 import StatCard from '@/components/shared/StatCard';
@@ -48,7 +55,8 @@ import { getParentPaymentWallets } from '@/api/tenant/admission/admissionApi';
 import { makePayment } from '@/utils/paymentGateway';
 import { useNotification } from '@/hooks/useNotification';
 import SelectWalletModal from '@/components/tenant/bursary/SelectWalletModal';
-import { decodeLinkParams } from '@/utils/scoreLinks';
+import { decodeLinkParams, encodeLinkParams } from '@/utils/scoreLinks';
+import dayjs from 'dayjs';
 
 const naira = (n) => `₦${(Number(n) || 0).toLocaleString()}`;
 
@@ -85,6 +93,9 @@ const FEE_STYLES = [
 ];
 const feeStyleFor = (name = '') =>
   FEE_STYLES.find((s) => s.test.test(name)) || { icon: IconReceipt, bg: '#F1F5F9', color: '#64748B' };
+
+// Same channel labels PaymentHistory.jsx uses for these same enum values.
+const CHANNEL_LABEL = { CASH: 'Post Cash', ONLINE: 'Online', BANK_TELLER: 'Bank Teller' };
 
 // Small coloured icon-in-square badge — same shape the shared StatCard uses
 // internally (40px, 12px radius), reused here for the section headers and
@@ -240,6 +251,275 @@ const PayNowContent = ({ totalSelected, selectedCount, paying, disabled, onClick
   </Stack>
 );
 
+const DetailLine = ({ icon: Icon, label, value, isLast }) => (
+  <Stack
+    direction="row"
+    alignItems="center"
+    justifyContent="space-between"
+    sx={{
+      py: 1.25,
+      borderBottom: isLast ? 'none' : '1px solid',
+      borderColor: 'divider',
+    }}
+  >
+    <Stack direction="row" alignItems="center" spacing={1}>
+      <Icon size={16} color="#94a3b8" />
+      <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: 'text.secondary' }}>{label}</Typography>
+    </Stack>
+    <Typography sx={{ fontSize: '0.84rem', fontWeight: 700, color: 'text.primary', textAlign: 'right' }}>
+      {value}
+    </Typography>
+  </Stack>
+);
+
+// Rendered per ward instead of the Scheduled Fees card, when that ward has
+// no outstanding balance this term (fully_paid from getParentPayments) —
+// same student-info header, but a success banner + fee summary + the last
+// payment's receipt details instead of a checkbox list to pay.
+const PaidWardCard = ({ ward }) => {
+  const { session, term } = parseSessionLabel(ward.session_label);
+  const lastPayment = ward.last_payment;
+
+  const openReceipt = (autoprint) => {
+    const token = encodeLinkParams({
+      user_id: ward.id,
+      session_term_id: ward.session_term_id,
+      ...(autoprint ? { autoprint: true } : {}),
+    });
+    window.open(`/bursary/transactions/print_receipt?t=${token}`, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <Box>
+      <Grid container spacing={1.5} sx={{ mb: 2 }}>
+        <Grid size={12}>
+          <Card
+            elevation={0}
+            sx={{
+              p: '14px',
+              borderRadius: '14px',
+              bgcolor: 'background.paper',
+              border: '1px solid',
+              borderColor: '#94a3b8',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+            }}
+          >
+            <Avatar sx={{ width: 40, height: 40, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700 }}>
+              {initialsOf(ward.name)}
+            </Avatar>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography fontWeight={700} sx={{ fontSize: '0.88rem', color: 'text.primary' }} noWrap>
+                {ward.name}
+              </Typography>
+              <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }} noWrap>
+                {[ward.class_name, session && `Session: ${session}`, term && `Term: ${term}`]
+                  .filter(Boolean)
+                  .join(' | ')}
+              </Typography>
+            </Box>
+          </Card>
+        </Grid>
+      </Grid>
+
+      <Box
+        sx={{
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: '16px',
+          mb: 2,
+          p: { xs: 3, md: 4 },
+          background: 'linear-gradient(135deg, #DCFCE7 0%, #F0FDF4 100%)',
+          border: '1px solid #BBF7D0',
+        }}
+      >
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          alignItems="center"
+          spacing={{ xs: 2, md: 3 }}
+          textAlign={{ xs: 'center', md: 'left' }}
+        >
+          <Box sx={{ position: 'relative', flexShrink: 0 }}>
+            <IconConfetti
+              size={18}
+              color="#16A34A"
+              style={{ position: 'absolute', top: -14, left: -18, opacity: 0.6 }}
+            />
+            <IconConfetti
+              size={14}
+              color="#F59E0B"
+              style={{ position: 'absolute', bottom: -10, right: -16, opacity: 0.6, transform: 'rotate(45deg)' }}
+            />
+            <Box
+              sx={{
+                width: 72,
+                height: 72,
+                borderRadius: '50%',
+                bgcolor: '#16A34A',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 6px 16px rgba(22,163,74,0.35)',
+              }}
+            >
+              <IconCircleCheckFilled size={44} />
+            </Box>
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography sx={{ fontSize: { xs: '1.4rem', md: '1.75rem' }, fontWeight: 800, color: '#14532D' }}>
+              All Fees Paid
+            </Typography>
+            <Typography sx={{ fontSize: '0.9rem', color: '#166534', mt: 0.5 }}>
+              There is no outstanding payment for {session || 'this session'}
+              {term ? ` (${term})` : ''}.
+            </Typography>
+          </Box>
+          <Box sx={{ display: { xs: 'none', md: 'flex' }, flexShrink: 0 }}>
+            <IconFileText size={72} color="#86EFAC" stroke={1.25} />
+          </Box>
+        </Stack>
+      </Box>
+
+      <Grid container spacing={1.5} sx={{ mb: 2 }}>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <StatCard
+            align="left"
+            icon={IconWallet}
+            iconBg="#F3E8FF"
+            iconColor="#9333EA"
+            label="Total Fees"
+            count={naira(ward.total_fees)}
+            reserveProgressRow={false}
+            sx={{ height: '100%' }}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <StatCard
+            align="left"
+            icon={IconCreditCard}
+            iconBg="#DCFCE7"
+            iconColor="#16A34A"
+            label="Amount Paid"
+            count={naira(ward.amount_paid)}
+            reserveProgressRow={false}
+            sx={{ height: '100%' }}
+          />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 4 }}>
+          <StatCard
+            align="left"
+            icon={IconCircleCheck}
+            iconBg="#DBEAFE"
+            iconColor="#2563EB"
+            label="Outstanding Balance"
+            count={naira(0)}
+            reserveProgressRow={false}
+            sx={{ height: '100%' }}
+          />
+        </Grid>
+      </Grid>
+
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, md: 7 }}>
+          <Card
+            elevation={0}
+            sx={{
+              borderRadius: '14px',
+              border: '1px solid',
+              borderColor: '#94a3b8',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              p: 2,
+            }}
+          >
+            <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1 }}>
+              <IconBadge icon={IconFileInvoice} bg="#F3E8FF" color="#9333EA" size={36} />
+              <Typography fontWeight={700} sx={{ fontSize: '1rem', color: 'text.primary' }}>
+                Payment Details
+              </Typography>
+            </Stack>
+            <Box>
+              <DetailLine
+                icon={IconCircleCheck}
+                label="Payment Status"
+                value={
+                  <Chip
+                    size="small"
+                    icon={<IconCircleCheck size={14} />}
+                    label="Paid"
+                    sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700 }}
+                  />
+                }
+              />
+              <DetailLine icon={IconWallet} label="Amount Paid" value={naira(ward.amount_paid)} />
+              <DetailLine
+                icon={IconCalendarEvent}
+                label="Payment Date"
+                value={lastPayment?.trans_date ? dayjs(lastPayment.trans_date).format('DD MMM YYYY, hh:mm A') : '—'}
+              />
+              <DetailLine
+                icon={IconFileInvoice}
+                label="Payment Reference"
+                value={lastPayment?.order_id || '—'}
+              />
+              <DetailLine
+                icon={IconCreditCard}
+                label="Payment Channel"
+                value={lastPayment?.payment_type ? CHANNEL_LABEL[lastPayment.payment_type] || lastPayment.payment_type : '—'}
+                isLast
+              />
+            </Box>
+          </Card>
+        </Grid>
+        <Grid size={{ xs: 12, md: 5 }}>
+          <Stack direction={{ xs: 'row', md: 'column' }} spacing={1.5} sx={{ height: '100%' }}>
+            <Button
+              fullWidth
+              variant="contained"
+              size="large"
+              startIcon={<IconFileDownload size={18} />}
+              onClick={() => openReceipt(true)}
+              sx={{
+                py: 1.2,
+                fontWeight: 700,
+                textTransform: 'none',
+                bgcolor: '#4C1D95',
+                // Mockup has "View Receipt" on the left on mobile (a row)
+                // but "Download Receipt" on top on desktop (a column) —
+                // same two buttons, DOM order unchanged, just flip which
+                // one reads first per breakpoint.
+                order: { xs: 2, md: 1 },
+                '&:hover': { bgcolor: '#3b1572' },
+              }}
+            >
+              Download Receipt
+            </Button>
+            <Button
+              fullWidth
+              variant="outlined"
+              size="large"
+              startIcon={<IconEye size={18} />}
+              onClick={() => openReceipt(false)}
+              sx={{
+                py: 1.2,
+                fontWeight: 700,
+                textTransform: 'none',
+                color: '#4C1D95',
+                borderColor: '#4C1D95',
+                order: { xs: 1, md: 2 },
+                '&:hover': { borderColor: '#3b1572', bgcolor: 'rgba(76,29,149,0.04)' },
+              }}
+            >
+              View Receipt
+            </Button>
+          </Stack>
+        </Grid>
+      </Grid>
+    </Box>
+  );
+};
+
 /**
  * Pay School Fees — lists every payment attached to the parent's wards
  * (from /bursary/payment_schedule/parent-payments), lets the parent select
@@ -296,14 +576,16 @@ const PaySchoolFees = () => {
     loadPayments();
   }, [loadPayments]);
 
-  // getParentPayments() only ever includes a ward here if they have at
-  // least one outstanding invoice, so no separate "hide empty ward" check
-  // is needed — this is purely the ?ward_id= display scope.
+  // getParentPayments() now includes a ward even once nothing is left to
+  // pay this term — tagged fully_paid, with payments: [] — rather than
+  // just disappearing from the response.
   const visibleWards = wardIdFilter ? wards.filter((w) => w.id === wardIdFilter) : wards;
+  const owingWards = visibleWards.filter((w) => (w.payments || []).length > 0);
+  const paidWards = visibleWards.filter((w) => w.fully_paid);
   // Tag each payment with its ward id so a flattened list (used for the
   // mobile "pay everything" bar and the wallet-modal amount) can still tell
   // which ward it belongs to.
-  const allPayments = visibleWards.flatMap((w) => (w.payments || []).map((p) => ({ ...p, _wardId: w.id })));
+  const allPayments = owingWards.flatMap((w) => (w.payments || []).map((p) => ({ ...p, _wardId: w.id })));
   const selectedCount = allPayments.filter((p) => selected[p.invoice_id]).length;
   const totalSelected = allPayments
     .filter((p) => selected[p.invoice_id])
@@ -422,13 +704,13 @@ const PaySchoolFees = () => {
   };
 
   // Mobile: the one summary bar at the bottom — pays everything selected
-  // across every visible ward at once.
+  // across every ward that actually has something owing.
   const handlePayAll = async () => {
     if (totalSelected <= 0) {
       notify.error('Please select at least one payment');
       return;
     }
-    await openWalletModalForWards(visibleWards.map((w) => w.id));
+    await openWalletModalForWards(owingWards.map((w) => w.id));
   };
 
   const handleConfirmPayment = async () => {
@@ -521,7 +803,7 @@ const PaySchoolFees = () => {
           <Skeleton variant="rounded" height={90} />
           <Skeleton variant="rounded" height={280} />
         </Stack>
-      ) : visibleWards.length === 0 ? (
+      ) : owingWards.length === 0 && paidWards.length === 0 ? (
         <Paper
           elevation={0}
           sx={{ p: 5, textAlign: 'center', borderRadius: 3, border: '1px dashed #D1D5DB' }}
@@ -537,7 +819,7 @@ const PaySchoolFees = () => {
       ) : (
         <Box>
           <Stack spacing={4}>
-            {visibleWards.map((ward) => {
+            {owingWards.map((ward) => {
               const payments = ward.payments || [];
               const wardSelectedCount = payments.filter((p) => selected[p.invoice_id]).length;
               const wardTotalPayable = payments.reduce((s, p) => s + (Number(p.payable) || 0), 0);
@@ -785,9 +1067,14 @@ const PaySchoolFees = () => {
                 </Box>
               );
             })}
+
+            {paidWards.map((ward) => (
+              <PaidWardCard key={ward.id} ward={ward} />
+            ))}
           </Stack>
 
-          {/* ── Mobile-only sticky bar: pays everything selected across every ward ── */}
+          {/* ── Mobile-only sticky bar: pays everything selected across every owing ward ── */}
+          {owingWards.length > 0 && (
           <Paper
             elevation={3}
             sx={{
@@ -809,6 +1096,7 @@ const PaySchoolFees = () => {
               onClick={handlePayAll}
             />
           </Paper>
+          )}
         </Box>
       )}
 

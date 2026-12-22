@@ -100,6 +100,19 @@ const StatCardSkeleton = ({ lean = false }) =>
   );
 
 const TrendRow = ({ growth, label }) => {
+  // growth is null (not 0) when this term or last term has no real data yet
+  // to compare — e.g. no results/attendance recorded so far this term. Show
+  // that plainly instead of a misleading "↓100%"/"↑0%" trend.
+  if (growth === null || growth === undefined) {
+    return (
+      <Stack direction="row" alignItems="center" justifyContent="flex-end" sx={{ mt: 0.75 }}>
+        <Typography sx={{ fontSize: '0.8rem', color: 'text.secondary', fontWeight: 400 }}>
+          No data yet for {label}
+        </Typography>
+      </Stack>
+    );
+  }
+
   const up = Number(growth) >= 0;
   return (
     <Stack

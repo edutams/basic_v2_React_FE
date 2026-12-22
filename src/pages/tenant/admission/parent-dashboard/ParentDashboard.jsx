@@ -161,17 +161,20 @@ const ParentDashboard2 = () => {
     };
   }, [termsReady]);
 
-  useEffect(async () => {
-    if (!termsReady) return;
+  useEffect(() => {
+    if (!termsReady) return undefined;
     let mounted = true;
 
-    const active = await fetchActiveSessionTerm();
-    const sessionTermId = active?.status ? active?.data?.session_term_id : null;
-    getParentFinance(sessionTermId)
-      .then((res) => {
-        if (mounted && res?.status) setFinance(res.data);
-      })
-      .catch((err) => console.error('Failed to load parent finance:', err));
+    (async () => {
+      const active = await fetchActiveSessionTerm();
+      const sessionTermId = active?.status ? active?.data?.session_term_id : null;
+      getParentFinance(sessionTermId)
+        .then((res) => {
+          if (mounted && res?.status) setFinance(res.data);
+        })
+        .catch((err) => console.error('Failed to load parent finance:', err));
+    })();
+
     return () => {
       mounted = false;
     };

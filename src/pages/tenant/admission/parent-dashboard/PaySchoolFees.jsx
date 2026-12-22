@@ -14,24 +14,15 @@ import {
   Chip,
   CircularProgress,
   Grid,
-  Collapse,
-  IconButton,
-  useMediaQuery,
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import {
   IconWallet,
   IconCircleCheck,
-  IconCircleCheckFilled,
-  IconStack2,
-  IconBolt,
   IconInfoCircle,
-  IconChecklist,
-  IconRefresh,
-  IconChevronDown,
-  IconChevronUp,
   IconArrowRight,
   IconSchool,
+  IconStack2,
   IconBulb,
   IconRun,
   IconBus,
@@ -40,24 +31,19 @@ import {
   IconCoin,
   IconFileText,
   IconReceipt,
-  IconFileDownload,
-  IconEye,
-  IconCalendarEvent,
-  IconFileInvoice,
+  IconChartBar,
   IconCreditCard,
-  IconConfetti,
 } from '@tabler/icons-react';
 import PageContainer from '@/components/container/PageContainer';
 import StatCard from '@/components/shared/StatCard';
 import { fetchParentPayments } from '@/api/tenant/bursary/classLedger';
 import { createPendingPayment } from '@/api/tenant/bursary/bursaryPayment';
-import { downloadReceiptPdf } from '@/api/tenant/bursary/transactionApi';
 import { getParentPaymentWallets } from '@/api/tenant/admission/admissionApi';
 import { makePayment } from '@/utils/paymentGateway';
 import { useNotification } from '@/hooks/useNotification';
 import SelectWalletModal from '@/components/tenant/bursary/SelectWalletModal';
-import { decodeLinkParams, encodeLinkParams } from '@/utils/scoreLinks';
-import dayjs from 'dayjs';
+import PaidWardCard from '@/components/tenant/bursary/PaidWardCard';
+import { decodeLinkParams } from '@/utils/scoreLinks';
 
 const naira = (n) => `₦${(Number(n) || 0).toLocaleString()}`;
 
@@ -95,9 +81,6 @@ const FEE_STYLES = [
 const feeStyleFor = (name = '') =>
   FEE_STYLES.find((s) => s.test.test(name)) || { icon: IconReceipt, bg: '#F1F5F9', color: '#64748B' };
 
-// Same channel labels PaymentHistory.jsx uses for these same enum values.
-const CHANNEL_LABEL = { CASH: 'Post Cash', ONLINE: 'Online', BANK_TELLER: 'Bank Teller' };
-
 // Small coloured icon-in-square badge — same shape the shared StatCard uses
 // internally (40px, 12px radius), reused here for the section headers and
 // per-fee icons that aren't a StatCard themselves.
@@ -119,82 +102,9 @@ const IconBadge = ({ icon: Icon, bg, color, size = 40 }) => (
   </Box>
 );
 
-// Shared by the desktop "Quick Select" card and the mobile inline row inside
-// the Scheduled Fees card — same three actions, same handlers either way.
-const QuickSelectButtons = ({ onSelectAll, onClearAll, onTermFeesOnly }) => (
-  <Stack direction="row" spacing={1} sx={{ width: '100%' }}>
-    <Button
-      size="small"
-      startIcon={<IconChecklist size={16} />}
-      onClick={onSelectAll}
-      sx={{
-        flex: 1,
-        textTransform: 'none',
-        fontWeight: 700,
-        fontSize: '0.74rem',
-        bgcolor: '#DCFCE7',
-        color: '#166534',
-        border: '1px solid transparent',
-        transition: 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease',
-        '&:hover': {
-          bgcolor: '#86EFAC',
-          borderColor: '#16A34A',
-          boxShadow: '0 2px 6px rgba(22,163,74,0.25)',
-        },
-      }}
-    >
-      Select All
-    </Button>
-    <Button
-      size="small"
-      startIcon={<IconRefresh size={16} />}
-      onClick={onClearAll}
-      sx={{
-        flex: 1,
-        textTransform: 'none',
-        fontWeight: 700,
-        fontSize: '0.74rem',
-        bgcolor: '#F3F4F6',
-        color: '#4B5563',
-        border: '1px solid transparent',
-        transition: 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease',
-        '&:hover': {
-          bgcolor: '#D1D5DB',
-          borderColor: '#9CA3AF',
-          boxShadow: '0 2px 6px rgba(75,85,99,0.2)',
-        },
-      }}
-    >
-      Clear All
-    </Button>
-    <Button
-      size="small"
-      startIcon={<IconStack2 size={16} />}
-      onClick={onTermFeesOnly}
-      sx={{
-        flex: 1,
-        textTransform: 'none',
-        fontWeight: 700,
-        fontSize: '0.74rem',
-        bgcolor: '#F3E8FF',
-        color: '#9333EA',
-        border: '1px solid transparent',
-        transition: 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease',
-        '&:hover': {
-          bgcolor: '#D8B4FE',
-          borderColor: '#9333EA',
-          boxShadow: '0 2px 6px rgba(147,51,234,0.25)',
-        },
-      }}
-    >
-      Term Fees Only
-    </Button>
-  </Stack>
-);
-
 // Same "Payment Information" callout content, rendered once for desktop
 // (beside the fees) and once for mobile (below them).
-const PaymentInfoBox = ({ session, term }) => (
+const PaymentInfoBox = () => (
   <Box sx={{ bgcolor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '14px', p: 2 }}>
     <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
       <IconInfoCircle size={20} color="#2563EB" />
@@ -204,8 +114,8 @@ const PaymentInfoBox = ({ session, term }) => (
     </Stack>
     <Stack spacing={0.75}>
       {[
-        `These are your scheduled fees for ${session || 'this session'}${term ? ` (${term})` : ''}.`,
-        'You can pay all or select specific items.',
+        'Compulsory fees are required for every student.',
+        'Optional fees are additional and can be selected as needed.',
         'Your payment will be updated instantly after a successful transaction.',
       ].map((line) => (
         <Stack key={line} direction="row" spacing={1} alignItems="flex-start">
@@ -217,9 +127,85 @@ const PaymentInfoBox = ({ session, term }) => (
   </Box>
 );
 
-// The "Total Selected / Pay Now" row — rendered as its own card beside each
-// ward's Scheduled Fees card on desktop, and as one fixed bar at the bottom
-// of the screen on mobile.
+// Breaks the ward's selection down by compulsory vs. optional before the
+// grand total, instead of just showing one lump sum — so a parent can see
+// at a glance how much of what they're about to pay is mandatory.
+const PaymentSummaryCard = ({ compulsoryCount, compulsoryTotal, optionalCount, optionalTotal, totalSelected }) => (
+  <Card
+    elevation={0}
+    sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', p: 2 }}
+  >
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.5 }}>
+      <IconBadge icon={IconChartBar} bg="#F3E8FF" color="#9333EA" size={36} />
+      <Typography fontWeight={700} sx={{ fontSize: '1rem', color: 'text.primary' }}>
+        Payment Summary
+      </Typography>
+    </Stack>
+    <Stack spacing={1.25}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between">
+        <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary', fontWeight: 600 }}>
+          Compulsory Fees ({compulsoryCount})
+        </Typography>
+        <Typography sx={{ fontSize: '0.9rem', fontWeight: 700, color: 'text.primary' }}>
+          {naira(compulsoryTotal)}
+        </Typography>
+      </Stack>
+      <Stack direction="row" alignItems="center" justifyContent="space-between">
+        <Typography sx={{ fontSize: '0.85rem', color: 'text.secondary', fontWeight: 600 }}>
+          Optional Fees ({optionalCount})
+        </Typography>
+        <Typography sx={{ fontSize: '0.9rem', fontWeight: 700, color: 'text.primary' }}>
+          {naira(optionalTotal)}
+        </Typography>
+      </Stack>
+    </Stack>
+    <Box sx={{ borderTop: '1px solid', borderColor: 'divider', my: 1.5 }} />
+    <Stack
+      direction="row"
+      alignItems="center"
+      justifyContent="space-between"
+      sx={{ bgcolor: '#F3E8FF', borderRadius: '10px', px: 1.5, py: 1.25 }}
+    >
+      <Typography fontWeight={700} sx={{ fontSize: '0.92rem', color: '#4C1D95' }}>
+        Total Selected
+      </Typography>
+      <Typography sx={{ fontSize: '1.3rem', fontWeight: 800, color: '#4C1D95' }}>
+        {naira(totalSelected)}
+      </Typography>
+    </Stack>
+  </Card>
+);
+
+// The big standalone "Pay Now" action at the bottom of the desktop summary
+// column — the running total already lives in PaymentSummaryCard above, so
+// this button carries no amount of its own, matching the CEO's layout.
+const PayNowButton = ({ paying, disabled, onClick, fullWidth = true }) => (
+  <Button
+    fullWidth={fullWidth}
+    variant="contained"
+    size="large"
+    disabled={disabled || paying}
+    startIcon={paying ? <CircularProgress size={18} color="inherit" /> : <IconCreditCard size={20} />}
+    endIcon={!paying ? <IconArrowRight size={18} /> : null}
+    onClick={onClick}
+    sx={{
+      py: 1.4,
+      fontWeight: 700,
+      fontSize: '1rem',
+      textTransform: 'none',
+      borderRadius: '12px',
+      bgcolor: '#16A34A',
+      '&:hover': { bgcolor: '#15803D' },
+    }}
+  >
+    {paying ? 'Initiating…' : 'Pay Now'}
+  </Button>
+);
+
+// The "Total Selected / Pay Now" row — used only by the mobile sticky bar,
+// which (unlike the desktop column) has no separate Payment Summary card
+// visible while scrolling, so it still needs its own running total next to
+// the button.
 const PayNowContent = ({ totalSelected, selectedCount, paying, disabled, onClick }) => (
   <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
     <Box sx={{ minWidth: 0 }}>
@@ -252,296 +238,277 @@ const PayNowContent = ({ totalSelected, selectedCount, paying, disabled, onClick
   </Stack>
 );
 
-const DetailLine = ({ icon: Icon, label, value, isLast }) => (
-  <Stack
-    direction="row"
-    alignItems="center"
-    justifyContent="space-between"
+// One fee-type pill — "Compulsory Fees (4)" / "Optional Fees (3)" — purely
+// a quick-jump control (scrolls its own section into view); both sections
+// are always rendered below, never hidden behind a real tab switch, so
+// nothing about selection state depends on which pill was clicked last.
+const FeeTabPill = ({ icon: Icon, label, count, active, onClick }) => (
+  <Button
+    onClick={onClick}
+    startIcon={<Icon size={18} />}
     sx={{
-      py: 1.25,
-      borderBottom: isLast ? 'none' : '1px solid',
-      borderColor: 'divider',
+      textTransform: 'none',
+      fontWeight: 700,
+      fontSize: '0.85rem',
+      borderRadius: '10px',
+      px: 2,
+      py: 1,
+      bgcolor: active ? '#9333EA' : '#ffffff',
+      color: active ? '#ffffff' : 'text.primary',
+      border: '1px solid',
+      borderColor: active ? '#9333EA' : '#D1D5DB',
+      transition: 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease',
+      '&:hover': {
+        bgcolor: active ? '#7E22CE' : '#F3E8FF',
+        borderColor: '#9333EA',
+        boxShadow: '0 2px 6px rgba(147,51,234,0.2)',
+      },
     }}
   >
-    <Stack direction="row" alignItems="center" spacing={1}>
-      <Icon size={16} color="#94a3b8" />
-      <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: 'text.secondary' }}>{label}</Typography>
-    </Stack>
-    <Typography sx={{ fontSize: '0.84rem', fontWeight: 700, color: 'text.primary', textAlign: 'right' }}>
-      {value}
-    </Typography>
-  </Stack>
+    {label} ({count})
+  </Button>
 );
 
-// Rendered per ward instead of the Scheduled Fees card, when that ward has
-// no outstanding balance this term (fully_paid from getParentPayments) —
-// same student-info header, but a success banner + fee summary + the last
-// payment's receipt details instead of a checkbox list to pay.
-const PaidWardCard = ({ ward }) => {
-  const notify = useNotification();
-  const { session, term } = parseSessionLabel(ward.session_label);
-  const lastPayment = ward.last_payment;
-  const [downloading, setDownloading] = useState(false);
+// One fee-type card — "Compulsory Fees" or "Optional Fees" — same row
+// layout either way, just different header chip/copy and whether its
+// checkboxes are locked on.
+const FeeListCard = ({
+  id,
+  icon: Icon,
+  iconBg,
+  iconColor,
+  title,
+  items,
+  locked,
+  selected,
+  onToggle,
+}) => (
+  <Card
+    id={id}
+    elevation={0}
+    sx={{
+      scrollMarginTop: '16px',
+      borderRadius: '14px',
+      border: '1px solid',
+      borderColor: '#94a3b8',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+      overflow: 'hidden',
+    }}
+  >
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ p: '14px 16px' }}>
+      <IconBadge icon={Icon} bg={iconBg} color={iconColor} size={40} />
+      <Typography fontWeight={700} sx={{ fontSize: '1.05rem', color: 'text.primary' }}>
+        {title}
+      </Typography>
+      <Chip
+        label={`${items.length} Item${items.length === 1 ? '' : 's'}`}
+        size="small"
+        sx={{ bgcolor: '#F3E8FF', color: '#9333EA', fontWeight: 700, fontSize: '0.7rem' }}
+      />
+      <Box sx={{ flex: 1 }} />
+      {locked ? (
+        <Chip
+          icon={<IconCircleCheck size={14} />}
+          label="Required (Pre-selected)"
+          size="small"
+          sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700, fontSize: '0.7rem' }}
+        />
+      ) : (
+        <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary', fontWeight: 600, display: { xs: 'none', sm: 'block' } }}>
+          Select any to include
+        </Typography>
+      )}
+    </Stack>
 
-  const openReceipt = () => {
-    const token = encodeLinkParams({ user_id: ward.id, session_term_id: ward.session_term_id });
-    window.open(`/bursary/transactions/print_receipt?t=${token}`, '_blank', 'noopener,noreferrer');
-  };
+    <Stack
+      direction="row"
+      sx={{
+        display: { xs: 'none', md: 'flex' },
+        px: 2,
+        py: '8px',
+        bgcolor: 'action.hover',
+        borderTop: '1px solid',
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+      }}
+    >
+      <Typography sx={{ flex: 1, fontSize: '0.72rem', fontWeight: 700, color: 'text.secondary' }}>
+        Fee Item
+      </Typography>
+      <Typography sx={{ width: 140, textAlign: 'right', fontSize: '0.72rem', fontWeight: 700, color: 'text.secondary' }}>
+        Amount (₦)
+      </Typography>
+    </Stack>
 
-  // Real backend-generated PDF (BursaryReceiptPdfService, via a proper
-  // `attachment` download) — not a frontend trick like opening the print
-  // page and calling window.print().
-  const handleDownload = async () => {
-    setDownloading(true);
-    try {
-      const blob = await downloadReceiptPdf({ user_id: ward.id, session_term_id: ward.session_term_id });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `receipt-${ward.name || ward.id}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error('Failed to download receipt:', err);
-      notify.error('Failed to download receipt');
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  return (
-    <Box>
-      <Grid container spacing={1.5} sx={{ mb: 2 }}>
-        <Grid size={12}>
-          <Card
-            elevation={0}
+    <Box sx={{ px: 2 }}>
+      {items.map((p) => {
+        const { icon: FeeIcon, bg, color } = feeStyleFor(p.payment_name);
+        return (
+          <Box
+            key={p.invoice_id}
+            onClick={() => !locked && onToggle(p.invoice_id)}
             sx={{
-              p: '14px',
-              borderRadius: '14px',
-              bgcolor: 'background.paper',
-              border: '1px solid',
-              borderColor: '#94a3b8',
               display: 'flex',
               alignItems: 'center',
               gap: 1.5,
+              py: '12px',
+              cursor: locked ? 'default' : 'pointer',
+              borderBottom: '1px solid',
+              borderColor: 'divider',
+              '&:last-child': { borderBottom: 0 },
+              '&:hover': locked ? {} : { bgcolor: 'action.hover' },
             }}
           >
-            <Avatar sx={{ width: 40, height: 40, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700 }}>
-              {initialsOf(ward.name)}
-            </Avatar>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography fontWeight={700} sx={{ fontSize: '0.88rem', color: 'text.primary' }} noWrap>
-                {ward.name}
-              </Typography>
-              <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }} noWrap>
-                {[ward.class_name, session && `Session: ${session}`, term && `Term: ${term}`]
-                  .filter(Boolean)
-                  .join(' | ')}
-              </Typography>
-            </Box>
-          </Card>
-        </Grid>
-      </Grid>
-
-      <Box
-        sx={{
-          position: 'relative',
-          overflow: 'hidden',
-          borderRadius: '16px',
-          mb: 2,
-          p: { xs: 3, md: 4 },
-          background: 'linear-gradient(135deg, #DCFCE7 0%, #F0FDF4 100%)',
-          border: '1px solid #BBF7D0',
-        }}
-      >
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          alignItems="center"
-          spacing={{ xs: 2, md: 3 }}
-          textAlign={{ xs: 'center', md: 'left' }}
-        >
-          <Box sx={{ position: 'relative', flexShrink: 0 }}>
-            <IconConfetti
-              size={18}
-              color="#16A34A"
-              style={{ position: 'absolute', top: -14, left: -18, opacity: 0.6 }}
-            />
-            <IconConfetti
-              size={14}
-              color="#F59E0B"
-              style={{ position: 'absolute', bottom: -10, right: -16, opacity: 0.6, transform: 'rotate(45deg)' }}
-            />
-            <Box
+            <Checkbox
+              size="small"
+              checked={locked ? true : !!selected[p.invoice_id]}
+              disabled={locked}
               sx={{
-                width: 72,
-                height: 72,
-                borderRadius: '50%',
-                bgcolor: '#16A34A',
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 6px 16px rgba(22,163,74,0.35)',
+                color: '#9333EA',
+                '&.Mui-checked': { color: '#9333EA' },
+                '&.Mui-disabled.Mui-checked': { color: '#9333EA' },
               }}
-            >
-              <IconCircleCheckFilled size={44} />
-            </Box>
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: { xs: '1.4rem', md: '1.75rem' }, fontWeight: 800, color: '#14532D' }}>
-              All Fees Paid
+            />
+            <IconBadge icon={FeeIcon} bg={bg} color={color} size={40} />
+            <Typography fontWeight={700} sx={{ fontSize: '0.95rem', color: 'text.primary', flex: 1, minWidth: 0 }} noWrap>
+              {p.payment_name}
             </Typography>
-            <Typography sx={{ fontSize: '0.9rem', color: '#166534', mt: 0.5 }}>
-              There is no outstanding payment for {session || 'this session'}
-              {term ? ` (${term})` : ''}.
+            <Typography fontWeight={800} sx={{ fontSize: '1.05rem', color: 'text.primary', textAlign: 'right', width: { xs: 'auto', md: 140 } }}>
+              {naira(p.payable)}
             </Typography>
           </Box>
-          <Box sx={{ display: { xs: 'none', md: 'flex' }, flexShrink: 0 }}>
-            <IconFileText size={72} color="#86EFAC" stroke={1.25} />
-          </Box>
-        </Stack>
-      </Box>
-
-      <Grid container spacing={1.5} sx={{ mb: 2 }}>
-        <Grid size={{ xs: 4, sm: 4 }}>
-          <StatCard
-            align="left"
-            icon={IconWallet}
-            iconBg="#F3E8FF"
-            iconColor="#9333EA"
-            label="Total Fees"
-            count={naira(ward.total_fees)}
-            reserveProgressRow={false}
-            sx={{ height: '100%' }}
-          />
-        </Grid>
-        <Grid size={{ xs: 4, sm: 4 }}>
-          <StatCard
-            align="left"
-            icon={IconCreditCard}
-            iconBg="#DCFCE7"
-            iconColor="#16A34A"
-            label="Amount Paid"
-            count={naira(ward.amount_paid)}
-            reserveProgressRow={false}
-            sx={{ height: '100%' }}
-          />
-        </Grid>
-        <Grid size={{ xs: 4, sm: 4 }}>
-          <StatCard
-            align="left"
-            icon={IconCircleCheck}
-            iconBg="#DBEAFE"
-            iconColor="#2563EB"
-            label="Outstanding Balance"
-            count={naira(0)}
-            reserveProgressRow={false}
-            sx={{ height: '100%' }}
-          />
-        </Grid>
-      </Grid>
-
-      <Grid container spacing={3}>
-        <Grid size={{ xs: 12, md: 7 }}>
-          <Card
-            elevation={0}
-            sx={{
-              borderRadius: '14px',
-              border: '1px solid',
-              borderColor: '#94a3b8',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              p: 2,
-            }}
-          >
-            <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1 }}>
-              <IconBadge icon={IconFileInvoice} bg="#F3E8FF" color="#9333EA" size={36} />
-              <Typography fontWeight={700} sx={{ fontSize: '1rem', color: 'text.primary' }}>
-                Payment Details
-              </Typography>
-            </Stack>
-            <Box>
-              <DetailLine
-                icon={IconCircleCheck}
-                label="Payment Status"
-                value={
-                  <Chip
-                    size="small"
-                    icon={<IconCircleCheck size={14} />}
-                    label="Paid"
-                    sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 700 }}
-                  />
-                }
-              />
-              <DetailLine icon={IconWallet} label="Amount Paid" value={naira(ward.amount_paid)} />
-              <DetailLine
-                icon={IconCalendarEvent}
-                label="Payment Date"
-                value={lastPayment?.trans_date ? dayjs(lastPayment.trans_date).format('DD MMM YYYY, hh:mm A') : '—'}
-              />
-              <DetailLine
-                icon={IconFileInvoice}
-                label="Payment Reference"
-                value={lastPayment?.order_id || '—'}
-              />
-              <DetailLine
-                icon={IconCreditCard}
-                label="Payment Channel"
-                value={lastPayment?.payment_type ? CHANNEL_LABEL[lastPayment.payment_type] || lastPayment.payment_type : '—'}
-                isLast
-              />
-            </Box>
-          </Card>
-        </Grid>
-        <Grid size={{ xs: 12, md: 5 }}>
-          <Stack direction={{ xs: 'row', md: 'column' }} spacing={1.5} sx={{ height: '100%' }}>
-            <Button
-              fullWidth
-              variant="contained"
-              size="large"
-              disabled={downloading}
-              startIcon={downloading ? <CircularProgress size={16} color="inherit" /> : <IconFileDownload size={18} />}
-              onClick={handleDownload}
-              sx={{
-                py: 1.2,
-                fontWeight: 700,
-                textTransform: 'none',
-                bgcolor: '#4C1D95',
-                // Mockup has "View Receipt" on the left on mobile (a row)
-                // but "Download Receipt" on top on desktop (a column) —
-                // same two buttons, DOM order unchanged, just flip which
-                // one reads first per breakpoint.
-                order: { xs: 2, md: 1 },
-                '&:hover': { bgcolor: '#3b1572' },
-              }}
-            >
-              {downloading ? 'Downloading…' : 'Download Receipt'}
-            </Button>
-            <Button
-              fullWidth
-              variant="outlined"
-              size="large"
-              startIcon={<IconEye size={18} />}
-              onClick={openReceipt}
-              sx={{
-                py: 1.2,
-                fontWeight: 700,
-                textTransform: 'none',
-                color: '#4C1D95',
-                borderColor: '#4C1D95',
-                order: { xs: 1, md: 2 },
-                '&:hover': { borderColor: '#3b1572', bgcolor: 'rgba(76,29,149,0.04)' },
-              }}
-            >
-              View Receipt
-            </Button>
-          </Stack>
-        </Grid>
-      </Grid>
+        );
+      })}
     </Box>
-  );
-};
+  </Card>
+);
+
+// A card whose content is an icon + two lines of text (the student-info
+// card and every StatCard) — shaped the same while loading so nothing
+// jumps in size once the real text replaces it.
+const IconTextCardSkeleton = () => (
+  <Card
+    elevation={0}
+    sx={{ height: '100%', p: '14px', borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', display: 'flex', alignItems: 'center', gap: 1.5 }}
+  >
+    <Skeleton variant="circular" width={40} height={40} />
+    <Box sx={{ minWidth: 0, flex: 1 }}>
+      <Skeleton variant="text" width="70%" height={16} />
+      <Skeleton variant="text" width="45%" height={22} />
+    </Box>
+  </Card>
+);
+
+const FeeRowSkeleton = () => (
+  <Stack
+    direction="row"
+    alignItems="center"
+    spacing={1.5}
+    sx={{ py: '12px', borderBottom: '1px solid', borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}
+  >
+    <Skeleton variant="circular" width={20} height={20} />
+    <Skeleton variant="rounded" width={40} height={40} sx={{ borderRadius: '12px' }} />
+    <Skeleton variant="text" sx={{ flex: 1 }} height={20} />
+    <Skeleton variant="text" width={80} height={22} />
+  </Stack>
+);
+
+const FeeListCardSkeleton = ({ rows }) => (
+  <Card elevation={0} sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', overflow: 'hidden' }}>
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ p: '14px 16px' }}>
+      <Skeleton variant="circular" width={40} height={40} />
+      <Skeleton variant="text" width={150} height={24} />
+      <Skeleton variant="rounded" width={60} height={20} sx={{ borderRadius: '8px' }} />
+      <Box sx={{ flex: 1 }} />
+      <Skeleton variant="rounded" width={130} height={22} sx={{ borderRadius: '8px' }} />
+    </Stack>
+    <Box sx={{ px: 2 }}>
+      {Array.from({ length: rows }).map((_, i) => (
+        <FeeRowSkeleton key={i} />
+      ))}
+    </Box>
+  </Card>
+);
+
+const PaymentSummaryCardSkeleton = () => (
+  <Card elevation={0} sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', p: 2 }}>
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.5 }}>
+      <Skeleton variant="circular" width={36} height={36} />
+      <Skeleton variant="text" width={150} height={22} />
+    </Stack>
+    <Stack spacing={1.5}>
+      <Stack direction="row" justifyContent="space-between">
+        <Skeleton variant="text" width={130} height={18} />
+        <Skeleton variant="text" width={70} height={18} />
+      </Stack>
+      <Stack direction="row" justifyContent="space-between">
+        <Skeleton variant="text" width={100} height={18} />
+        <Skeleton variant="text" width={50} height={18} />
+      </Stack>
+    </Stack>
+    <Box sx={{ borderTop: '1px solid', borderColor: 'divider', my: 1.5 }} />
+    <Skeleton variant="rounded" height={48} sx={{ borderRadius: '10px' }} />
+  </Card>
+);
+
+const PaymentInfoBoxSkeleton = () => (
+  <Box sx={{ bgcolor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '14px', p: 2 }}>
+    <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+      <Skeleton variant="circular" width={20} height={20} />
+      <Skeleton variant="text" width={160} height={20} />
+    </Stack>
+    <Stack spacing={0.75}>
+      {[0, 1, 2].map((i) => (
+        <Stack key={i} direction="row" spacing={1} alignItems="center">
+          <Skeleton variant="circular" width={16} height={16} />
+          <Skeleton variant="text" sx={{ flex: 1 }} height={16} />
+        </Stack>
+      ))}
+    </Stack>
+  </Box>
+);
+
+// Mirrors one ward's full section (info + stats, fee lists, summary
+// column) so the loading state reads as "this page, not yet filled in"
+// instead of a generic placeholder shape.
+const PageSkeleton = () => (
+  <Box>
+    <Grid container spacing={1.5} sx={{ mb: 2 }} alignItems="stretch">
+      <Grid size={{ xs: 12, md: 3 }}>
+        <IconTextCardSkeleton />
+      </Grid>
+      <Grid size={{ xs: 4, md: 3 }}>
+        <IconTextCardSkeleton />
+      </Grid>
+      <Grid size={{ xs: 4, md: 3 }}>
+        <IconTextCardSkeleton />
+      </Grid>
+      <Grid size={{ xs: 4, md: 3 }}>
+        <IconTextCardSkeleton />
+      </Grid>
+    </Grid>
+
+    <Grid container spacing={1.5}>
+      <Grid size={{ xs: 12, md: 7 }}>
+        <Stack direction="row" spacing={1.25} sx={{ mb: 1.5 }}>
+          <Skeleton variant="rounded" width={170} height={40} sx={{ borderRadius: '10px' }} />
+          <Skeleton variant="rounded" width={150} height={40} sx={{ borderRadius: '10px' }} />
+        </Stack>
+        <Stack spacing={1.5}>
+          <FeeListCardSkeleton rows={4} />
+          <FeeListCardSkeleton rows={3} />
+        </Stack>
+      </Grid>
+      <Grid size={{ xs: 12, md: 5 }} sx={{ display: { xs: 'none', md: 'block' } }}>
+        <Stack spacing={1.5}>
+          <PaymentSummaryCardSkeleton />
+          <PaymentInfoBoxSkeleton />
+          <Skeleton variant="rounded" height={52} sx={{ borderRadius: '12px' }} />
+        </Stack>
+      </Grid>
+    </Grid>
+  </Box>
+);
 
 /**
  * Pay School Fees — lists every payment attached to the parent's wards
@@ -552,7 +519,6 @@ const PaySchoolFees = () => {
   const navigate = useNavigate();
   const notify = useNotification();
   const [searchParams] = useSearchParams();
-  const isMdUp = useMediaQuery((theme) => theme.breakpoints.up('md'));
   // Set when this page is reached via a specific ward's own "Fund Wallet"
   // button (my-wards.jsx) — narrows everything below to just that ward's
   // own payments instead of every ward this guardian has.
@@ -563,7 +529,6 @@ const PaySchoolFees = () => {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState({}); // invoice_id -> true
-  const [collapsedWards, setCollapsedWards] = useState({}); // ward.id -> true (mobile only)
   // Which ward(s) "Pay Now" was most recently clicked for — a ward's own
   // card pays just that ward; the mobile summary bar pays every selected
   // ward at once. Scopes the wallet modal and the confirm step to match.
@@ -586,8 +551,20 @@ const PaySchoolFees = () => {
       // refetch after paying naturally drops that item with no client-side
       // filtering needed here.
       const res = await fetchParentPayments();
-      if (res?.status) setWards(res.data || []);
-      else setError(res?.message || 'Failed to load payments');
+      if (res?.status) {
+        const data = res.data || [];
+        setWards(data);
+        // Compulsory fees are required for every student — pre-select them
+        // (and only them) on every fresh load, matching the "Required
+        // (Pre-selected)" label on that section.
+        const defaults = {};
+        data.forEach((w) => {
+          (w.payments || []).forEach((p) => {
+            defaults[p.invoice_id] = (p.pay_option || 'COMPULSORY') === 'COMPULSORY';
+          });
+        });
+        setSelected(defaults);
+      } else setError(res?.message || 'Failed to load payments');
     } catch (err) {
       setError(err?.response?.data?.message || 'Failed to load payments');
     } finally {
@@ -622,40 +599,6 @@ const PaySchoolFees = () => {
 
   const toggle = (invoiceId) => {
     setSelected((prev) => ({ ...prev, [invoiceId]: !prev[invoiceId] }));
-  };
-
-  // "Quick Select" actions — scoped to just the one ward whose Scheduled
-  // Fees card they sit beside (or are nested inside, on mobile), not every
-  // visible ward.
-  const setWardPayments = (wardId, predicate) => {
-    const ward = visibleWards.find((w) => w.id === wardId);
-    if (!ward) return;
-    setSelected((prev) => {
-      const next = { ...prev };
-      (ward.payments || []).forEach((p) => {
-        next[p.invoice_id] = predicate(p);
-      });
-      return next;
-    });
-  };
-  // Each action also tells the parent plainly what it just did — these
-  // buttons act immediately with no confirmation step, so without this a
-  // parent has to infer what changed from checkbox states alone.
-  const selectAllForWard = (wardId, wardName) => {
-    setWardPayments(wardId, () => true);
-    notify.info(`All scheduled fees for ${wardName} are now selected.`);
-  };
-  const clearAllForWard = (wardId, wardName) => {
-    setWardPayments(wardId, () => false);
-    notify.info(`Selection cleared for ${wardName}.`);
-  };
-  const selectTermFeesOnlyForWard = (wardId, wardName) => {
-    setWardPayments(wardId, (p) => (p.pay_option || 'COMPULSORY') === 'COMPULSORY');
-    notify.info(`Only ${wardName}'s recurring term fees are selected — one-off items were left unchecked.`);
-  };
-
-  const toggleWardCollapse = (wardId) => {
-    setCollapsedWards((prev) => ({ ...prev, [wardId]: !prev[wardId] }));
   };
 
   // Build the same schedule payload the invoice page uses — extracted so
@@ -822,10 +765,7 @@ const PaySchoolFees = () => {
       )}
 
       {loading ? (
-        <Stack spacing={2}>
-          <Skeleton variant="rounded" height={90} />
-          <Skeleton variant="rounded" height={280} />
-        </Stack>
+        <PageSkeleton />
       ) : owingWards.length === 0 && paidWards.length === 0 ? (
         <Paper
           elevation={0}
@@ -844,6 +784,11 @@ const PaySchoolFees = () => {
           <Stack spacing={4}>
             {owingWards.map((ward) => {
               const payments = ward.payments || [];
+              const compulsoryItems = payments.filter((p) => (p.pay_option || 'COMPULSORY') === 'COMPULSORY');
+              const optionalItems = payments.filter((p) => (p.pay_option || 'COMPULSORY') !== 'COMPULSORY');
+              const compulsoryTotal = compulsoryItems.reduce((s, p) => s + (Number(p.payable) || 0), 0);
+              const optionalSelectedItems = optionalItems.filter((p) => selected[p.invoice_id]);
+              const optionalSelectedTotal = optionalSelectedItems.reduce((s, p) => s + (Number(p.payable) || 0), 0);
               const wardSelectedCount = payments.filter((p) => selected[p.invoice_id]).length;
               const wardTotalPayable = payments.reduce((s, p) => s + (Number(p.payable) || 0), 0);
               const wardSelected = payments
@@ -851,7 +796,9 @@ const PaySchoolFees = () => {
                 .reduce((s, p) => s + (Number(p.payable) || 0), 0);
               const wardBalanceAfter = Math.max(wardTotalPayable - wardSelected, 0);
               const { session, term } = parseSessionLabel(payments[0]?.session_label);
-              const isCollapsed = !!collapsedWards[ward.id];
+              const compulsoryId = `compulsory-fees-${ward.id}`;
+              const optionalId = `optional-fees-${ward.id}`;
+              const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
               return (
                 <Box key={ward.id}>
@@ -872,14 +819,14 @@ const PaySchoolFees = () => {
                           gap: 1.5,
                         }}
                       >
-                        <Avatar sx={{ width: 40, height: 40, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700 }}>
+                        <Avatar sx={{ width: 40, height: 40, bgcolor: '#DBEAFE', color: '#1E40AF', fontWeight: 700, flexShrink: 0 }}>
                           {initialsOf(ward.name)}
                         </Avatar>
                         <Box sx={{ minWidth: 0 }}>
                           <Typography fontWeight={700} sx={{ fontSize: '0.88rem', color: 'text.primary' }} noWrap>
                             {ward.name}
                           </Typography>
-                          <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }} noWrap>
+                          <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary', lineHeight: 1.4 }}>
                             {[payments[0]?.class_name, session && `Session: ${session}`, term && `Term: ${term}`]
                               .filter(Boolean)
                               .join(' | ')}
@@ -896,6 +843,8 @@ const PaySchoolFees = () => {
                         label="Total Payable"
                         count={naira(wardTotalPayable)}
                         reserveProgressRow={false}
+                        countFontSize={{ xs: 17, sm: 22, md: 30 }}
+                        iconSize={{ xs: 30, md: 40 }}
                         sx={{ height: '100%' }}
                       />
                     </Grid>
@@ -908,6 +857,8 @@ const PaySchoolFees = () => {
                         label="Selected Amount"
                         count={naira(wardSelected)}
                         reserveProgressRow={false}
+                        countFontSize={{ xs: 17, sm: 22, md: 30 }}
+                        iconSize={{ xs: 30, md: 40 }}
                         sx={{ height: '100%' }}
                       />
                     </Grid>
@@ -920,177 +871,91 @@ const PaySchoolFees = () => {
                         label="Balance After Payment"
                         count={naira(wardBalanceAfter)}
                         reserveProgressRow={false}
+                        countFontSize={{ xs: 17, sm: 22, md: 30 }}
+                        iconSize={{ xs: 30, md: 40 }}
                         sx={{ height: '100%' }}
                       />
                     </Grid>
                   </Grid>
 
-                  {/* Scheduled Fees (left) and Quick Select / Payment Information / Pay Now (right), side by side */}
-                  <Grid container spacing={3}>
+                  {/* Fee list (left) and Payment Summary / Payment Information / Pay Now (right), side by side */}
+                  <Grid container spacing={1.5}>
                     <Grid size={{ xs: 12, md: 7 }}>
-                      <Card
-                        elevation={0}
-                        sx={{
-                          borderRadius: '14px',
-                          border: '1px solid',
-                          borderColor: '#94a3b8',
-                          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <Box sx={{ p: '14px 16px' }}>
-                          <Stack direction="row" alignItems="center" spacing={1.25}>
-                            <IconBadge icon={IconStack2} bg="#F3E8FF" color="#9333EA" size={36} />
-                            <Typography fontWeight={700} sx={{ fontSize: '1rem', color: 'text.primary', flex: 1 }}>
-                              Scheduled Fees
-                            </Typography>
-                            <Chip
-                              label={`${payments.length} Item${payments.length === 1 ? '' : 's'}`}
-                              size="small"
-                              sx={{ bgcolor: '#F3E8FF', color: '#9333EA', fontWeight: 700, fontSize: '0.68rem' }}
-                            />
-                            <IconButton
-                              size="small"
-                              onClick={() => toggleWardCollapse(ward.id)}
-                              sx={{ display: { md: 'none' } }}
-                            >
-                              {isCollapsed ? <IconChevronDown size={18} /> : <IconChevronUp size={18} />}
-                            </IconButton>
-                          </Stack>
+                      <Stack direction="row" spacing={1.25} sx={{ mb: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
+                        <FeeTabPill
+                          icon={IconSchool}
+                          label="Compulsory Fees"
+                          count={compulsoryItems.length}
+                          active
+                          onClick={() => scrollTo(compulsoryId)}
+                        />
+                        <FeeTabPill
+                          icon={IconStack2}
+                          label="Optional Fees"
+                          count={optionalItems.length}
+                          active={false}
+                          onClick={() => scrollTo(optionalId)}
+                        />
+                      </Stack>
 
-                          {/* Quick Select, inline — mobile only; desktop shows it in its own card alongside */}
-                          <Box sx={{ display: { xs: 'block', md: 'none' }, mt: 1.5 }}>
-                            <QuickSelectButtons
-                              onSelectAll={() => selectAllForWard(ward.id, ward.name)}
-                              onClearAll={() => clearAllForWard(ward.id, ward.name)}
-                              onTermFeesOnly={() => selectTermFeesOnlyForWard(ward.id, ward.name)}
-                            />
-                          </Box>
-                        </Box>
+                      <Stack spacing={1.5}>
+                        {compulsoryItems.length > 0 && (
+                          <FeeListCard
+                            id={compulsoryId}
+                            icon={IconSchool}
+                            iconBg="#F3E8FF"
+                            iconColor="#9333EA"
+                            title="Compulsory Fees"
+                            items={compulsoryItems}
+                            locked
+                            selected={selected}
+                            onToggle={toggle}
+                          />
+                        )}
+                        {optionalItems.length > 0 && (
+                          <FeeListCard
+                            id={optionalId}
+                            icon={IconStack2}
+                            iconBg="#F3E8FF"
+                            iconColor="#9333EA"
+                            title="Optional Fees"
+                            items={optionalItems}
+                            locked={false}
+                            selected={selected}
+                            onToggle={toggle}
+                          />
+                        )}
+                      </Stack>
 
-                        <Collapse in={isMdUp || !isCollapsed}>
-                          {/* Column headers — desktop only */}
-                          <Stack
-                            direction="row"
-                            sx={{
-                              display: { xs: 'none', md: 'flex' },
-                              px: 2,
-                              py: '8px',
-                              bgcolor: 'action.hover',
-                              borderTop: '1px solid',
-                              borderBottom: '1px solid',
-                              borderColor: 'divider',
-                            }}
-                          >
-                            <Typography sx={{ flex: 1, fontSize: '0.7rem', fontWeight: 700, color: 'text.secondary' }}>
-                              Fee Item
-                            </Typography>
-                            <Typography sx={{ width: 120, textAlign: 'right', fontSize: '0.7rem', fontWeight: 700, color: 'text.secondary' }}>
-                              Amount (₦)
-                            </Typography>
-                            <Typography sx={{ width: 120, textAlign: 'right', fontSize: '0.7rem', fontWeight: 700, color: 'text.secondary' }}>
-                              Balance
-                            </Typography>
-                          </Stack>
-
-                          <Box sx={{ px: 2 }}>
-                            {payments.map((p) => {
-                              const { icon: FeeIcon, bg, color } = feeStyleFor(p.payment_name);
-                              return (
-                                <Box
-                                  key={p.invoice_id}
-                                  onClick={() => toggle(p.invoice_id)}
-                                  sx={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 1.25,
-                                    py: '10px',
-                                    cursor: 'pointer',
-                                    borderBottom: '1px solid',
-                                    borderColor: 'divider',
-                                    '&:last-child': { borderBottom: 0 },
-                                    '&:hover': { bgcolor: 'action.hover' },
-                                  }}
-                                >
-                                  <Checkbox
-                                    size="small"
-                                    checked={!!selected[p.invoice_id]}
-                                    sx={{ color: '#16A34A', '&.Mui-checked': { color: '#16A34A' } }}
-                                  />
-                                  <IconBadge icon={FeeIcon} bg={bg} color={color} size={32} />
-                                  <Typography fontWeight={600} sx={{ fontSize: '0.84rem', color: 'text.primary', flex: 1, minWidth: 0 }} noWrap>
-                                    {p.payment_name}
-                                  </Typography>
-                                  <Typography
-                                    fontWeight={700}
-                                    sx={{ fontSize: '0.85rem', color: 'text.primary', textAlign: 'right', width: { xs: 'auto', md: 120 } }}
-                                  >
-                                    {naira(p.payable)}
-                                  </Typography>
-                                  <Typography
-                                    sx={{
-                                      display: { xs: 'none', md: 'block' },
-                                      fontSize: '0.85rem',
-                                      color: 'text.secondary',
-                                      textAlign: 'right',
-                                      width: 120,
-                                    }}
-                                  >
-                                    {naira(p.balance)}
-                                  </Typography>
-                                </Box>
-                              );
-                            })}
-                          </Box>
-                        </Collapse>
-                      </Card>
+                      {/* Payment Information (mobile) — once per ward, below its own fees */}
+                      <Box sx={{ display: { xs: 'block', md: 'none' }, mt: 1.5 }}>
+                        <PaymentInfoBox />
+                      </Box>
                     </Grid>
 
                     <Grid size={{ xs: 12, md: 5 }} sx={{ display: { xs: 'none', md: 'block' } }}>
-                      <Stack spacing={3} sx={{ position: 'sticky', top: 16 }}>
-                        <Card
-                          elevation={0}
-                          sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', p: 2 }}
-                        >
-                          <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.5 }}>
-                            <IconBadge icon={IconBolt} bg="#F3E8FF" color="#9333EA" size={32} />
-                            <Typography fontWeight={700} sx={{ fontSize: '0.95rem', color: 'text.primary' }}>
-                              Quick Select
-                            </Typography>
-                          </Stack>
-                          <QuickSelectButtons
-                            onSelectAll={() => selectAllForWard(ward.id, ward.name)}
-                            onClearAll={() => clearAllForWard(ward.id, ward.name)}
-                            onTermFeesOnly={() => selectTermFeesOnlyForWard(ward.id, ward.name)}
-                          />
-                        </Card>
+                      <Stack spacing={1.5} sx={{ position: 'sticky', top: 16 }}>
+                        <PaymentSummaryCard
+                          compulsoryCount={compulsoryItems.length}
+                          compulsoryTotal={compulsoryTotal}
+                          optionalCount={optionalSelectedItems.length}
+                          optionalTotal={optionalSelectedTotal}
+                          totalSelected={wardSelected}
+                        />
 
-                        <PaymentInfoBox session={session} term={term} />
+                        <PaymentInfoBox />
 
-                        <Card
-                          elevation={0}
-                          sx={{ borderRadius: '14px', border: '1px solid', borderColor: '#94a3b8', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', p: 2 }}
-                        >
-                          <PayNowContent
-                            totalSelected={wardSelected}
-                            selectedCount={wardSelectedCount}
-                            paying={paying && activeWardIds.length === 1 && activeWardIds[0] === ward.id}
-                            disabled={wardSelected <= 0 || paying || walletsLoading}
-                            onClick={() => handlePayWard(ward.id)}
-                          />
-                        </Card>
+                        <PayNowButton
+                          paying={paying && activeWardIds.length === 1 && activeWardIds[0] === ward.id}
+                          disabled={wardSelected <= 0 || paying || walletsLoading}
+                          onClick={() => handlePayWard(ward.id)}
+                        />
                       </Stack>
-                    </Grid>
-
-                    {/* Payment Information (mobile) — once per ward, below its own fees */}
-                    <Grid size={12} sx={{ display: { xs: 'block', md: 'none' } }}>
-                      <PaymentInfoBox session={session} term={term} />
                     </Grid>
                   </Grid>
                 </Box>
               );
             })}
-
             {paidWards.map((ward) => (
               <PaidWardCard key={ward.id} ward={ward} />
             ))}

@@ -69,6 +69,7 @@ const StatCardSkeleton = ({
   subtitle,
   reserveProgressRow = true,
   countFontSize,
+  iconSize = 40,
 }) => {
   const isLeft = align === 'left';
   return (
@@ -99,9 +100,7 @@ const StatCardSkeleton = ({
         {!hideIcon && (
           <Skeleton
             variant="rounded"
-            width={40}
-            height={40}
-            sx={{ borderRadius: '12px', flexShrink: 0 }}
+            sx={{ borderRadius: '12px', flexShrink: 0, width: iconSize, height: iconSize }}
           />
         )}
         <Box
@@ -156,6 +155,7 @@ const StatCard = ({
   progress,
   align = 'right',
   countFontSize,
+  iconSize = 40,
   showChevron = false,
   accent = false,
   subtitleAfterValue = false,
@@ -182,6 +182,7 @@ const StatCard = ({
         subtitle={subtitle}
         reserveProgressRow={reserveProgressRow}
         countFontSize={countFontSize}
+        iconSize={iconSize}
       />
     );
   }
@@ -262,8 +263,8 @@ const StatCard = ({
           ) : (
             <Box
               sx={{
-                width: 40,
-                height: 40,
+                width: iconSize,
+                height: iconSize,
                 borderRadius: '12px',
                 bgcolor: isDark ? 'rgba(255,255,255,0.08)' : scheme.bg,
                 color: isDark ? '#ffffff' : scheme.color,
@@ -276,7 +277,12 @@ const StatCard = ({
                 boxShadow: accent ? `0 4px 10px ${scheme.color}40` : 'none',
               }}
             >
-              {Icon && <Icon size={22} />}
+              {/* iconSize can be a responsive {xs, md, ...} object for the
+                  badge box itself (sx resolves that); the glyph's own size
+                  prop can't respond the same way, so it's scaled off the
+                  smallest breakpoint given — right for mobile, a touch
+                  small on a larger fixed badge, which is the safer side. */}
+              {Icon && <Icon size={Math.round((typeof iconSize === 'object' ? iconSize.xs ?? 40 : iconSize) * 0.55)} />}
             </Box>
           ))}
 

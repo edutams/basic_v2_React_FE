@@ -1247,7 +1247,13 @@ const StudentCategoryPlacementTab = () => {
                     const isChecked = selectedRows.has(student.user_id);
 
                     return (
-                      <TableRow key={student.user_id} hover selected={isChecked}>
+                      // A duplicate student_registrations row for the same
+                      // user (data issue, not expected — see
+                      // PaymentCategoryController@assignCategory) would
+                      // otherwise collide on a bare user_id key and make
+                      // React misattribute this row's re-render to the
+                      // (unrelated) row above it when only one updates.
+                      <TableRow key={`${student.user_id}-${index}`} hover selected={isChecked}>
                         <TableCell
                           padding="checkbox"
                           sx={{

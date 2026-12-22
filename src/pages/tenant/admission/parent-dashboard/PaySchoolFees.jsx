@@ -552,7 +552,7 @@ const PaySchoolFees = () => {
                 <Box key={ward.id}>
                   {/* Student info + stat row — full width, not squeezed into the left column */}
                   <Grid container spacing={1.5} sx={{ mb: 2 }} alignItems="stretch">
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                       <Card
                         elevation={0}
                         sx={{
@@ -582,7 +582,7 @@ const PaySchoolFees = () => {
                         </Box>
                       </Card>
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                       <StatCard
                         align="left"
                         icon={IconWallet}
@@ -594,7 +594,7 @@ const PaySchoolFees = () => {
                         sx={{ height: '100%' }}
                       />
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                       <StatCard
                         align="left"
                         icon={IconCircleCheck}
@@ -606,7 +606,7 @@ const PaySchoolFees = () => {
                         sx={{ height: '100%' }}
                       />
                     </Grid>
-                    <Grid item xs={12} sm={6} md={3}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                       <StatCard
                         align="left"
                         icon={IconWallet}
@@ -622,7 +622,7 @@ const PaySchoolFees = () => {
 
                   {/* Scheduled Fees (left) and Quick Select / Payment Information / Pay Now (right), side by side */}
                   <Grid container spacing={3}>
-                    <Grid item xs={12} md={7}>
+                    <Grid size={{ xs: 12, md: 7 }}>
                       <Card
                         elevation={0}
                         sx={{
@@ -741,7 +741,7 @@ const PaySchoolFees = () => {
                       </Card>
                     </Grid>
 
-                    <Grid item xs={12} md={5} sx={{ display: { xs: 'none', md: 'block' } }}>
+                    <Grid size={{ xs: 12, md: 5 }} sx={{ display: { xs: 'none', md: 'block' } }}>
                       <Stack spacing={3} sx={{ position: 'sticky', top: 16 }}>
                         <Card
                           elevation={0}
@@ -778,7 +778,7 @@ const PaySchoolFees = () => {
                     </Grid>
 
                     {/* Payment Information (mobile) — once per ward, below its own fees */}
-                    <Grid item xs={12} sx={{ display: { xs: 'block', md: 'none' } }}>
+                    <Grid size={12} sx={{ display: { xs: 'block', md: 'none' } }}>
                       <PaymentInfoBox session={session} term={term} />
                     </Grid>
                   </Grid>

@@ -385,7 +385,13 @@ const PayInvoice = () => {
          fully-settled invoices server-side (balance <= 0), so every row
          here genuinely still needs payment — nothing to filter client-side. */
       const mappedComp = (data.compulsory_data || []).map((item) => {
-        const instList = item.installments || [];
+        // Drop entries that carry neither percentage — the system
+        // (100%-in-one-go) option collapses to this once the first
+        // installment has already been paid, since it then means exactly
+        // the same thing as the schedule's own "remaining %" entry below
+        // (both resolve to "pay 100% of the current balance"); keeping
+        // both would show a confusing, unlabelled duplicate.
+        const instList = (item.installments || []).filter((i) => i.inst1 || i.inst2);
         /* Auto-preselect the first installment if none is already set */
         const defaultInst = !item.installment_id && instList.length > 0 ? instList[0] : null;
         const instId = item.installment_id || defaultInst?.id || null;
@@ -1006,7 +1012,7 @@ const PayInvoice = () => {
                                   </MenuItem>
                                   {(fee.installments || []).map((inst) => (
                                     <MenuItem key={inst.id} value={inst.id}>
-                                      {inst.inst1}%{inst.inst2 ? ` : ${inst.inst2}%` : ''}
+                                      {inst.inst1 ? `${inst.inst1}%` : `Remaining ${inst.inst2}%`}
                                     </MenuItem>
                                   ))}
                                 </Select>

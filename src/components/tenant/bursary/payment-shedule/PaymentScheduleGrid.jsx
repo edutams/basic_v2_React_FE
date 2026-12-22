@@ -252,7 +252,12 @@ const ScheduleCell = ({
           <Select
             value={installmentValue}
             onChange={(e) => onInstallmentChange(e.target.value)}
-            disabled={disabled || locked}
+            // Unlike the amount field above, the installment plan is
+            // always editable regardless of invoices already generated —
+            // it's purely a payment-UI concern, never a priced commitment,
+            // so a bursar can always change which plan a student/parent is
+            // offered at payment time.
+            disabled={disabled}
             displayEmpty
             disableUnderline
             sx={{

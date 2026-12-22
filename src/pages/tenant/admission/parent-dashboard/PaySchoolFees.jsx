@@ -14,6 +14,9 @@ import {
   Chip,
   CircularProgress,
   Grid,
+  FormControl,
+  Select,
+  MenuItem,
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import {
@@ -46,6 +49,25 @@ import PaidWardCard from '@/components/tenant/bursary/PaidWardCard';
 import { decodeLinkParams } from '@/utils/scoreLinks';
 
 const naira = (n) => `₦${(Number(n) || 0).toLocaleString()}`;
+
+// An installment option's inst1 is the "pay this % now" figure (100% for
+// the system default, or the plan's own first share, e.g. 70%); once that
+// first share has already been paid, the only option left carries inst2
+// instead (the remaining share) and inst1 is null — in that case the
+// percentage to apply is always 100% of the *current* balance, since the
+// balance already reflects only what's left owing.
+const installmentPct = (inst) => (inst?.inst1 ? Number(inst.inst1) : 100);
+
+const installmentLabel = (inst) =>
+  inst?.inst1 ? `Pay ${inst.inst1}%` : `Pay remaining ${inst.inst2}%`;
+
+// Default selection on load: the "pay it all now" option when one exists
+// (inst1 === "100"), otherwise whatever single option is actually on
+// offer (e.g. just the remaining share after a first installment is paid).
+const pickDefaultInstallment = (installments = []) => {
+  if (!installments.length) return null;
+  return installments.find((i) => Number(i.inst1) === 100) || installments[0];
+};
 
 const initialsOf = (name = '') =>
   name
@@ -273,6 +295,7 @@ const FeeListCard = ({
   compulsory,
   selected,
   onToggle,
+  onInstallmentChange,
 }) => (
   <Card
     id={id}
@@ -381,6 +404,31 @@ const FeeListCard = ({
             >
               {p.payment_name}
             </Typography>
+            {/* Only shown once an installment plan is actually assigned to
+                this fee's schedule — with nothing but "pay in full" on
+                offer, a one-option selector is just noise. */}
+            {(p.installments || []).length > 0 && (
+              <FormControl
+                size="small"
+                sx={{ minWidth: 118, flexShrink: 0 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Select
+                  value={p.selected_installment_id ?? ''}
+                  onChange={(e) => onInstallmentChange(p.invoice_id, e.target.value)}
+                  sx={{
+                    fontSize: '0.78rem',
+                    '& .MuiSelect-select': { py: '4px' },
+                  }}
+                >
+                  {(p.installments || []).map((inst) => (
+                    <MenuItem key={inst.id} value={inst.id} sx={{ fontSize: '0.8125rem' }}>
+                      {installmentLabel(inst)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
             <Typography
               fontWeight={800}
               sx={{
@@ -588,7 +636,25 @@ const PaySchoolFees = () => {
       // filtering needed here.
       const res = await fetchParentPayments();
       if (res?.status) {
-        const data = res.data || [];
+        // Pre-select the "pay it all now" installment option (or whatever
+        // single option is left once a first installment is already
+        // paid) and seed each fee's displayed payable from it — this
+        // reproduces the API's own payable/balance exactly (see
+        // installmentPct()), so nothing visibly changes until the parent
+        // actually picks a different option.
+        const data = (res.data || []).map((ward) => ({
+          ...ward,
+          payments: (ward.payments || []).map((p) => {
+            const defaultInst = pickDefaultInstallment(p.installments);
+            if (!defaultInst) return p;
+            const pct = installmentPct(defaultInst);
+            return {
+              ...p,
+              selected_installment_id: defaultInst.id,
+              payable: Math.max(0, Number(p.balance || 0) * (pct / 100)),
+            };
+          }),
+        }));
         setWards(data);
         // Compulsory fees are required for every student — pre-select them
         // (and only them) on every fresh load, matching the "Required
@@ -637,6 +703,27 @@ const PaySchoolFees = () => {
 
   const toggle = (invoiceId) => {
     setSelected((prev) => ({ ...prev, [invoiceId]: !prev[invoiceId] }));
+  };
+
+  // Recompute this fee's payable off its balance whenever the parent/
+  // student picks a different installment option — e.g. 70% now vs. 100%
+  // now, or whatever single "remaining %" option is left after a first
+  // installment has already been paid.
+  const handleInstallmentChange = (invoiceId, installmentId) => {
+    setWards((prev) =>
+      prev.map((ward) => ({
+        ...ward,
+        payments: (ward.payments || []).map((p) => {
+          if (p.invoice_id !== invoiceId) return p;
+          const selectedInst = (p.installments || []).find(
+            (inst) => inst.id === installmentId,
+          );
+          const pct = installmentPct(selectedInst);
+          const payable = Math.max(0, Number(p.balance || 0) * (pct / 100));
+          return { ...p, selected_installment_id: installmentId, payable };
+        }),
+      })),
+    );
   };
 
   // Build the same schedule payload the invoice page uses — extracted so
@@ -970,6 +1057,7 @@ const PaySchoolFees = () => {
                             compulsory
                             selected={selected}
                             onToggle={toggle}
+                            onInstallmentChange={handleInstallmentChange}
                           />
                         )}
                         {optionalItems.length > 0 && (
@@ -982,6 +1070,7 @@ const PaySchoolFees = () => {
                             items={optionalItems}
                             selected={selected}
                             onToggle={toggle}
+                            onInstallmentChange={handleInstallmentChange}
                           />
                         )}
                       </Stack>

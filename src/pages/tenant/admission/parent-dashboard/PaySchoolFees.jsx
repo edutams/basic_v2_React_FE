@@ -397,13 +397,32 @@ const FeeListCard = ({
               }}
             />
             <IconBadge icon={FeeIcon} bg={bg} color={color} size={40} />
-            <Typography
-              fontWeight={700}
-              sx={{ fontSize: '0.95rem', color: 'text.primary', flex: 1, minWidth: 0 }}
-              noWrap
-            >
-              {p.payment_name}
-            </Typography>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography
+                fontWeight={700}
+                sx={{ fontSize: '0.95rem', color: 'text.primary' }}
+                noWrap
+              >
+                {p.payment_name}
+              </Typography>
+              {/* An older, unsettled term's balance showing here instead
+                  of the current term's — flagged so it doesn't read as
+                  this term's fee by mistake. */}
+              {p.is_prior_term && (
+                <Chip
+                  label={`Outstanding — ${p.session_label || 'previous term'}`}
+                  size="small"
+                  sx={{
+                    mt: 0.25,
+                    height: 18,
+                    fontSize: '0.65rem',
+                    fontWeight: 700,
+                    bgcolor: '#FEE2E2',
+                    color: '#DC2626',
+                  }}
+                />
+              )}
+            </Box>
             {/* Only shown once an installment plan is actually assigned to
                 this fee's schedule — with nothing but "pay in full" on
                 offer, a one-option selector is just noise. */}
@@ -609,6 +628,10 @@ const PaySchoolFees = () => {
   const wardIdFilter = decodeLinkParams(searchParams.get('t')).ward_id;
 
   const [wards, setWards] = useState([]);
+  // True when the logged-in user has no wards of their own and is
+  // viewing their own balance (a student, not a parent) — changes the
+  // empty/settled-state copy from "your wards" to "your fees".
+  const [isSelf, setIsSelf] = useState(false);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
@@ -636,6 +659,7 @@ const PaySchoolFees = () => {
       // filtering needed here.
       const res = await fetchParentPayments();
       if (res?.status) {
+        setIsSelf(!!res.is_self);
         // Pre-select the "pay it all now" installment option (or whatever
         // single option is left once a first installment is already
         // paid) and seed each fee's displayed payable from it — this
@@ -910,9 +934,11 @@ const PaySchoolFees = () => {
             No outstanding payments
           </Typography>
           <Typography variant="body2" sx={{ color: '#9CA3AF', mt: 0.5 }}>
-            {wardIdFilter
-              ? 'All fees for this ward are settled.'
-              : 'All fees for your wards are settled.'}
+            {isSelf
+              ? 'All your fees are settled.'
+              : wardIdFilter
+                ? 'All fees for this ward are settled.'
+                : 'All fees for your wards are settled.'}
           </Typography>
         </Paper>
       ) : (

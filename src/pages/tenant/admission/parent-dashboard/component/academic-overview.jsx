@@ -308,7 +308,9 @@ const AcademicOverview = ({ selectedWard, wards = [], onSelectWard }) => {
 
       {showLoadingSkeleton ? (
         <>
-          {/* Skeleton for the 5 stat tiles */}
+          {/* Skeleton for the 5 stat tiles — mirrors each tile's icon +
+              label + value + sub-label so the shape reads as text loading,
+              not a blank box. */}
           <Box
             sx={{
               display: 'grid',
@@ -318,14 +320,31 @@ const AcademicOverview = ({ selectedWard, wards = [], onSelectWard }) => {
             }}
           >
             {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} variant="rounded" height={64} sx={{ borderRadius: '9px' }} />
+              <Box key={i} sx={{ ...statBoxSx, cursor: 'default', '&:hover': {} }}>
+                <Skeleton variant="circular" width={30} height={30} sx={{ flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0, ml: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  <Skeleton variant="text" width={62} sx={{ fontSize: 9.5 }} />
+                  <Skeleton variant="text" width={44} sx={{ fontSize: 14 }} />
+                  <Skeleton variant="text" width={50} sx={{ fontSize: 9.5 }} />
+                </Box>
+              </Box>
             ))}
           </Box>
 
-          {/* Skeleton for the 3 bottom sub-panels */}
+          {/* Skeleton for the 3 bottom sub-panels — mirrors each panel's
+              title + a few content lines + footer link. */}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
             {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} variant="rounded" height={220} sx={{ borderRadius: '14px' }} />
+              <Box key={i} sx={{ bgcolor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', p: 1.75, boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)' }}>
+                <Skeleton variant="text" width="55%" height={20} sx={{ mb: 1 }} />
+                {[...Array(4)].map((__, j) => (
+                  <Stack key={j} direction="row" justifyContent="space-between" sx={{ mb: 0.75 }}>
+                    <Skeleton variant="text" width="35%" />
+                    <Skeleton variant="text" width="20%" />
+                  </Stack>
+                ))}
+                <Skeleton variant="text" width="45%" sx={{ mt: 1 }} />
+              </Box>
             ))}
           </Box>
         </>

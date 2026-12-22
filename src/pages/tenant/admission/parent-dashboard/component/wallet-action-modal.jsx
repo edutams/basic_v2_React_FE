@@ -16,6 +16,7 @@ import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalance
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
 import { createWardWallet, createParentWallet } from '@/api/tenant/admission/admissionApi';
+import useNotification from '@/hooks/useNotification';
 
 const naira = (n) => `₦${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 
@@ -30,6 +31,7 @@ const naira = (n) => `₦${(Number(n) || 0).toLocaleString('en-US', { minimumFra
  *    SkoolPay's existing WALLET_TRANSACTION webhook confirms the transfer.
  */
 const WalletActionModal = ({ open, onClose, ownerName, wardId, existingWallet, onWalletCreated }) => {
+  const notify = useNotification();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
@@ -55,11 +57,34 @@ const WalletActionModal = ({ open, onClose, ownerName, wardId, existingWallet, o
     }
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     if (!wallet?.account_number) return;
-    navigator.clipboard?.writeText(wallet.account_number);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      // navigator.clipboard only exists in a secure context (HTTPS or
+      // literally "localhost") — plain-HTTP dev domains like
+      // *.crownbirth.test don't qualify, so it's undefined there and
+      // `?.writeText(...)` used to silently no-op while the rest of this
+      // still claimed success. Same execCommand fallback already used in
+      // WalletCard.jsx.
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(wallet.account_number);
+      } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = wallet.account_number;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+      setCopied(true);
+      notify.success('Account number copied');
+      setTimeout(() => setCopied(false), 1500);
+    } catch (err) {
+      notify.error('Could not copy account number');
+    }
   };
 
   const handleClose = () => {

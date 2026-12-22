@@ -232,6 +232,7 @@ const ParentDashboard2 = () => {
                     ? {
                         ...w,
                         walletAccount: walletData.account_number,
+                        walletAccountName: walletData.account_name,
                         walletBankName: walletData.bank_name,
                         walletBalance: walletData.balance,
                       }
@@ -267,6 +268,7 @@ const ParentDashboard2 = () => {
           <ParentWalletAccount
             totalPayable={finance?.outstanding}
             accountNumber={finance?.walletAccount}
+            accountName={finance?.walletAccountName}
             bankName={finance?.walletBankName}
             walletBalance={finance?.walletBalance}
             parentName={[user?.fname, user?.lname].filter(Boolean).join(' ')}
@@ -274,6 +276,7 @@ const ParentDashboard2 = () => {
               setFinance((prev) => ({
                 ...prev,
                 walletAccount: walletData.account_number,
+                walletAccountName: walletData.account_name,
                 walletBankName: walletData.bank_name,
                 walletBalance: walletData.balance,
               }))

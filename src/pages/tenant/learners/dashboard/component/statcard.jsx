@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Card, Typography, Stack, Button, IconButton, Skeleton, Tooltip } from '@mui/material';
 import {
   SchoolOutlined,
@@ -8,7 +8,10 @@ import {
   CheckCircle,
   ArrowForward,
   InfoOutlined,
+  AddCircleOutline,
 } from '@mui/icons-material';
+import useAuth from '@/hooks/useAuth';
+import WalletActionModal from '@/pages/tenant/admission/parent-dashboard/component/wallet-action-modal';
 
 const formatNaira = (amount) =>
   `₦${Number(amount || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
@@ -133,7 +136,14 @@ const TrendRow = ({ growth, label }) => {
 };
 
 const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
-  const wallet = overview.wallet || {};
+  const { user } = useAuth();
+  const selfId = user?.id || user?.user_id;
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  // Overrides overview.wallet the moment WalletActionModal reports a
+  // create/fetch success, so the card flips to the "has wallet" view
+  // immediately instead of waiting on the dashboard's own next refetch.
+  const [walletOverride, setWalletOverride] = useState(null);
+  const wallet = walletOverride || overview.wallet || {};
 
   if (loading) {
     return (
@@ -200,7 +210,6 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
           </Box>
         </Card>
       </Tooltip>
-
       {/* ── Card 2: Attendance ────────────────────────────────────── */}
       <Tooltip title="Click to view breakdown" placement="top" arrow>
         <Card
@@ -235,7 +244,6 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
           </Box>
         </Card>
       </Tooltip>
-
       {/* ── Card 3: Pending Payment ───────────────────────────────── */}
       <Tooltip title="Click to view breakdown" placement="top" arrow>
         <Card
@@ -272,7 +280,6 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
           </Box>
         </Card>
       </Tooltip>
-
       {/* ── Card 4: My Wallet Account ─────────────────────────────── */}
       <Card
         elevation={0}
@@ -397,6 +404,7 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                   disableElevation
                   size="small"
                   endIcon={<ArrowForward sx={{ fontSize: '13px !important' }} />}
+                  onClick={() => setWalletModalOpen(true)}
                   sx={{
                     py: 0.4,
                     px: 1.2,
@@ -410,9 +418,28 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                     ml: 1,
                   }}
                 >
-                  Make Payment
+                  Fund Wallet
                 </Button>
               </Stack>
+
+              <Box
+                sx={{
+                  mt: 0.75,
+                  pt: 0.6,
+                  borderTop: '1px solid',
+                  borderColor: 'divider',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', fontWeight: 600 }}>
+                  Wallet Balance
+                </Typography>
+                <Typography fontWeight="800" sx={{ fontSize: '0.95rem', color: '#16A34A' }}>
+                  {formatNaira(wallet.balance)}
+                </Typography>
+              </Box>
             </>
           ) : (
             /* ── No wallet info fallback ──────────────────────────── */
@@ -424,21 +451,69 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                 px: 1.25,
                 py: 1,
                 display: 'flex',
-                alignItems: 'flex-start',
+                flexDirection: 'column',
                 gap: 0.75,
               }}
             >
-              <InfoOutlined sx={{ fontSize: 16, color: '#2563EB', mt: 0.1, flexShrink: 0 }} />
-              <Typography
-                sx={{ fontSize: '0.7rem', color: '#1d4ed8', fontWeight: 600, lineHeight: 1.4 }}
+              <Stack direction="row" alignItems="flex-start" spacing={0.75}>
+                <InfoOutlined sx={{ fontSize: 16, color: '#2563EB', mt: 0.1, flexShrink: 0 }} />
+                <Typography
+                  sx={{ fontSize: '0.7rem', color: '#1d4ed8', fontWeight: 600, lineHeight: 1.4 }}
+                >
+                  A wallet account has not been set up yet. Create one to get a dedicated account
+                  number you can fund by bank transfer at any time.
+                </Typography>
+              </Stack>
+              <Button
+                variant="contained"
+                disableElevation
+                size="small"
+                startIcon={<AddCircleOutline sx={{ fontSize: 14 }} />}
+                onClick={() => setWalletModalOpen(true)}
+                sx={{
+                  alignSelf: 'flex-start',
+                  py: 0.4,
+                  px: 1.2,
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  borderRadius: '6px',
+                  bgcolor: '#2563EB',
+                  '&:hover': { bgcolor: '#1D4ED8' },
+                }}
               >
-                A wallet account has not been set up yet. Make a payment to generate your wallet
-                account.
-              </Typography>
+                Create Wallet
+              </Button>
             </Box>
           )}
         </Box>
       </Card>
+      "Payment service currently unavailable. Please, try again later"
+      <WalletActionModal
+        open={walletModalOpen}
+        onClose={() => setWalletModalOpen(false)}
+        ownerName={null}
+        wardId={selfId}
+        existingWallet={
+          wallet.account_no
+            ? {
+                account_number: wallet.account_no,
+                account_name: wallet.account_name,
+                bank_name: wallet.bank_name,
+                balance: wallet.balance,
+              }
+            : null
+        }
+        onWalletCreated={(data) =>
+          setWalletOverride({
+            account_no: data.account_number,
+            account_name: data.account_name,
+            bank_name: data.bank_name,
+            balance: data.balance,
+            verified: wallet.verified || false,
+          })
+        }
+      />
     </Box>
   );
 };

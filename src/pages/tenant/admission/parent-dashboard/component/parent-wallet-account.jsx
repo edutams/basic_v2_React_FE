@@ -10,6 +10,7 @@ import WalletActionModal from './wallet-action-modal';
 const ParentWalletAccount = ({
   totalPayable = 0,
   accountNumber,
+  accountName,
   bankName,
   walletBalance,
   parentName,
@@ -199,7 +200,11 @@ const ParentWalletAccount = ({
       onClose={() => setWalletModalOpen(false)}
       ownerName={parentName}
       wardId={null}
-      existingWallet={accountNumber ? { account_number: accountNumber, bank_name: bankName, balance: walletBalance } : null}
+      existingWallet={
+        accountNumber
+          ? { account_number: accountNumber, account_name: accountName, bank_name: bankName, balance: walletBalance }
+          : null
+      }
       onWalletCreated={onWalletCreated}
     />
     </>

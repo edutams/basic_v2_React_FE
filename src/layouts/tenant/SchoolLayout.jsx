@@ -110,7 +110,12 @@ const SchoolLayout = () => {
   }, []);
 
   const subscriptionTier = subscriptionStatus?.tier;
-  const showSubscriptionBanner = subscriptionTier && subscriptionTier !== 'active';
+  // Must mirror SubscriptionBanner.jsx's own null-return condition exactly —
+  // otherwise this reserves paddingTop for a banner that then renders
+  // nothing (e.g. for a parent/student/teacher at a non-admin-tier role),
+  // leaving a permanent blank gap between the header and the page content.
+  const showSubscriptionBanner =
+    subscriptionTier && subscriptionTier !== 'active' && subscriptionTier !== 'not_configured' && isAdminTier(roles);
 
   // Locked + not admin-tier (teacher/student/parent/etc): this is the ONLY
   // thing they get, for every route under this layout — no sidebar, no

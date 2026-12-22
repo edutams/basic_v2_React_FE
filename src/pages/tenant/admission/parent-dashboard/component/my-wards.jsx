@@ -265,7 +265,7 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments, onWalletCreated 
                   }}
                 >
                   {ward.walletAccount}
-                  {ward.walletBankName && ` (${ward.walletBankName})`}
+                  {ward.walletBankName && ` (${ward.walletBankName} Bank)`}
                 </Typography>
               </Box>
               {ward.walletBalance != null && (
@@ -382,12 +382,12 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments, onWalletCreated 
             textTransform: 'none',
             fontSize: 10.5,
             fontWeight: 700,
-            bgcolor: '#2563eb',
-            color: '#ffffff',
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText',
             px: 0.75,
             py: 0.4,
             whiteSpace: 'nowrap',
-            '&:hover': { opacity: 0.9 },
+            '&:hover': { bgcolor: 'primary.dark' },
           }}
         >
           {ward.walletAccount ? 'Fund Wallet' : 'Create Wallet'}
@@ -435,19 +435,88 @@ const MyWards = ({ wards = [], loading = false, selectedWard, onSelectWard, onWa
 
   if (loading) {
     return (
-      <Box>
-        <Skeleton variant="text" width={120} height={24} sx={{ mb: 1.5 }} />
-        <Stack direction="row" spacing={2}>
+      <Box
+        sx={{
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          bgcolor: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '14px',
+          p: 1.3,
+          boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)',
+        }}
+      >
+        <Skeleton variant="text" width={90} height={24} sx={{ mb: 1 }} />
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+            gap: 1.5,
+          }}
+        >
           {[0, 1, 2].map((i) => (
-            <Skeleton
+            <Box
               key={i}
-              variant="rounded"
-              width="33%"
-              height={240}
-              sx={{ borderRadius: '12px' }}
-            />
+              sx={{
+                borderRadius: '12px',
+                border: '1.5px solid #e2e8f0',
+                p: 1,
+              }}
+            >
+              {/* Avatar + name/class */}
+              <Stack direction="row" spacing={1.25} alignItems="center">
+                <Skeleton variant="circular" width={42} height={42} sx={{ flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Skeleton variant="text" width="70%" height={18} />
+                  <Skeleton variant="text" width="45%" height={14} />
+                </Box>
+              </Stack>
+
+              {/* Status pill */}
+              <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
+                <Skeleton variant="rounded" width={70} height={16} sx={{ borderRadius: '10px' }} />
+              </Stack>
+
+              {/* Gauges row */}
+              <Box sx={{ borderTop: '1px solid #e2e8f0', mt: 1.5, pt: 1.5, mb: 1.5 }}>
+                <Stack direction="row" spacing={1}>
+                  {[0, 1].map((g) => (
+                    <Stack
+                      key={g}
+                      direction="row"
+                      spacing={0.8}
+                      alignItems="center"
+                      sx={{ flex: 1 }}
+                    >
+                      <Skeleton variant="circular" width={32} height={32} sx={{ flexShrink: 0 }} />
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Skeleton variant="text" width="80%" height={12} />
+                        <Skeleton variant="text" width="50%" height={16} />
+                      </Box>
+                    </Stack>
+                  ))}
+                </Stack>
+              </Box>
+
+              {/* Total payable */}
+              <Box sx={{ borderTop: '1px solid #e2e8f0', pt: 1.25, mb: 1.5 }}>
+                <Skeleton variant="text" width="45%" height={12} />
+                <Skeleton variant="text" width="60%" height={20} />
+              </Box>
+
+              {/* Wallet row */}
+              <Skeleton variant="text" width="35%" height={12} sx={{ mb: 0.5 }} />
+              <Skeleton variant="text" width="70%" height={16} sx={{ mb: 1.5 }} />
+
+              {/* Action buttons */}
+              <Stack direction="row" spacing={0.75}>
+                <Skeleton variant="rounded" width="50%" height={28} sx={{ borderRadius: '7px' }} />
+                <Skeleton variant="rounded" width="50%" height={28} sx={{ borderRadius: '7px' }} />
+              </Stack>
+            </Box>
           ))}
-        </Stack>
+        </Box>
       </Box>
     );
   }

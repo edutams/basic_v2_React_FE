@@ -412,8 +412,9 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                     fontWeight: 700,
                     textTransform: 'none',
                     borderRadius: '6px',
-                    bgcolor: '#0D9488',
-                    '&:hover': { bgcolor: '#0F766E' },
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                    '&:hover': { bgcolor: 'primary.dark' },
                     flexShrink: 0,
                     ml: 1,
                   }}
@@ -478,8 +479,9 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
                   fontWeight: 700,
                   textTransform: 'none',
                   borderRadius: '6px',
-                  bgcolor: '#2563EB',
-                  '&:hover': { bgcolor: '#1D4ED8' },
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  '&:hover': { bgcolor: 'primary.dark' },
                 }}
               >
                 Create Wallet

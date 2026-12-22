@@ -37,6 +37,7 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import EscalatorWarningOutlinedIcon from '@mui/icons-material/EscalatorWarningOutlined';
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
@@ -179,44 +180,42 @@ const StatCard = ({ icon: Icon, iconBg, iconColor, label, data }) => (
   </Paper>
 );
 
-const WalletCard = ({ wallet, guardianName }) => (
-  <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, mb: 3 }}>
-    <Stack direction="row" spacing={2} alignItems="center">
-      <Box
-        sx={{
-          width: 44,
-          height: 44,
-          borderRadius: '12px',
-          bgcolor: '#e0f2fe',
-          color: '#0284c7',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-        }}
-      >
-        <AccountBalanceWalletOutlinedIcon />
-      </Box>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="subtitle2" fontWeight={700}>
-          Your Wallet ({guardianName})
+const WalletCard = ({ wallet, ownerName, title, emptyText }) => (
+  <Stack direction="row" spacing={2} alignItems="center">
+    <Box
+      sx={{
+        width: 44,
+        height: 44,
+        borderRadius: '12px',
+        bgcolor: '#e0f2fe',
+        color: '#0284c7',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+      }}
+    >
+      <AccountBalanceWalletOutlinedIcon />
+    </Box>
+    <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Typography variant="subtitle2" fontWeight={700}>
+        {title}
+      </Typography>
+      {wallet?.wallet_no ? (
+        <Typography variant="body2" color="text.secondary">
+          {wallet.wallet_account_name || ownerName} — {wallet.wallet_no}
+          {wallet.bank_name ? ` (${wallet.bank_name})` : ''}
+          {wallet.wallet_balance !== undefined && wallet.wallet_balance !== null
+            ? ` · Balance: ${money(wallet.wallet_balance)}`
+            : ''}
         </Typography>
-        {wallet?.wallet_no ? (
-          <Typography variant="body2" color="text.secondary">
-            {wallet.wallet_account_name || guardianName} — {wallet.wallet_no}
-            {wallet.bank_name ? ` (${wallet.bank_name})` : ''}
-            {wallet.wallet_balance !== undefined && wallet.wallet_balance !== null
-              ? ` · Balance: ${money(wallet.wallet_balance)}`
-              : ''}
-          </Typography>
-        ) : (
-          <Typography variant="body2" color="text.secondary">
-            No wallet account found for you yet.
-          </Typography>
-        )}
-      </Box>
-    </Stack>
-  </Paper>
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          {emptyText}
+        </Typography>
+      )}
+    </Box>
+  </Stack>
 );
 
 const StudentInfoCard = ({ info, loading, isDark }) => {
@@ -1142,46 +1141,120 @@ const PaymentHistory = () => {
         </Box>
       </Box>
 
-      {isParent && <WalletCard wallet={guardian?.wallet} guardianName={guardian?.name || 'You'} />}
+      {isParent &&
+        (() => {
+          const selectedWard = wards.find((w) => w.id === selectedWardId);
+          const wardWallet = !showingMyself ? studentInfo?.wallet : null;
+          const wardName = selectedWard?.name || studentInfo?.full_name || 'this ward';
 
-      {isParent && (
-        <Paper variant="outlined" sx={{ p: 1.5, mb: 3, borderRadius: 2 }}>
-          <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
-            <Button
-              variant={viewMode === 'myself' ? 'contained' : 'outlined'}
-              size="small"
-              onClick={() => setViewMode('myself')}
-              sx={{
-                borderRadius: '8px',
-                textTransform: 'none',
-                fontWeight: 700,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Myself
-            </Button>
-            <TextField
-              select
-              size="small"
-              label="Select Ward"
-              value={viewMode === 'ward' ? selectedWardId : ''}
-              onChange={(e) => {
-                setSelectedWardId(e.target.value);
-                setViewMode('ward');
-              }}
-              sx={{ minWidth: 300 }}
-            >
-              {wards.map((w) => (
-                <MenuItem key={w.id} value={w.id}>
-                  {w.name}
-                  {w.class_label ? ` — ${w.class_label}` : ''}
-                  {w.programme_name ? ` (${w.programme_name})` : ''}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Stack>
-        </Paper>
-      )}
+          return (
+            <Paper variant="outlined" sx={{ p: 2, mb: 3, borderRadius: 2 }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                fontWeight={700}
+                sx={{ display: 'block', mb: 1, textTransform: 'uppercase', letterSpacing: 0.4 }}
+              >
+                Whose payment history am I viewing?
+              </Typography>
+              <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
+                <Button
+                  variant={viewMode === 'myself' ? 'contained' : 'outlined'}
+                  size="small"
+                  startIcon={<PersonOutlineIcon sx={{ fontSize: 18 }} />}
+                  onClick={() => setViewMode('myself')}
+                  sx={{
+                    borderRadius: '8px',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  My own payments
+                </Button>
+                <TextField
+                  select
+                  size="small"
+                  label="My child's payments"
+                  value={viewMode === 'ward' ? selectedWardId : ''}
+                  onChange={(e) => {
+                    setSelectedWardId(e.target.value);
+                    setViewMode('ward');
+                  }}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <EscalatorWarningOutlinedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                  sx={{
+                    minWidth: 300,
+                    '& .MuiOutlinedInput-root': viewMode === 'ward' ? { borderColor: 'primary.main' } : undefined,
+                  }}
+                >
+                  {wards.map((w) => (
+                    <MenuItem key={w.id} value={w.id}>
+                      {w.name}
+                      {w.class_label ? ` — ${w.class_label}` : ''}
+                      {w.programme_name ? ` (${w.programme_name})` : ''}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Stack>
+
+              <Box
+                sx={{
+                  mt: 1.5,
+                  px: 1.5,
+                  py: 0.75,
+                  borderRadius: '8px',
+                  bgcolor: isDark ? 'rgba(37,99,235,0.12)' : '#eff6ff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.75,
+                }}
+              >
+                {showingMyself ? (
+                  <PersonOutlineIcon sx={{ fontSize: 16, color: '#2563eb' }} />
+                ) : (
+                  <EscalatorWarningOutlinedIcon sx={{ fontSize: 16, color: '#2563eb' }} />
+                )}
+                <Typography variant="caption" fontWeight={700} sx={{ color: '#1d4ed8' }}>
+                  {showingMyself
+                    ? 'Now showing: your own payments'
+                    : selectedWardId
+                      ? `Now showing: ${wardName}'s payments`
+                      : 'Pick a child above to see their payments'}
+                </Typography>
+              </Box>
+
+              <Divider sx={{ my: 1.75 }} />
+
+              {showingMyself ? (
+                <WalletCard
+                  wallet={guardian?.wallet}
+                  ownerName={guardian?.name || 'You'}
+                  title={`Your Wallet (${guardian?.name || 'You'})`}
+                  emptyText="No wallet account found for you yet."
+                />
+              ) : selectedWardId ? (
+                <WalletCard
+                  wallet={wardWallet}
+                  ownerName={wardName}
+                  title={`${wardName}'s Wallet`}
+                  emptyText={`No wallet account found for ${wardName} yet.`}
+                />
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Select a ward above to view their account details.
+                </Typography>
+              )}
+            </Paper>
+          );
+        })()}
 
       {isBursaryStaff && (
         <Paper variant="outlined" sx={{ p: 2, mb: 3, borderRadius: 2 }}>

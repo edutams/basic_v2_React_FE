@@ -92,7 +92,7 @@ const TenantProfile = () => {
   const displayName = displayUser?.full_name || 'Guest User';
 
   const firstName = displayName.split(' ')[0];
-  const userEmail = displayUser?.email || displayUser?.user_id;
+  const userEmail = displayUser?.email || displayUser?.user_id || displayUser?.phone;
   const userAvatar = displayUser?.avatar || user1;
 
   return (

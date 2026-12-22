@@ -119,7 +119,7 @@ const iconMapper = {
   Certificate: IconCertificate,
 };
 
-const SchoolSidebarItems = () => {
+const SchoolSidebarItems = ({ onVisibilityChange } = {}) => {
   const { pathname } = useLocation();
   const pathDirect = pathname;
   const pathWithoutLastPart = pathname.slice(0, pathname.lastIndexOf('/'));
@@ -186,6 +186,20 @@ const SchoolSidebarItems = () => {
 
     fetchModules();
   }, []);
+
+  // menuItems.length alone isn't enough — every item still has to clear the
+  // same permission filter the render below applies, and a non-empty list
+  // that's entirely permission-gated out (as it is for a Parent/Learner
+  // login) renders nothing but the "Modules" subheader label.
+  useEffect(() => {
+    const hasVisibleItem = menuItems.some((item) => {
+      if (item.subheader) return false;
+      if (!item.permission) return true;
+      if (user?.is_super_admin) return true;
+      return canAny(item.permission);
+    });
+    onVisibilityChange?.(!emptyMenuMessage && hasVisibleItem);
+  }, [emptyMenuMessage, menuItems, onVisibilityChange, user, canAny]);
 
   // Recursively checks whether a module (or any of its nested children)
   // links to the given path.

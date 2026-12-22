@@ -181,6 +181,7 @@ const SchoolLayout = () => {
               display: 'flex',
               flexDirection: 'column',
               px: { xs: 1, sm: 1.5 },
+              pb: `${config.footerHeight}px`,
             }}
           >
             <Box sx={{ flex: 1, overflowX: 'auto', overflowY: 'auto', py: 1 }}>

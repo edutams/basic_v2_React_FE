@@ -206,6 +206,7 @@
 }
 
 @keyframes pulse {
+
     0%,
     100% {
         opacity: 1;
@@ -215,3 +216,13 @@
         opacity: 0.5;
     }
 }
+
+/* Nudges the edutams support-chat bubble up: it's injected/positioned by the
+   widget's own external script (edu_support.js), so there's no JSX/sx prop
+   to adjust here. !important is required to beat the inline position the
+   script sets on the element itself. The new fixed DashboardFooter also
+   means this now needs to clear the footer's height, not just sit at the
+   old default offset. */
+/* #edutams-support-chat {
+    bottom: 34px !important;
+} */

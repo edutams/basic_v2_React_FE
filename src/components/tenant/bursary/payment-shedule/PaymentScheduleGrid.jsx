@@ -1264,8 +1264,10 @@ const PaymentScheduleGrid = ({
           </Box>
         </Box>
 
-        <TableContainer sx={{ maxWidth: '100%', overflowX: 'auto' }}>
-          <Table size="small" stickyHeader sx={{ '& .MuiTableCell-root': { py: 0.75, px: 1 } }}>
+        <TableContainer
+          sx={{ maxWidth: '100%', maxHeight: '65vh', overflowX: 'auto', overflowY: 'auto' }}
+        >
+          <Table stickyHeader size="small" sx={{ '& .MuiTableCell-root': { py: 0.75, px: 1 } }}>
             <TableHead>
               <TableRow>
                 <TableCell
@@ -1297,11 +1299,16 @@ const PaymentScheduleGrid = ({
                 >
                   Payment Item
                 </TableCell>
-                <TableCell sx={{ fontWeight: 700, width: 110 }}>Status</TableCell>
+                <TableCell sx={{ fontWeight: 700, width: 110, bgcolor: 'background.paper' }}>
+                  Status
+                </TableCell>
                 {allCategories.map((cat, idx) => {
                   const scheme = SCHEME_MAP[idx % SCHEME_MAP.length];
                   return (
-                    <TableCell key={cat.id} sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    <TableCell
+                      key={cat.id}
+                      sx={{ fontWeight: 700, whiteSpace: 'nowrap', bgcolor: 'background.paper' }}
+                    >
                       <Box display="flex" alignItems="center" gap={0.75}>
                         <Box
                           sx={{
@@ -1327,7 +1334,10 @@ const PaymentScheduleGrid = ({
                     </TableCell>
                   );
                 })}
-                <TableCell align="center" sx={{ fontWeight: 700, width: 60 }}>
+                <TableCell
+                  align="center"
+                  sx={{ fontWeight: 700, width: 60, bgcolor: 'background.paper' }}
+                >
                   Action
                 </TableCell>
               </TableRow>

@@ -87,6 +87,7 @@ const FullLayout = () => {
               display: 'flex',
               flexDirection: 'column',
               px: { xs: 2, sm: 1.5 },
+              pb: `${config.footerHeight}px`,
             }}
           >
             {/* ------------------------------------------- */}

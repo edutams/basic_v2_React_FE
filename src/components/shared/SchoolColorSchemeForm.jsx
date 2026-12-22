@@ -1,20 +1,16 @@
 import React, { useState } from 'react';
-import { Box, Typography, Chip, ClickAwayListener, Paper, Grid } from '@mui/material';
+import {
+  Box,
+  Typography,
+  Chip,
+  ClickAwayListener,
+  Paper,
+  Grid,
+  TextField,
+  InputAdornment,
+} from '@mui/material';
 import { HexColorPicker } from 'react-colorful';
 import { generatePrimaryPalette } from 'src/theme/Theme';
-
-// Curated, pre-vetted swatch set (adapted from the equivalent V1 "Change
-// School Color Scheme" palette) — kept intentionally small rather than a
-// free-form picker as the primary interaction, since every swatch here is a
-// real brand-usable color. Readable contrast text is computed automatically
-// for whichever one is picked (see generatePrimaryPalette), so this stays
-// safe even though the swatches themselves aren't hand-paired with a text
-// color the way V1's were.
-export const CURATED_SWATCHES = [
-  '#7db117', '#6c757d', '#3ac47d', '#16aaff',
-  '#f7b924', '#d92550', '#eeeeee', '#343a40',
-  '#444054', '#794c8a', '#0d6efd', '#20c997',
-];
 
 const REGIONS = [
   { key: 'header', label: 'Header Color' },
@@ -24,62 +20,93 @@ const REGIONS = [
   },
 ];
 
-const Swatch = ({ color, selected, onClick, title }) => (
-  <Box
-    onClick={onClick}
-    title={title}
-    sx={{
-      width: 32,
-      height: 32,
-      borderRadius: '50%',
-      bgcolor: color,
-      cursor: 'pointer',
-      border: selected ? '3px solid' : '1px solid rgba(0,0,0,0.15)',
-      borderColor: selected ? 'text.primary' : 'rgba(0,0,0,0.15)',
-      boxSizing: 'border-box',
-    }}
-  />
-);
-
-const CustomSwatch = ({ value, onChange }) => {
+/**
+ * Hex text field + swatch adornment + popup color picker, matching the
+ * agent side's `ColorSchemeSelector` pixel-for-pixel (same TextField
+ * layout, same dark popup panel, same "Hex" readout row) so the two
+ * color-scheme pickers look identical across the agent and school UIs.
+ * Unlike the agent version this one is driven by a plain (value, onChange)
+ * pair instead of formik, and `value` may be null (region left on "Default").
+ */
+const ColorHexField = ({ value, onChange, label }) => {
   const [open, setOpen] = useState(false);
-  const isCustom = value && !CURATED_SWATCHES.includes(value);
+  const hex = value || '';
+  const displayValue = hex.startsWith('#') ? hex.slice(1) : hex;
+
+  const handleHexInput = (e) => {
+    const raw = e.target.value.slice(0, 6);
+    onChange(raw ? `#${raw}` : null);
+  };
 
   return (
     <ClickAwayListener onClickAway={() => setOpen(false)}>
       <Box sx={{ position: 'relative' }}>
-        <Box
-          onClick={() => setOpen((o) => !o)}
-          title="Custom color"
-          sx={{
-            width: 32,
-            height: 32,
-            borderRadius: '50%',
-            cursor: 'pointer',
-            border: isCustom ? '3px solid' : '1px dashed',
-            borderColor: isCustom ? 'text.primary' : 'text.disabled',
-            boxSizing: 'border-box',
-            background: isCustom
-              ? value
-              : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)',
+        <TextField
+          fullWidth
+          size="small"
+          label={label}
+          value={displayValue.toUpperCase()}
+          onChange={handleHexInput}
+          onFocus={() => setOpen(true)}
+          placeholder="e.g. 3949AB"
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <Box
+                  onClick={() => setOpen(true)}
+                  sx={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: '4px',
+                    bgcolor: hex.length >= 4 ? hex : '#e0e0e0',
+                    border: '1px solid rgba(0,0,0,0.15)',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                />
+                <Typography variant="body2" sx={{ ml: 0.5, color: 'text.secondary' }}>
+                  #
+                </Typography>
+              </InputAdornment>
+            ),
           }}
+          sx={{ '& .MuiOutlinedInput-root': { fontFamily: 'monospace', fontSize: '13px' } }}
         />
+
         {open && (
           <Paper
             elevation={8}
             sx={{
-              position: 'absolute',
-              zIndex: 1400,
-              top: 'calc(100% + 8px)',
-              left: 0,
+              mt: 1,
               borderRadius: '12px',
               overflow: 'hidden',
               p: 1.5,
               bgcolor: '#1e1e1e',
-              '& .react-colorful': { width: '100%', height: '180px' },
+              '& .react-colorful': { width: '100%', height: '220px' },
+              '& .react-colorful__saturation': { borderRadius: '8px 8px 0 0' },
+              '& .react-colorful__hue': { height: '14px', borderRadius: '8px', mt: '10px' },
+              '& .react-colorful__pointer': { width: '20px', height: '20px', borderWidth: '3px' },
             }}
           >
-            <HexColorPicker color={isCustom ? value : '#1976d2'} onChange={onChange} />
+            <HexColorPicker
+              color={hex.length >= 4 ? hex : '#3949ab'}
+              onChange={(color) => onChange(color)}
+            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5, px: 0.5 }}>
+              <Box sx={{ bgcolor: '#2d2d2d', borderRadius: '6px', px: 1.5, py: 0.6 }}>
+                <Typography
+                  variant="caption"
+                  sx={{ color: '#fff', fontFamily: 'monospace', fontSize: '13px', fontWeight: 600 }}
+                >
+                  Hex
+                </Typography>
+              </Box>
+              <Box sx={{ bgcolor: '#2d2d2d', borderRadius: '6px', px: 1.5, py: 0.6, flex: 1 }}>
+                <Typography variant="caption" sx={{ color: '#fff', fontFamily: 'monospace', fontSize: '13px' }}>
+                  {displayValue.toUpperCase() || '------'}
+                </Typography>
+              </Box>
+            </Box>
           </Paper>
         )}
       </Box>
@@ -91,11 +118,11 @@ const CustomSwatch = ({ value, onChange }) => {
  * Two independently-pickable regions — Header (background only) and
  * Primary (buttons, tabs, and every other themed control across every
  * module page/modal, site-wide) — each a "Default" option (inherit — null)
- * + a curated swatch grid + a custom hex picker. `value` is
- * {header, primary}, each either a hex string or null. `effectiveDefaults`
- * is the resolved fallback color for each region (the agent's primary_color,
- * or the app default) — shown as a live preview when that region is set to
- * "Default" so the user can see what it actually looks like right now.
+ * + the agent-style hex field/picker. `value` is {header, primary}, each
+ * either a hex string or null. `effectiveDefaults` is the resolved fallback
+ * color for each region (the agent's primary_color, or the app default) —
+ * shown as a live preview when that region is set to "Default" so the user
+ * can see what it actually looks like right now.
  */
 const SchoolColorSchemeForm = ({ value, onChange, effectiveDefaults = {} }) => {
   return (
@@ -119,17 +146,8 @@ const SchoolColorSchemeForm = ({ value, onChange, effectiveDefaults = {} }) => {
               sx={{ mb: 1.5 }}
             />
 
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.2, mb: 1.5 }}>
-              {CURATED_SWATCHES.map((hex) => (
-                <Swatch
-                  key={hex}
-                  color={hex}
-                  title={hex}
-                  selected={current === hex}
-                  onClick={() => onChange(key, hex)}
-                />
-              ))}
-              <CustomSwatch value={current} onChange={(hex) => onChange(key, hex)} />
+            <Box sx={{ mb: 1.5 }}>
+              <ColorHexField value={current} onChange={(hex) => onChange(key, hex)} label={label} />
             </Box>
 
             {previewColor && (

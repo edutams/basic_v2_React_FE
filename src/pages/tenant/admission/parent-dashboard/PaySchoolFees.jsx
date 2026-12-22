@@ -296,7 +296,13 @@ const FeeListCard = ({
   selected,
   onToggle,
   onInstallmentChange,
-}) => (
+}) => {
+  // The total still unpaid across this card's own items — every item here
+  // already has balance > 0 (settled ones are dropped before reaching this
+  // page), so this is just "how much of this card's total is still owed".
+  const owingTotal = items.reduce((sum, p) => sum + (Number(p.balance) || 0), 0);
+
+  return (
   <Card
     id={id}
     elevation={0}
@@ -309,7 +315,7 @@ const FeeListCard = ({
       overflow: 'hidden',
     }}
   >
-    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ p: '14px 16px' }}>
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ p: '14px 16px', flexWrap: 'wrap', rowGap: 1 }}>
       <IconBadge icon={Icon} bg={iconBg} color={iconColor} size={40} />
       <Typography fontWeight={700} sx={{ fontSize: '1.05rem', color: 'text.primary' }}>
         {title}
@@ -319,6 +325,13 @@ const FeeListCard = ({
         size="small"
         sx={{ bgcolor: '#F3E8FF', color: '#9333EA', fontWeight: 700, fontSize: '0.7rem' }}
       />
+      {owingTotal > 0 && (
+        <Chip
+          label={`Owing: ${naira(owingTotal)}`}
+          size="small"
+          sx={{ bgcolor: '#FEE2E2', color: '#DC2626', fontWeight: 700, fontSize: '0.7rem' }}
+        />
+      )}
       <Box sx={{ flex: 1 }} />
       {compulsory ? (
         <Chip
@@ -397,32 +410,13 @@ const FeeListCard = ({
               }}
             />
             <IconBadge icon={FeeIcon} bg={bg} color={color} size={40} />
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography
-                fontWeight={700}
-                sx={{ fontSize: '0.95rem', color: 'text.primary' }}
-                noWrap
-              >
-                {p.payment_name}
-              </Typography>
-              {/* An older, unsettled term's balance showing here instead
-                  of the current term's — flagged so it doesn't read as
-                  this term's fee by mistake. */}
-              {p.is_prior_term && (
-                <Chip
-                  label={`Outstanding — ${p.session_label || 'previous term'}`}
-                  size="small"
-                  sx={{
-                    mt: 0.25,
-                    height: 18,
-                    fontSize: '0.65rem',
-                    fontWeight: 700,
-                    bgcolor: '#FEE2E2',
-                    color: '#DC2626',
-                  }}
-                />
-              )}
-            </Box>
+            <Typography
+              fontWeight={700}
+              sx={{ fontSize: '0.95rem', color: 'text.primary', flex: 1, minWidth: 0 }}
+              noWrap
+            >
+              {p.payment_name}
+            </Typography>
             {/* Only shown once an installment plan is actually assigned to
                 this fee's schedule — with nothing but "pay in full" on
                 offer, a one-option selector is just noise. */}
@@ -464,7 +458,8 @@ const FeeListCard = ({
       })}
     </Box>
   </Card>
-);
+  );
+};
 
 // A card whose content is an icon + two lines of text (the student-info
 // card and every StatCard) — shaped the same while loading so nothing
@@ -970,9 +965,32 @@ const PaySchoolFees = () => {
               const { session, term } = parseSessionLabel(payments[0]?.session_label);
               const compulsoryId = `compulsory-fees-${ward.id}`;
               const optionalId = `optional-fees-${ward.id}`;
+              // Every fee shown is from an older, unsettled term rather
+              // than the current one once any payment carries this — the
+              // backend only ever shows ONE term at a time per ward (the
+              // earliest one still owed), so checking the first payment
+              // is enough to know it applies to all of them.
+              const isPriorTermDebt = !!payments[0]?.is_prior_term;
+              const priorTermLabel = payments[0]?.session_label || 'a previous term';
 
               return (
                 <Box key={ward.id}>
+                  {isPriorTermDebt && (
+                    <Alert
+                      severity="warning"
+                      sx={{
+                        mb: 2,
+                        borderRadius: 2,
+                        bgcolor: '#FFEDD5',
+                        border: '1px solid #FDBA74',
+                        '& .MuiAlert-icon': { color: '#EA580C' },
+                        '& .MuiAlert-message': { color: '#9A3412' },
+                      }}
+                    >
+                      {isSelf ? 'You' : ward.name} must first clear all outstanding fees from{' '}
+                      <strong>{priorTermLabel}</strong> before moving on to the new session term.
+                    </Alert>
+                  )}
                   {/* Student info + stat row — full width, not squeezed into the left column */}
                   <Grid container spacing={1.5} sx={{ mb: 2 }} alignItems="stretch">
                     <Grid size={{ xs: 12, md: 3 }}>

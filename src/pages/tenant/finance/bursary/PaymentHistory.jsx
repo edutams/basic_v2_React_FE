@@ -79,6 +79,7 @@ import {
   fetchSessionTerms,
   fetchActiveTenantSessionTerm,
 } from '@/api/tenant/session-term/sessionTermApi';
+import { fetchActiveSessionTerm as fetchBursaryActiveSessionTerm } from '@/api/tenant/bursary/bursarySettingsApi';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Payment History' }];
 
@@ -723,9 +724,9 @@ const PaymentHistory = () => {
   useEffect(() => {
     (async () => {
       try {
-        const [sessionsRes, activeRes] = await Promise.all([
+        const [sessionsRes, bursaryActiveRes] = await Promise.all([
           fetchTenantSessions({ pagination: false }),
-          fetchActiveTenantSessionTerm().catch(() => null),
+          fetchBursaryActiveSessionTerm().catch(() => null),
         ]);
 
         setSessions([
@@ -733,7 +734,18 @@ const PaymentHistory = () => {
           ...(sessionsRes?.data || []).map((s) => ({ id: s.id, label: s.session_name })),
         ]);
 
-        const active = activeRes?.data;
+        // Prefer the bursary-specific active term — a school can keep
+        // billing a past term in Bursary even after the academic term has
+        // moved on, same as PayInvoice.jsx/Invoice.jsx — and only fall back
+        // to the academic active term when bursary's hasn't been configured.
+        let active = bursaryActiveRes?.status ? bursaryActiveRes.data : null;
+        if (active) {
+          active = { session_id: active.session_id, id: active.session_term_id };
+        } else {
+          const tenantRes = await fetchActiveTenantSessionTerm().catch(() => null);
+          active = tenantRes?.data || null;
+        }
+
         if (active?.session_id) {
           setSelectedSessionId(active.session_id);
           setSelectedTermId(active.id);

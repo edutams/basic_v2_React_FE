@@ -60,6 +60,7 @@ import Breadcrumb from '@/layouts/landlord/shared/breadcrumb/Breadcrumb';
 import ReusableDonutChart from '@/components/shared/charts/ReusableDonutChart';
 import useAuth from '@/hooks/useAuth';
 import useNotification from '@/hooks/useNotification';
+import WalletActionModal from '@/pages/tenant/admission/parent-dashboard/component/wallet-action-modal';
 import {
   fetchProgrammes,
   fetchClassAndArmsByProgramme,
@@ -180,7 +181,7 @@ const StatCard = ({ icon: Icon, iconBg, iconColor, label, data }) => (
   </Paper>
 );
 
-const WalletCard = ({ wallet, ownerName, title, emptyText }) => (
+const WalletCard = ({ wallet, ownerName, title, emptyText, onOpenWallet }) => (
   <Stack direction="row" spacing={2} alignItems="center">
     <Box
       sx={{
@@ -204,7 +205,7 @@ const WalletCard = ({ wallet, ownerName, title, emptyText }) => (
       {wallet?.wallet_no ? (
         <Typography variant="body2" color="text.secondary">
           {wallet.wallet_account_name || ownerName} — {wallet.wallet_no}
-          {wallet.bank_name ? ` (${wallet.bank_name})` : ''}
+          {wallet.bank_name ? ` (${wallet.bank_name} Bank)` : ''}
           {wallet.wallet_balance !== undefined && wallet.wallet_balance !== null
             ? ` · Balance: ${money(wallet.wallet_balance)}`
             : ''}
@@ -215,6 +216,17 @@ const WalletCard = ({ wallet, ownerName, title, emptyText }) => (
         </Typography>
       )}
     </Box>
+    {onOpenWallet && (
+      <Button
+        variant="contained"
+        size="small"
+        disableElevation
+        onClick={onOpenWallet}
+        sx={{ borderRadius: '8px', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+      >
+        {wallet?.wallet_no ? 'Fund Wallet' : 'Create Wallet'}
+      </Button>
+    )}
   </Stack>
 );
 
@@ -540,6 +552,7 @@ const PaymentHistory = () => {
   const [guardian, setGuardian] = useState(null);
   const [viewMode, setViewMode] = useState('myself'); // 'myself' | 'ward'
   const [selectedWardId, setSelectedWardId] = useState('');
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
 
   const [selectedUserId, setSelectedUserId] = useState(
     deepLinkedUserId || (isBursaryStaff || isParent ? '' : selfId),
@@ -1185,14 +1198,17 @@ const PaymentHistory = () => {
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">
-                          <EscalatorWarningOutlinedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                          <EscalatorWarningOutlinedIcon
+                            sx={{ fontSize: 18, color: 'text.secondary' }}
+                          />
                         </InputAdornment>
                       ),
                     },
                   }}
                   sx={{
                     minWidth: 300,
-                    '& .MuiOutlinedInput-root': viewMode === 'ward' ? { borderColor: 'primary.main' } : undefined,
+                    '& .MuiOutlinedInput-root':
+                      viewMode === 'ward' ? { borderColor: 'primary.main' } : undefined,
                   }}
                 >
                   {wards.map((w) => (
@@ -1239,6 +1255,7 @@ const PaymentHistory = () => {
                   ownerName={guardian?.name || 'You'}
                   title={`Your Wallet (${guardian?.name || 'You'})`}
                   emptyText="No wallet account found for you yet."
+                  onOpenWallet={() => setWalletModalOpen(true)}
                 />
               ) : selectedWardId ? (
                 <WalletCard
@@ -1246,12 +1263,52 @@ const PaymentHistory = () => {
                   ownerName={wardName}
                   title={`${wardName}'s Wallet`}
                   emptyText={`No wallet account found for ${wardName} yet.`}
+                  onOpenWallet={() => setWalletModalOpen(true)}
                 />
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   Select a ward above to view their account details.
                 </Typography>
               )}
+
+              <WalletActionModal
+                open={walletModalOpen}
+                onClose={() => setWalletModalOpen(false)}
+                ownerName={showingMyself ? guardian?.name || 'You' : wardName}
+                wardId={showingMyself ? null : selectedWardId}
+                existingWallet={
+                  showingMyself
+                    ? guardian?.wallet?.wallet_no
+                      ? {
+                          account_number: guardian.wallet.wallet_no,
+                          account_name: guardian.wallet.wallet_account_name,
+                          bank_name: guardian.wallet.bank_name,
+                          balance: guardian.wallet.wallet_balance,
+                        }
+                      : null
+                    : wardWallet?.wallet_no
+                      ? {
+                          account_number: wardWallet.wallet_no,
+                          account_name: wardWallet.wallet_account_name,
+                          bank_name: wardWallet.bank_name,
+                          balance: wardWallet.wallet_balance,
+                        }
+                      : null
+                }
+                onWalletCreated={(walletData) => {
+                  const newWallet = {
+                    wallet_no: walletData.account_number,
+                    wallet_account_name: walletData.account_name,
+                    bank_name: walletData.bank_name,
+                    wallet_balance: walletData.balance,
+                  };
+                  if (showingMyself) {
+                    setGuardian((prev) => (prev ? { ...prev, wallet: newWallet } : prev));
+                  } else {
+                    setStudentInfo((prev) => (prev ? { ...prev, wallet: newWallet } : prev));
+                  }
+                }}
+              />
             </Paper>
           );
         })()}

@@ -122,7 +122,13 @@ const QuickSelectButtons = ({ onSelectAll, onClearAll, onTermFeesOnly }) => (
         fontSize: '0.74rem',
         bgcolor: '#DCFCE7',
         color: '#166534',
-        '&:hover': { bgcolor: '#BBF7D0' },
+        border: '1px solid transparent',
+        transition: 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease',
+        '&:hover': {
+          bgcolor: '#86EFAC',
+          borderColor: '#16A34A',
+          boxShadow: '0 2px 6px rgba(22,163,74,0.25)',
+        },
       }}
     >
       Select All
@@ -138,7 +144,13 @@ const QuickSelectButtons = ({ onSelectAll, onClearAll, onTermFeesOnly }) => (
         fontSize: '0.74rem',
         bgcolor: '#F3F4F6',
         color: '#4B5563',
-        '&:hover': { bgcolor: '#E5E7EB' },
+        border: '1px solid transparent',
+        transition: 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease',
+        '&:hover': {
+          bgcolor: '#D1D5DB',
+          borderColor: '#9CA3AF',
+          boxShadow: '0 2px 6px rgba(75,85,99,0.2)',
+        },
       }}
     >
       Clear All
@@ -154,7 +166,13 @@ const QuickSelectButtons = ({ onSelectAll, onClearAll, onTermFeesOnly }) => (
         fontSize: '0.74rem',
         bgcolor: '#F3E8FF',
         color: '#9333EA',
-        '&:hover': { bgcolor: '#E9D5FF' },
+        border: '1px solid transparent',
+        transition: 'background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease',
+        '&:hover': {
+          bgcolor: '#D8B4FE',
+          borderColor: '#9333EA',
+          boxShadow: '0 2px 6px rgba(147,51,234,0.25)',
+        },
       }}
     >
       Term Fees Only
@@ -315,10 +333,21 @@ const PaySchoolFees = () => {
       return next;
     });
   };
-  const selectAllForWard = (wardId) => setWardPayments(wardId, () => true);
-  const clearAllForWard = (wardId) => setWardPayments(wardId, () => false);
-  const selectTermFeesOnlyForWard = (wardId) =>
+  // Each action also tells the parent plainly what it just did — these
+  // buttons act immediately with no confirmation step, so without this a
+  // parent has to infer what changed from checkbox states alone.
+  const selectAllForWard = (wardId, wardName) => {
+    setWardPayments(wardId, () => true);
+    notify.info(`All scheduled fees for ${wardName} are now selected.`);
+  };
+  const clearAllForWard = (wardId, wardName) => {
+    setWardPayments(wardId, () => false);
+    notify.info(`Selection cleared for ${wardName}.`);
+  };
+  const selectTermFeesOnlyForWard = (wardId, wardName) => {
     setWardPayments(wardId, (p) => (p.pay_option || 'COMPULSORY') === 'COMPULSORY');
+    notify.info(`Only ${wardName}'s recurring term fees are selected — one-off items were left unchecked.`);
+  };
 
   const toggleWardCollapse = (wardId) => {
     setCollapsedWards((prev) => ({ ...prev, [wardId]: !prev[wardId] }));
@@ -506,13 +535,7 @@ const PaySchoolFees = () => {
           </Typography>
         </Paper>
       ) : (
-        // PageContainer applies no max-width of its own, so on a very wide
-        // screen this page's cards would otherwise stretch edge-to-edge —
-        // each one far wider than its icon/label/value content, leaving a
-        // slab of dead blank space inside every card. Capped here, not in
-        // PageContainer itself, since no other page in the app imposes
-        // this and it shouldn't change their layout.
-        <Box sx={{ maxWidth: 1500 }}>
+        <Box>
           <Stack spacing={4}>
             {visibleWards.map((ward) => {
               const payments = ward.payments || [];
@@ -633,9 +656,9 @@ const PaySchoolFees = () => {
                           {/* Quick Select, inline — mobile only; desktop shows it in its own card alongside */}
                           <Box sx={{ display: { xs: 'block', md: 'none' }, mt: 1.5 }}>
                             <QuickSelectButtons
-                              onSelectAll={() => selectAllForWard(ward.id)}
-                              onClearAll={() => clearAllForWard(ward.id)}
-                              onTermFeesOnly={() => selectTermFeesOnlyForWard(ward.id)}
+                              onSelectAll={() => selectAllForWard(ward.id, ward.name)}
+                              onClearAll={() => clearAllForWard(ward.id, ward.name)}
+                              onTermFeesOnly={() => selectTermFeesOnlyForWard(ward.id, ward.name)}
                             />
                           </Box>
                         </Box>
@@ -731,9 +754,9 @@ const PaySchoolFees = () => {
                             </Typography>
                           </Stack>
                           <QuickSelectButtons
-                            onSelectAll={() => selectAllForWard(ward.id)}
-                            onClearAll={() => clearAllForWard(ward.id)}
-                            onTermFeesOnly={() => selectTermFeesOnlyForWard(ward.id)}
+                            onSelectAll={() => selectAllForWard(ward.id, ward.name)}
+                            onClearAll={() => clearAllForWard(ward.id, ward.name)}
+                            onTermFeesOnly={() => selectTermFeesOnlyForWard(ward.id, ward.name)}
                           />
                         </Card>
 

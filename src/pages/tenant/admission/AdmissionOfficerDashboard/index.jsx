@@ -14,6 +14,7 @@ import ApplicationsByGrade from './components/ApplicationsByGrade';
 import TopApplicationSources from './components/TopApplicationSources';
 import AdmissionActivityLog from './components/AdmissionActivityLog';
 import AdmissionBreakdownModal from './components/AdmissionBreakdownModal';
+import SearchApplicant from './components/SearchApplicant';
 
 /**
  * ── Re-implemented Admission Officer Dashboard ───────────────────────────────
@@ -183,6 +184,7 @@ const AdmissionOfficerDashboard = () => {
 
         {/* ── Right Column Sidebar: Recent Activity + Top Application Sources ─ */}
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.3, minWidth: 0 }}>
+          <SearchApplicant />
           <AdmissionActivityLog />
           <TopApplicationSources />
         </Box>

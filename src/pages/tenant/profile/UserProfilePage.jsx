@@ -41,6 +41,8 @@ import staffApi from '@/api/tenant/staffs/staffApi';
 import learnerApi from '@/api/tenant/learners/learnerApi';
 import parentApi from '@/api/tenant/guardians/parentApi';
 import LearnerProfileOverview from './LearnerProfileOverview';
+import StaffProfileOverview from './StaffProfileOverview';
+import ParentProfileOverview from './ParentProfileOverview';
 import { encodeLinkParams, decodeLinkParams } from '@/utils/scoreLinks';
 
 const money = (amount) => `₦${(Number(amount) || 0).toLocaleString('en-NG')}`;
@@ -237,11 +239,19 @@ const UserProfilePage = () => {
     load();
   }, [load]);
 
-  // Learner profiles use a dedicated, richer overview page (attendance
-  // trend, financial ledger, class history) instead of this generic tab
-  // layout, with its own consolidated fetch keyed off the same :id.
+  // Learner, staff and parent profiles each use their own dedicated,
+  // richer overview page (matching visual language, content tailored
+  // to the role) instead of this generic tab layout below, which is
+  // now unused but kept as reference until those pages are wired to
+  // real data.
   if (type === 'learner') {
     return <LearnerProfileOverview learnerId={id} />;
+  }
+  if (type === 'staff') {
+    return <StaffProfileOverview staffId={id} />;
+  }
+  if (type === 'parent') {
+    return <ParentProfileOverview parentId={id} />;
   }
 
   const statusValue = profile?.status || profile?.account_status || profile?.enrolment_status;

@@ -6,6 +6,7 @@ import PageContainer from '@/components/container/PageContainer';
 import { useNotification } from 'src/hooks/useNotification';
 import tenantApi from '@/api/tenant/tenant_api';
 import { fetchActiveSessionTerm } from '@/api/tenant/curriculum/tenantCurriculumApi';
+import { encodeLinkParams } from '@/utils/scoreLinks';
 import { formatCurrency } from './constants';
 import KpiCard, { EfficiencyRing } from './components/KpiCard';
 import RevenueDistribution from './components/RevenueDistribution';
@@ -15,7 +16,6 @@ import BursaryBreakdownModal from './components/BursaryBreakdownModal';
 import RevenueTrend from './components/RevenueTrend';
 import QuickActions from './components/QuickActions';
 import SearchStudent from './components/SearchStudent';
-import StudentDetailModal from './components/StudentDetailModal';
 
 const asArray = (data) => (Array.isArray(data) ? data : []);
 
@@ -54,7 +54,6 @@ const BursaryOfficerDashboard = () => {
   const [periodValue, setPeriodValue] = useState(null);
   const [searchResults, setSearchResults] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState(null);
   const [activeSessionTermId, setActiveSessionTermId] = useState(null);
   const [ready, setReady] = useState(false);
 
@@ -406,7 +405,9 @@ const BursaryOfficerDashboard = () => {
               onSearch={handleSearchStudent}
               loading={searchLoading}
               results={searchResults}
-              onStudentClick={(student) => setSelectedStudent(student)}
+              onStudentClick={(student) =>
+                navigate(`/profile/learner?t=${encodeLinkParams({ id: student.user_id })}`)
+              }
               onClear={() => setSearchResults(null)}
             />
             <QuickActions onAction={handleQuickAction} />
@@ -428,14 +429,6 @@ const BursaryOfficerDashboard = () => {
         type={breakdownType}
         sessionTermId={activeSessionTermId}
         onClose={() => setBreakdownType(null)}
-      />
-
-      {/* ── Student detail modal ────────────────────────────────── */}
-      <StudentDetailModal
-        open={Boolean(selectedStudent)}
-        student={selectedStudent}
-        sessionTermId={activeSessionTermId}
-        onClose={() => setSelectedStudent(null)}
       />
     </PageContainer>
   );

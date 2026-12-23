@@ -363,9 +363,15 @@ const Invoice = () => {
   /* ───────────────────────────────────────────── */
   const fetchInvoiceData = useCallback(async () => {
     // invoiceId can be the legitimate number 0 — only bail when it's
-    // genuinely absent, not just falsy, or this never leaves the loading
-    // spinner for students whose invoice was never assigned a real number.
-    if (invoiceId == null || !user_id) return;
+    // genuinely absent, not just falsy. Still has to clear the loading
+    // state on the way out, or a student with no invoice assigned at all
+    // (no schedule generated for them yet) gets stuck on the spinner
+    // forever instead of seeing a real message.
+    if (invoiceId == null || !user_id) {
+      setLoading(false);
+      setError('No invoice found for this student — no fee schedule has been generated for them yet.');
+      return;
+    }
 
     setLoading(true);
     setError('');
@@ -619,11 +625,43 @@ const Invoice = () => {
             justifyContent: 'center',
             alignItems: 'center',
             minHeight: 400,
+            px: 2,
           }}
         >
-          <Alert severity="error" sx={{ maxWidth: 500 }}>
-            {error}
-          </Alert>
+          <Paper
+            elevation={0}
+            sx={{
+              maxWidth: 440,
+              width: '100%',
+              textAlign: 'center',
+              borderRadius: 3,
+              p: { xs: 3, sm: 4 },
+              border: '1px solid',
+              borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
+            }}
+          >
+            <Box
+              sx={{
+                width: 64,
+                height: 64,
+                borderRadius: '50%',
+                bgcolor: isDark ? 'rgba(239,68,68,0.12)' : '#fef2f2',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                mx: 'auto',
+                mb: 2,
+              }}
+            >
+              <ReceiptLongOutlinedIcon sx={{ fontSize: 32, color: 'error.main' }} />
+            </Box>
+            <Typography variant="h6" fontWeight={700} gutterBottom>
+              No Invoice Found
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {error}
+            </Typography>
+          </Paper>
         </Box>
       </PageContainer>
     );

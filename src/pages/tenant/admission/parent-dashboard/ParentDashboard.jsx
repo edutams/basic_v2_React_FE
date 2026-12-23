@@ -225,21 +225,6 @@ const ParentDashboard2 = () => {
             loading={loadingWards}
             selectedWard={selectedWard}
             onSelectWard={setSelectedWard}
-            onWalletCreated={(wardId, walletData) =>
-              setWards((prev) =>
-                prev.map((w) =>
-                  w.id === wardId
-                    ? {
-                        ...w,
-                        walletAccount: walletData.account_number,
-                        walletAccountName: walletData.account_name,
-                        walletBankName: walletData.bank_name,
-                        walletBalance: walletData.balance,
-                      }
-                    : w,
-                ),
-              )
-            }
           />
 
           <QuickActions

@@ -14,12 +14,11 @@ import {
   Tooltip,
 } from '@mui/material';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import PaymentOutlinedIcon from '@mui/icons-material/PaymentOutlined';
 import ReceiptOutlinedIcon from '@mui/icons-material/ReceiptOutlined';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import WardPaymentHistoryModal from './ward-payment-history-modal';
-import WalletActionModal from './wallet-action-modal';
 
 function GaugeRing({ value, label, color }) {
   return (
@@ -78,9 +77,8 @@ const initialsOf = (name = '') =>
     .join('')
     .toUpperCase() || 'W';
 
-const WardCard = ({ ward, onSelect, isSelected, onViewPayments, onWalletCreated }) => {
+const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
   const navigate = useNavigate();
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
 
   return (
     <Card
@@ -305,8 +303,8 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments, onWalletCreated 
           >
             <Typography sx={{ fontSize: 10.5, fontWeight: 600, color: '#1d4ed8', lineHeight: 1.4 }}>
               ℹ️ A wallet account has not been generated for{' '}
-              {ward.name.split(' ').slice(0, 2).join(' ')} yet. Tap Create Wallet below to set one
-              up.
+              {ward.name.split(' ').slice(0, 2).join(' ')} yet. One is created automatically the
+              first time you pay a fee for them.
             </Typography>
           </Box>
         )}
@@ -367,55 +365,50 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments, onWalletCreated 
             </Button>
           </Box>
         </Tooltip>
-        <Button
-          variant="contained"
-          size="small"
-          disableElevation
-          startIcon={<AddCircleOutlineIcon sx={{ fontSize: 14 }} />}
-          onClick={(e) => {
-            e.stopPropagation();
-            setWalletModalOpen(true);
-          }}
-          sx={{
-            flex: 1,
-            borderRadius: '7px',
-            textTransform: 'none',
-            fontSize: 10.5,
-            fontWeight: 700,
-            bgcolor: 'primary.main',
-            color: 'primary.contrastText',
-            px: 0.75,
-            py: 0.4,
-            whiteSpace: 'nowrap',
-            '&:hover': { bgcolor: 'primary.dark' },
-          }}
+        <Tooltip
+          title={
+            Number(ward.balance) > 0
+              ? `Pay ${ward.name.split(' ').slice(0, 2).join(' ')}'s fees now`
+              : 'Nothing currently owed for this ward'
+          }
+          placement="top"
+          arrow
         >
-          {ward.walletAccount ? 'Fund Wallet' : 'Create Wallet'}
-        </Button>
+          <Box sx={{ flex: 1 }}>
+            <Button
+              variant="contained"
+              size="small"
+              disableElevation
+              fullWidth
+              disabled={!(Number(ward.balance) > 0)}
+              startIcon={<PaymentOutlinedIcon sx={{ fontSize: 14 }} />}
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/pay-school-fees?t=${encodeLinkParams({ ward_id: ward.id })}`);
+              }}
+              sx={{
+                borderRadius: '7px',
+                textTransform: 'none',
+                fontSize: 10.5,
+                fontWeight: 700,
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                px: 0.75,
+                py: 0.4,
+                whiteSpace: 'nowrap',
+                '&:hover': { bgcolor: 'primary.dark' },
+              }}
+            >
+              Pay Now
+            </Button>
+          </Box>
+        </Tooltip>
       </Stack>
-
-      <WalletActionModal
-        open={walletModalOpen}
-        onClose={() => setWalletModalOpen(false)}
-        ownerName={ward.name.split(' ').slice(0, 2).join(' ')}
-        wardId={ward.id}
-        existingWallet={
-          ward.walletAccount
-            ? {
-                account_number: ward.walletAccount,
-                account_name: ward.walletAccountName,
-                bank_name: ward.walletBankName,
-                balance: ward.walletBalance,
-              }
-            : null
-        }
-        onWalletCreated={(walletData) => onWalletCreated && onWalletCreated(ward.id, walletData)}
-      />
     </Card>
   );
 };
 
-const MyWards = ({ wards = [], loading = false, selectedWard, onSelectWard, onWalletCreated }) => {
+const MyWards = ({ wards = [], loading = false, selectedWard, onSelectWard }) => {
   const [startIndex, setStartIndex] = useState(0);
   const [paymentHistoryWard, setPaymentHistoryWard] = useState(null);
 
@@ -607,7 +600,6 @@ const MyWards = ({ wards = [], loading = false, selectedWard, onSelectWard, onWa
                 isSelected={selectedWard?.id === ward.id && selectedWard?.class === ward.class}
                 onSelect={onSelectWard}
                 onViewPayments={setPaymentHistoryWard}
-                onWalletCreated={onWalletCreated}
               />
             ))}
           </Box>

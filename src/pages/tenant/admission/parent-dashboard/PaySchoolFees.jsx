@@ -41,10 +41,8 @@ import PageContainer from '@/components/container/PageContainer';
 import StatCard from '@/components/shared/StatCard';
 import { fetchParentPayments } from '@/api/tenant/bursary/classLedger';
 import { createPendingPayment } from '@/api/tenant/bursary/bursaryPayment';
-import { getParentPaymentWallets } from '@/api/tenant/admission/admissionApi';
 import { makePayment } from '@/utils/paymentGateway';
 import { useNotification } from '@/hooks/useNotification';
-import SelectWalletModal from '@/components/tenant/bursary/SelectWalletModal';
 import PaidWardCard from '@/components/tenant/bursary/PaidWardCard';
 import { decodeLinkParams } from '@/utils/scoreLinks';
 
@@ -633,16 +631,8 @@ const PaySchoolFees = () => {
   const [selected, setSelected] = useState({}); // invoice_id -> true
   // Which ward(s) "Pay Now" was most recently clicked for — a ward's own
   // card pays just that ward; the mobile summary bar pays every selected
-  // ward at once. Scopes the wallet modal and the confirm step to match.
+  // ward at once.
   const [activeWardIds, setActiveWardIds] = useState([]);
-
-  // Wallet picker — opened by "Pay Now", scoped to just the wards that
-  // actually have a selected payment right now (not every ward this
-  // guardian has).
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
-  const [wallets, setWallets] = useState([]);
-  const [walletsLoading, setWalletsLoading] = useState(false);
-  const [selectedWalletId, setSelectedWalletId] = useState(null);
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -704,20 +694,13 @@ const PaySchoolFees = () => {
   const owingWards = visibleWards.filter((w) => (w.payments || []).length > 0);
   const paidWards = visibleWards.filter((w) => w.fully_paid);
   // Tag each payment with its ward id so a flattened list (used for the
-  // mobile "pay everything" bar and the wallet-modal amount) can still tell
-  // which ward it belongs to.
+  // mobile "pay everything" bar) can still tell which ward it belongs to.
   const allPayments = owingWards.flatMap((w) =>
     (w.payments || []).map((p) => ({ ...p, _wardId: w.id })),
   );
   const selectedCount = allPayments.filter((p) => selected[p.invoice_id]).length;
   const totalSelected = allPayments
     .filter((p) => selected[p.invoice_id])
-    .reduce((sum, p) => sum + (Number(p.payable) || 0), 0);
-  // What "Pay Now" is actually about to submit right now — every selected
-  // payment when the mobile bar triggered it, or just one ward's when that
-  // ward's own card did.
-  const activeSelectedTotal = allPayments
-    .filter((p) => activeWardIds.includes(p._wardId) && selected[p.invoice_id])
     .reduce((sum, p) => sum + (Number(p.payable) || 0), 0);
 
   const toggle = (invoiceId) => {
@@ -745,10 +728,8 @@ const PaySchoolFees = () => {
     );
   };
 
-  // Build the same schedule payload the invoice page uses — extracted so
-  // both "Pay Now" (to know which wards to fetch wallets for) and the
-  // actual confirm step can share it. wardIds scopes it to just the ward(s)
-  // this particular "Pay Now" press is for.
+  // Build the same schedule payload the invoice page uses. wardIds scopes
+  // it to just the ward(s) this particular "Pay Now" press is for.
   const buildSchedulePayload = (wardIds) => {
     const payload = [];
     visibleWards
@@ -776,30 +757,6 @@ const PaySchoolFees = () => {
     return payload;
   };
 
-  const openWalletModalForWards = async (wardIds) => {
-    setActiveWardIds(wardIds);
-    setSelectedWalletId(null);
-    setWalletModalOpen(true);
-    setWalletsLoading(true);
-    try {
-      const res = await getParentPaymentWallets(wardIds);
-      const wardWallets = res?.status ? res.data || [] : [];
-      setWallets(wardWallets);
-      // Reached via one specific ward's own "Fund Wallet" button — default
-      // to that ward's own wallet rather than making the parent pick
-      // between it and their own (still free to change it in the modal).
-      if (wardIdFilter) {
-        const wardWallet = wardWallets.find((w) => w.id === wardIdFilter);
-        if (wardWallet) setSelectedWalletId(wardWallet.id);
-      }
-    } catch (err) {
-      console.error('Failed to load payment wallets:', err);
-      setWallets([]);
-    } finally {
-      setWalletsLoading(false);
-    }
-  };
-
   // Desktop: each ward's own "Pay Now" card — pays just that ward.
   const handlePayWard = async (wardId) => {
     const ward = visibleWards.find((w) => w.id === wardId);
@@ -810,7 +767,7 @@ const PaySchoolFees = () => {
       notify.error('Please select at least one payment');
       return;
     }
-    await openWalletModalForWards([wardId]);
+    await payForWards([wardId]);
   };
 
   // Mobile: the one summary bar at the bottom — pays everything selected
@@ -820,23 +777,19 @@ const PaySchoolFees = () => {
       notify.error('Please select at least one payment');
       return;
     }
-    await openWalletModalForWards(owingWards.map((w) => w.id));
+    await payForWards(owingWards.map((w) => w.id));
   };
 
-  const handleConfirmPayment = async () => {
-    // A selection is only required when there's actually a wallet to pick
-    // — if wallets is empty, proceed anyway: SkoolPay's own widget creates
-    // one as part of the checkout flow itself.
-    if (wallets.length > 0 && !selectedWalletId) return;
-
+  // Builds the payload and opens the payment gateway immediately — no
+  // "which wallet do you want to pay from" picker in between. The gateway
+  // widget creates/resolves a wallet itself as part of checkout.
+  const payForWards = async (wardIds) => {
+    setActiveWardIds(wardIds);
     setPaying(true);
     setError('');
     try {
-      const payload = buildSchedulePayload(activeWardIds);
-      const res = await createPendingPayment({
-        schedules: payload,
-        payer_user_id: selectedWalletId,
-      });
+      const payload = buildSchedulePayload(wardIds);
+      const res = await createPendingPayment({ schedules: payload });
       if (res?.success) {
         const paymentData = res.data || [];
         if (paymentData.length === 0) {
@@ -855,7 +808,6 @@ const PaySchoolFees = () => {
           hash,
         }));
 
-        setWalletModalOpen(false);
         makePayment(data, hash);
       } else {
         setError(res?.message || 'Payment initiation failed');
@@ -1141,7 +1093,7 @@ const PaySchoolFees = () => {
                           paying={
                             paying && activeWardIds.length === 1 && activeWardIds[0] === ward.id
                           }
-                          disabled={wardSelected <= 0 || paying || walletsLoading}
+                          disabled={wardSelected <= 0 || paying}
                           onClick={() => handlePayWard(ward.id)}
                         />
                       </Stack>
@@ -1174,25 +1126,13 @@ const PaySchoolFees = () => {
                 totalSelected={totalSelected}
                 selectedCount={selectedCount}
                 paying={paying && activeWardIds.length !== 1}
-                disabled={totalSelected <= 0 || paying || walletsLoading}
+                disabled={totalSelected <= 0 || paying}
                 onClick={handlePayAll}
               />
             </Paper>
           )}
         </Box>
       )}
-
-      <SelectWalletModal
-        open={walletModalOpen}
-        onClose={() => setWalletModalOpen(false)}
-        wallets={wallets}
-        loading={walletsLoading}
-        selectedWalletId={selectedWalletId}
-        onSelect={setSelectedWalletId}
-        onConfirm={handleConfirmPayment}
-        amount={activeSelectedTotal}
-        confirmLoading={paying}
-      />
     </PageContainer>
   );
 };

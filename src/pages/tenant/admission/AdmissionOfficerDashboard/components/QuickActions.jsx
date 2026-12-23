@@ -35,7 +35,15 @@ const QuickActions = ({ loading = false }) => {
   const [searchResults, setSearchResults] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
 
+  // These actions only navigate — no API call of their own — but the
+  // target page is lazy-loaded and often does its own fetch before it
+  // renders, so the button otherwise looks frozen for a beat with no
+  // feedback. Track which one was clicked so it can show a spinner
+  // immediately instead of waiting on a round trip that isn't ours.
+  const [pendingAction, setPendingAction] = useState(null);
+
   const handleAction = (action) => {
+    setPendingAction(action);
     switch (action) {
       case 'create_batch':
         navigate('/admission-setup');
@@ -145,12 +153,20 @@ const QuickActions = ({ loading = false }) => {
         <Stack direction="row" flexWrap="wrap" gap={1}>
           {ACTIONS.map((item) => {
             const Icon = item.icon;
+            const isPending = pendingAction === item.action;
             return (
               <Button
                 key={item.action}
                 variant="outlined"
                 disableElevation
-                startIcon={<Icon sx={{ fontSize: 16 }} />}
+                disabled={Boolean(pendingAction)}
+                startIcon={
+                  isPending ? (
+                    <CircularProgress size={14} sx={{ color: item.color }} />
+                  ) : (
+                    <Icon sx={{ fontSize: 16 }} />
+                  )
+                }
                 onClick={() => handleAction(item.action)}
                 sx={{
                   borderRadius: '8px',

@@ -490,7 +490,6 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
           )}
         </Box>
       </Card>
-      "Payment service currently unavailable. Please, try again later"
       <WalletActionModal
         open={walletModalOpen}
         onClose={() => setWalletModalOpen(false)}

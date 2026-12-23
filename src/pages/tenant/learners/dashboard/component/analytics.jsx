@@ -158,8 +158,8 @@ const DaysInTermCard = ({ attendance = {}, loading = false }) => {
                 label="Completed"
                 height={340}
                 width="100%"
-                trackWidth="22%"
-                hollowSize="62%"
+                trackWidth="100%"
+                hollowSize="70%"
                 colorRanges={[{ from: 0, to: 100, color: '#16a34a' }]}
               />
             </Box>

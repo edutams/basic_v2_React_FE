@@ -13,8 +13,8 @@ const ReusableGaugeChart = ({
   minValue = 0,
   maxValue = 100,
   colorRanges = [],
-  trackWidth = '12%', // NEW: ring thickness
-  hollowSize = '80%',
+  trackWidth = '100%', // NEW: ring thickness
+  hollowSize = '70%',
 }) => {
   const theme = useTheme();
 

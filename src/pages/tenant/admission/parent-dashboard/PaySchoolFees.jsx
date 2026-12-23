@@ -17,6 +17,8 @@ import {
   FormControl,
   Select,
   MenuItem,
+  Tabs,
+  Tab,
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import {
@@ -36,6 +38,7 @@ import {
   IconReceipt,
   IconChartBar,
   IconCreditCard,
+  IconLock,
 } from '@tabler/icons-react';
 import PageContainer from '@/components/container/PageContainer';
 import StatCard from '@/components/shared/StatCard';
@@ -294,23 +297,40 @@ const FeeListCard = ({
   selected,
   onToggle,
   onInstallmentChange,
+  // Current-term fees shown alongside an older unpaid term, purely as a
+  // preview — never selectable/payable until that older term is cleared.
+  // Rows still respond to a click, just with a warning instead of a
+  // toggle, so "I tried to pay this and nothing happened" never happens.
+  locked = false,
+  onLockedClick,
+  // True when this card sits inside another container that already draws
+  // the white background/border/rounding (the tabbed fee area below) —
+  // its own border/shadow/radius would otherwise double up against that
+  // outer one instead of reading as a single continuous card.
+  flush = false,
 }) => {
   // The total still unpaid across this card's own items — every item here
   // already has balance > 0 (settled ones are dropped before reaching this
   // page), so this is just "how much of this card's total is still owed".
   const owingTotal = items.reduce((sum, p) => sum + (Number(p.balance) || 0), 0);
 
+  const Wrapper = flush ? Box : Card;
+
   return (
-  <Card
+  <Wrapper
     id={id}
-    elevation={0}
+    {...(flush ? {} : { elevation: 0 })}
     sx={{
       scrollMarginTop: '16px',
-      borderRadius: '14px',
-      border: '1px solid',
-      borderColor: '#94a3b8',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-      overflow: 'hidden',
+      ...(flush
+        ? {}
+        : {
+            borderRadius: '14px',
+            border: '1px solid',
+            borderColor: '#94a3b8',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+            overflow: 'hidden',
+          }),
     }}
   >
     <Stack direction="row" alignItems="center" spacing={1.25} sx={{ p: '14px 16px', flexWrap: 'wrap', rowGap: 1 }}>
@@ -331,7 +351,14 @@ const FeeListCard = ({
         />
       )}
       <Box sx={{ flex: 1 }} />
-      {compulsory ? (
+      {locked ? (
+        <Chip
+          icon={<IconLock size={14} />}
+          label="Locked"
+          size="small"
+          sx={{ bgcolor: '#F1F5F9', color: '#64748B', fontWeight: 700, fontSize: '0.7rem' }}
+        />
+      ) : compulsory ? (
         <Chip
           icon={<IconCircleCheck size={14} />}
           label="Required (Pre-selected)"
@@ -386,27 +413,32 @@ const FeeListCard = ({
         return (
           <Box
             key={p.invoice_id}
-            onClick={() => onToggle(p.invoice_id)}
+            onClick={() => (locked ? onLockedClick?.() : onToggle(p.invoice_id))}
             sx={{
               display: 'flex',
               alignItems: 'center',
               gap: 1.5,
               py: '12px',
               cursor: 'pointer',
+              opacity: locked ? 0.55 : 1,
               borderBottom: '1px solid',
               borderColor: 'divider',
               '&:last-child': { borderBottom: 0 },
-              '&:hover': { bgcolor: 'action.hover' },
+              '&:hover': { bgcolor: locked ? 'transparent' : 'action.hover' },
             }}
           >
-            <Checkbox
-              size="small"
-              checked={!!selected[p.invoice_id]}
-              sx={{
-                color: '#9333EA',
-                '&.Mui-checked': { color: '#9333EA' },
-              }}
-            />
+            {locked ? (
+              <IconLock size={18} color="#94A3B8" style={{ flexShrink: 0, marginLeft: 2 }} />
+            ) : (
+              <Checkbox
+                size="small"
+                checked={!!selected[p.invoice_id]}
+                sx={{
+                  color: '#9333EA',
+                  '&.Mui-checked': { color: '#9333EA' },
+                }}
+              />
+            )}
             <IconBadge icon={FeeIcon} bg={bg} color={color} size={40} />
             <Typography
               fontWeight={700}
@@ -417,8 +449,10 @@ const FeeListCard = ({
             </Typography>
             {/* Only shown once an installment plan is actually assigned to
                 this fee's schedule — with nothing but "pay in full" on
-                offer, a one-option selector is just noise. */}
-            {(p.installments || []).length > 0 && (
+                offer, a one-option selector is just noise. Never shown
+                locked — nothing to configure for a fee that can't be paid
+                yet. */}
+            {!locked && (p.installments || []).length > 0 && (
               <FormControl
                 size="small"
                 sx={{ minWidth: 118, flexShrink: 0 }}
@@ -455,7 +489,7 @@ const FeeListCard = ({
         );
       })}
     </Box>
-  </Card>
+  </Wrapper>
   );
 };
 
@@ -629,6 +663,14 @@ const PaySchoolFees = () => {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState({}); // invoice_id -> true
+  // A blocked ward's locked current-term preview used to just stack
+  // underneath the payable fees, which made the card tall enough to push
+  // the sticky right-hand summary column past its own (much shorter) grid
+  // cell once scrolled, leaving it looking blank. Switching between the
+  // two sets via tabs — like the page always showed one set — fixes both:
+  // the card stays the height it always was, and nothing is hidden, just
+  // one tap away. 'payable' | 'locked', defaults to 'payable'.
+  const [activeFeeTab, setActiveFeeTab] = useState({}); // ward.id -> 'payable' | 'locked'
   // Which ward(s) "Pay Now" was most recently clicked for — a ward's own
   // card pays just that ward; the mobile summary bar pays every selected
   // ward at once.
@@ -671,7 +713,10 @@ const PaySchoolFees = () => {
         const defaults = {};
         data.forEach((w) => {
           (w.payments || []).forEach((p) => {
-            defaults[p.invoice_id] = (p.pay_option || 'COMPULSORY') === 'COMPULSORY';
+            // Never pre-selected (or selectable at all) while locked —
+            // it's a preview of the current term, not yet payable.
+            defaults[p.invoice_id] =
+              !p.is_locked_current_term && (p.pay_option || 'COMPULSORY') === 'COMPULSORY';
           });
         });
         setSelected(defaults);
@@ -893,10 +938,24 @@ const PaySchoolFees = () => {
           <Stack spacing={4}>
             {owingWards.map((ward) => {
               const payments = ward.payments || [];
-              const compulsoryItems = payments.filter(
+              // A blocked ward's payments mix their owing term's rows
+              // (payable now) with their real active term's rows, shown
+              // only as a locked preview — every total/selection below
+              // must only ever look at the payable ones, never the locked
+              // ones, or a blocked ward could silently select and pay a
+              // fee she isn't actually allowed to pay yet.
+              const payableItems = payments.filter((p) => !p.is_locked_current_term);
+              const lockedItems = payments.filter((p) => p.is_locked_current_term);
+              const compulsoryItems = payableItems.filter(
                 (p) => (p.pay_option || 'COMPULSORY') === 'COMPULSORY',
               );
-              const optionalItems = payments.filter(
+              const optionalItems = payableItems.filter(
+                (p) => (p.pay_option || 'COMPULSORY') !== 'COMPULSORY',
+              );
+              const lockedCompulsoryItems = lockedItems.filter(
+                (p) => (p.pay_option || 'COMPULSORY') === 'COMPULSORY',
+              );
+              const lockedOptionalItems = lockedItems.filter(
                 (p) => (p.pay_option || 'COMPULSORY') !== 'COMPULSORY',
               );
               const compulsoryTotal = compulsoryItems.reduce(
@@ -908,22 +967,36 @@ const PaySchoolFees = () => {
                 (s, p) => s + (Number(p.payable) || 0),
                 0,
               );
-              const wardSelectedCount = payments.filter((p) => selected[p.invoice_id]).length;
-              const wardTotalPayable = payments.reduce((s, p) => s + (Number(p.payable) || 0), 0);
-              const wardSelected = payments
+              const wardSelectedCount = payableItems.filter((p) => selected[p.invoice_id]).length;
+              const wardTotalPayable = payableItems.reduce(
+                (s, p) => s + (Number(p.payable) || 0),
+                0,
+              );
+              const wardSelected = payableItems
                 .filter((p) => selected[p.invoice_id])
                 .reduce((s, p) => s + (Number(p.payable) || 0), 0);
               const wardBalanceAfter = Math.max(wardTotalPayable - wardSelected, 0);
-              const { session, term } = parseSessionLabel(payments[0]?.session_label);
+              const { session, term } = parseSessionLabel(payableItems[0]?.session_label);
               const compulsoryId = `compulsory-fees-${ward.id}`;
               const optionalId = `optional-fees-${ward.id}`;
-              // Every fee shown is from an older, unsettled term rather
-              // than the current one once any payment carries this — the
-              // backend only ever shows ONE term at a time per ward (the
-              // earliest one still owed), so checking the first payment
-              // is enough to know it applies to all of them.
-              const isPriorTermDebt = !!payments[0]?.is_prior_term;
-              const priorTermLabel = payments[0]?.session_label || 'a previous term';
+              // Every payable fee shown is from an older, unsettled term
+              // rather than the current one once any payable payment
+              // carries this — each ward has exactly one payable target
+              // term at a time (earliest still owed, or their current term
+              // once nothing older is owed), so checking the first payable
+              // payment is enough to know it applies to all of them.
+              const isPriorTermDebt = !!payableItems[0]?.is_prior_term;
+              const priorTermLabel = payableItems[0]?.session_label || 'a previous term';
+              const { session: lockedSession, term: lockedTerm } = parseSessionLabel(
+                lockedItems[0]?.session_label,
+              );
+              const lockedTermLabel = [lockedSession, lockedTerm].filter(Boolean).join(' - ');
+              const lockedTotal = lockedItems.reduce((s, p) => s + (Number(p.payable) || 0), 0);
+              const currentFeeTab = activeFeeTab[ward.id] || 'payable';
+              const handleLockedClick = () =>
+                notify.error(
+                  `${isSelf ? 'You' : ward.name} must first clear all outstanding fees from ${priorTermLabel} before paying for this term.`,
+                );
 
               return (
                 <Box key={ward.id}>
@@ -984,7 +1057,7 @@ const PaySchoolFees = () => {
                             sx={{ fontSize: '0.7rem', color: 'text.secondary', lineHeight: 1.4 }}
                           >
                             {[
-                              payments[0]?.class_name,
+                              payableItems[0]?.class_name,
                               session && `Session: ${session}`,
                               term && `Term: ${term}`,
                             ]
@@ -1041,35 +1114,154 @@ const PaySchoolFees = () => {
                   {/* Fee list (left) and Payment Summary / Payment Information / Pay Now (right), side by side */}
                   <Grid container spacing={1.5}>
                     <Grid size={{ xs: 12, md: 7 }}>
-                      <Stack spacing={1.5}>
-                        {compulsoryItems.length > 0 && (
-                          <FeeListCard
-                            id={compulsoryId}
-                            icon={IconSchool}
-                            iconBg="#F3E8FF"
-                            iconColor="#9333EA"
-                            title="Compulsory Fees"
-                            items={compulsoryItems}
-                            compulsory
-                            selected={selected}
-                            onToggle={toggle}
-                            onInstallmentChange={handleInstallmentChange}
-                          />
-                        )}
-                        {optionalItems.length > 0 && (
-                          <FeeListCard
-                            id={optionalId}
-                            icon={IconStack2}
-                            iconBg="#F3E8FF"
-                            iconColor="#9333EA"
-                            title="Optional Fees"
-                            items={optionalItems}
-                            selected={selected}
-                            onToggle={toggle}
-                            onInstallmentChange={handleInstallmentChange}
-                          />
-                        )}
-                      </Stack>
+                      {lockedItems.length > 0 ? (
+                        // One continuous white card — the tabs are its
+                        // header, not a separate floating row — rather
+                        // than tabs sitting on the page's grey background
+                        // above a disconnected white card underneath.
+                        <Card
+                          elevation={0}
+                          sx={{
+                            borderRadius: '14px',
+                            border: '1px solid',
+                            borderColor: '#94a3b8',
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <Tabs
+                            value={currentFeeTab}
+                            onChange={(e, v) =>
+                              setActiveFeeTab((prev) => ({ ...prev, [ward.id]: v }))
+                            }
+                            sx={{
+                              minHeight: 40,
+                              px: 1.5,
+                              pt: 0.5,
+                              borderBottom: 1,
+                              borderColor: 'divider',
+                              bgcolor: 'background.paper',
+                            }}
+                          >
+                            <Tab
+                              value="payable"
+                              label={`Pay Now (${payableItems.length})`}
+                              sx={{ textTransform: 'none', fontWeight: 600, minHeight: 40, fontSize: '0.82rem' }}
+                            />
+                            <Tab
+                              value="locked"
+                              icon={<IconLock size={14} />}
+                              iconPosition="start"
+                              label={`Current Term — ${naira(lockedTotal)} (Locked)`}
+                              sx={{ textTransform: 'none', fontWeight: 600, minHeight: 40, fontSize: '0.82rem' }}
+                            />
+                          </Tabs>
+                          <Stack>
+                            {currentFeeTab === 'payable' ? (
+                              <>
+                                {compulsoryItems.length > 0 && (
+                                  <FeeListCard
+                                    id={compulsoryId}
+                                    icon={IconSchool}
+                                    iconBg="#F3E8FF"
+                                    iconColor="#9333EA"
+                                    title="Compulsory Fees"
+                                    items={compulsoryItems}
+                                    compulsory
+                                    selected={selected}
+                                    onToggle={toggle}
+                                    onInstallmentChange={handleInstallmentChange}
+                                    flush
+                                  />
+                                )}
+                                {optionalItems.length > 0 && (
+                                  <FeeListCard
+                                    id={optionalId}
+                                    icon={IconStack2}
+                                    iconBg="#F3E8FF"
+                                    iconColor="#9333EA"
+                                    title="Optional Fees"
+                                    items={optionalItems}
+                                    selected={selected}
+                                    onToggle={toggle}
+                                    onInstallmentChange={handleInstallmentChange}
+                                    flush
+                                  />
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                {lockedTermLabel && (
+                                  <Typography
+                                    sx={{ fontSize: '0.78rem', color: 'text.secondary', px: 2, pt: 1.5 }}
+                                  >
+                                    {lockedTermLabel} — these become payable once {priorTermLabel} is fully cleared.
+                                  </Typography>
+                                )}
+                                {lockedCompulsoryItems.length > 0 && (
+                                  <FeeListCard
+                                    id={`locked-compulsory-fees-${ward.id}`}
+                                    icon={IconSchool}
+                                    iconBg="#F1F5F9"
+                                    iconColor="#64748B"
+                                    title="Compulsory Fees"
+                                    items={lockedCompulsoryItems}
+                                    compulsory
+                                    selected={selected}
+                                    locked
+                                    onLockedClick={handleLockedClick}
+                                    flush
+                                  />
+                                )}
+                                {lockedOptionalItems.length > 0 && (
+                                  <FeeListCard
+                                    id={`locked-optional-fees-${ward.id}`}
+                                    icon={IconStack2}
+                                    iconBg="#F1F5F9"
+                                    iconColor="#64748B"
+                                    title="Optional Fees"
+                                    items={lockedOptionalItems}
+                                    selected={selected}
+                                    locked
+                                    onLockedClick={handleLockedClick}
+                                    flush
+                                  />
+                                )}
+                              </>
+                            )}
+                          </Stack>
+                        </Card>
+                      ) : (
+                        <Stack spacing={1.5}>
+                          {compulsoryItems.length > 0 && (
+                            <FeeListCard
+                              id={compulsoryId}
+                              icon={IconSchool}
+                              iconBg="#F3E8FF"
+                              iconColor="#9333EA"
+                              title="Compulsory Fees"
+                              items={compulsoryItems}
+                              compulsory
+                              selected={selected}
+                              onToggle={toggle}
+                              onInstallmentChange={handleInstallmentChange}
+                            />
+                          )}
+                          {optionalItems.length > 0 && (
+                            <FeeListCard
+                              id={optionalId}
+                              icon={IconStack2}
+                              iconBg="#F3E8FF"
+                              iconColor="#9333EA"
+                              title="Optional Fees"
+                              items={optionalItems}
+                              selected={selected}
+                              onToggle={toggle}
+                              onInstallmentChange={handleInstallmentChange}
+                            />
+                          )}
+                        </Stack>
+                      )}
 
                       {/* Payment Information (mobile) — once per ward, below its own fees */}
                       <Box sx={{ display: { xs: 'block', md: 'none' }, mt: 1.5 }}>

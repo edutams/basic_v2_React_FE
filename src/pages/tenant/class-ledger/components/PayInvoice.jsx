@@ -50,6 +50,10 @@ import { usePermissions } from '@/context/TenantContext/permissions';
 import { createPendingPayment } from '@/api/tenant/bursary/bursaryPayment';
 import { useNotification } from '@/hooks/useNotification';
 import { makePayment } from '@/utils/paymentGateway';
+import FeeListCard from '@/components/tenant/bursary/FeeListCard';
+import LockedTermFeeTabs from '@/components/tenant/bursary/LockedTermFeeTabs';
+import SchoolIcon from '@mui/icons-material/School';
+import CategoryIcon from '@mui/icons-material/Category';
 
 const BCrumb = [
   { to: '/', title: 'Home' },
@@ -92,6 +96,12 @@ const PayInvoice = () => {
 
   const [owingInfo, setOwingInfo] = useState(null);
   const [activeSessionInfo, setActiveSessionInfo] = useState({ session: '', term: '' });
+  // The real active-term fees, shown alongside an older unpaid term now
+  // that the owing gate applies to staff too (CEO call, 2026-12-23) —
+  // locked, same mechanism as the parent/student pages.
+  const [currentTermLocked, setCurrentTermLocked] = useState(false);
+  const [currentTermData, setCurrentTermData] = useState(null);
+  const [activeFeeTab, setActiveFeeTab] = useState('payable');
 
   /* ── Optional Payment Modal State ── */
   const [optionalModalOpen, setOptionalModalOpen] = useState(false);
@@ -103,7 +113,6 @@ const PayInvoice = () => {
      Keyed by option_id; a selected option with no entry here defaults to 1. */
   const [optionalQuantities, setOptionalQuantities] = useState({});
 
-  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState('');
   /* Guards against a double-click firing two overlapping payment-gateway
      widgets — the SDK popup takes a moment to open, and a second click in
@@ -376,6 +385,9 @@ const PayInvoice = () => {
       setInvoiceInfo(data.invoice_info);
       setOwingInfo(data.owing_info || null);
       setInstallmentalSetting(data.installmental_setting || 'percentage');
+      setCurrentTermLocked(!!data.current_term_locked);
+      setCurrentTermData(data.current_term_data || null);
+      setActiveFeeTab('payable');
 
       const targetSessionTermId =
         data.owing_info?.owing_status === 'owing'
@@ -643,48 +655,6 @@ const PayInvoice = () => {
     }
   };
 
-  /* SECTION HEADER BLOCK */
-  /* Renders just the colored title strip — no border/radius/margin of its
-     own. It's meant to sit flush on top of a content Box inside a single
-     outer Paper (see the two "section" wrappers below), so the bar and its
-     fees read as one attached panel instead of two floating boxes. */
-  const renderHeaderBlock = ({ title, borderLeftColor, icon, action }) => (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: { xs: 'column', sm: 'row' },
-        alignItems: { xs: 'stretch', sm: 'center' },
-        justifyContent: 'space-between',
-        p: 1.5,
-        gap: { xs: 1.5, sm: 0 },
-        bgcolor: isDark ? 'rgba(255,255,255,0.05)' : 'white',
-        borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0'}`,
-        borderLeft: `5px solid ${borderLeftColor}`,
-      }}
-    >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 34,
-            height: 34,
-            borderRadius: '8px',
-            border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0'}`,
-            bgcolor: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc',
-            color: isDark ? '#cbd5e1' : '#64748b',
-          }}
-        >
-          {icon}
-        </Box>
-        <Typography variant="subtitle1" fontWeight={700} color={isDark ? '#f1f5f9' : '#334155'}>
-          {title}
-        </Typography>
-      </Box>
-      <Box>{action}</Box>
-    </Box>
-  );
 
   /* ───────────────────────────────────────────── */
   /* LOADING / ERROR SCREEN                       */
@@ -771,6 +741,53 @@ const PayInvoice = () => {
   const selectedWalletObj = availableWallets.find((w) => w.id === selectedWallet);
   const insufficientBalance =
     grandTotal > 0 && !!selectedWalletObj && selectedWalletObj.balance < grandTotal;
+
+  /* ── Mapped to the shape FeeListCard expects (invoice_id, payment_name,
+     payable, balance) — compFees/optFees keep their own field names
+     (description, amount, custom_amount) since this page's own handlers
+     (handleCompCheckChange, handleInstallmentChange, ...) already read/
+     write those directly; this is just an adapter for display. ── */
+  const toFeeListItem = (fee) => ({
+    invoice_id: fee.id,
+    payment_name: fee.description,
+    payable: fee.payable,
+    balance: fee.balance,
+    discount_amount: fee.discount_amount,
+    penalty_amount: fee.penalty_amount,
+    installments: fee.installments,
+    selected_installment_id: fee.installment_id,
+    custom_amount: fee.custom_amount,
+  });
+  const compFeeListItems = compFees.map(toFeeListItem);
+  const optFeeListItems = optFees.map(toFeeListItem);
+  const selectedMap = {};
+  compFees.forEach((f) => {
+    selectedMap[f.id] = f.checked;
+  });
+  optFees.forEach((f) => {
+    selectedMap[f.id] = f.checked;
+  });
+
+  // Current-term fees shown alongside an older unpaid term — locked,
+  // never payable until that older term (below) is cleared.
+  const lockedCompulsoryItems = (currentTermData?.compulsory_data || []).map((item) => ({
+    invoice_id: item.id,
+    payment_name: item.description,
+    payable: item.payable,
+    balance: item.balance,
+  }));
+  const lockedOptionalItems = (currentTermData?.optional_data || []).map((item) => ({
+    invoice_id: item.id,
+    payment_name: item.description,
+    payable: item.payable,
+    balance: item.balance,
+  }));
+  const lockedTermLabel = [currentTermData?.session, currentTermData?.term].filter(Boolean).join(' - ');
+  const priorTermLabel = owingInfo?.owing_session_label || 'the previous term';
+  const handleLockedClick = () =>
+    notify.error(
+      `You must first clear all outstanding fees from ${priorTermLabel} before paying for this term.`,
+    );
 
   return (
     <PageContainer title={breadcrumbTitle}>
@@ -897,298 +914,69 @@ const PayInvoice = () => {
             )}
 
             {/* ══════════════════════════════════════════════ */}
-            {/* COMPULSORY PAYMENT                           */}
-            {/* No table here on purpose — a 9-column money table forced a  */}
-            {/* horizontal scroll in the narrower checkout column. Each fee */}
-            {/* is a self-contained card instead, so it wraps and never    */}
-            {/* needs a scrollbar to read an amount. The header bar and    */}
-            {/* the fee list share one outer Paper — no gap between them — */}
-            {/* so they read as a single attached panel.                   */}
+            {/* FEES — shared tabbed layout, same as every other payment   */}
+            {/* page (Pay School Fees, parent-invoice view): "Pay Now"     */}
+            {/* holds compulsory + optional; a second "Current Term"       */}
+            {/* tab appears only when this student is blocked on an older  */}
+            {/* unpaid term, same owing gate the parent/student pages use. */}
             {/* ══════════════════════════════════════════════ */}
-            <Paper
-              variant="outlined"
-              sx={{
-                borderRadius: '10px',
-                overflow: 'hidden',
-                mb: 3,
-                borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
-              }}
-            >
-              {renderHeaderBlock({
-                title: `Compulsory Payment${owingInfo?.owing_session_label ? ` - ${owingInfo.owing_session_label}` : ''}`,
-                borderLeftColor: '#10b981',
-                icon: <ReceiptLongOutlinedIcon fontSize="small" />,
-                action: (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-                    <Typography variant="caption" fontWeight={700} color="text.secondary">
-                      Subtotal ₦{format(compTotal)}
-                    </Typography>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <Typography
-                        variant="body2"
-                        fontWeight={600}
-                        color={isDark ? '#94a3b8' : '#475569'}
-                      >
-                        Select All
-                      </Typography>
-                      <Checkbox
-                        size="small"
-                        checked={compFees.length > 0 && compFees.every((f) => f.checked)}
-                        indeterminate={
-                          compFees.some((f) => f.checked) && !compFees.every((f) => f.checked)
-                        }
-                        onChange={(e) => handleAllCompCheckChange(e.target.checked)}
-                        sx={{ p: 0.5 }}
-                      />
-                    </Box>
-                  </Box>
-                ),
-              })}
-
-              <Box
-                sx={{
-                  p: 1.5,
-                  bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc',
-                }}
-              >
-                {compFees.length === 0 ? (
-                  <Typography
-                    variant="body1"
-                    color="text.secondary"
-                    sx={{ textAlign: 'center', py: 2.5 }}
-                  >
-                    No compulsory fees found for this invoice.
-                  </Typography>
-                ) : (
-                  <Stack spacing={1}>
-                    {compFees.map((fee, idx) => (
-                      <Paper
-                        key={fee.id}
-                        variant="outlined"
-                        onClick={() => handleCompCheckChange(fee.id, !fee.checked)}
-                        sx={{
-                          p: 0.75,
-                          borderRadius: 2,
-                          cursor: 'pointer',
-                          borderColor: fee.checked
-                            ? 'success.main'
-                            : isDark
-                              ? 'rgba(255,255,255,0.1)'
-                              : '#e2e8f0',
-                          bgcolor: fee.checked
-                            ? isDark
-                              ? 'rgba(16,185,129,0.12)'
-                              : '#ecfdf5'
-                            : isDark
-                              ? 'rgba(255,255,255,0.03)'
-                              : '#ffffff',
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1,
-                            flexWrap: { xs: 'wrap', sm: 'nowrap' },
-                          }}
-                        >
-                          <Checkbox
-                            size="small"
-                            checked={fee.checked}
-                            onChange={(e) => handleCompCheckChange(fee.id, e.target.checked)}
-                            onClick={(e) => e.stopPropagation()}
-                            sx={{ p: 0.5 }}
-                          />
-
-                          {/* Description + amount breakdown — stacked so the
-                              breakdown (now spelling out Discount/Penalty in
-                              full) wraps instead of truncating money info */}
-                          <Box
-                            sx={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              minWidth: 0,
-                              flex: '1 1 200px',
-                            }}
-                          >
-                            <Typography
-                              variant="body2"
-                              fontWeight={700}
-                              color="text.primary"
-                            >
-                              {idx + 1}. {fee.description}
-                            </Typography>
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                alignItems: 'center',
-                                rowGap: 0.25,
-                                columnGap: 1,
-                                mt: 0.25,
-                              }}
-                            >
-                              <Typography
-                                variant="body2"
-                                fontWeight={600}
-                                color="text.secondary"
-                                sx={{ fontSize: '0.9375rem' }}
-                              >
-                                ₦{format(fee.amount)}
-                              </Typography>
-                              <Typography
-                                variant="body2"
-                                fontWeight={600}
-                                color="text.secondary"
-                                sx={{ fontSize: '0.9375rem' }}
-                              >
-                                Paid ₦{format(fee.paid_amount)}
-                              </Typography>
-                              <Typography
-                                variant="body2"
-                                fontWeight={700}
-                                color={fee.balance > 0 ? 'error.main' : 'success.main'}
-                                sx={{ fontSize: '0.9375rem' }}
-                              >
-                                Bal ₦{format(fee.balance)}
-                              </Typography>
-                              {fee.discount_amount > 0 && (
-                                <Typography variant="body2" fontWeight={600} color="info.main" sx={{ fontSize: '0.9375rem' }}>
-                                  Discount ₦{format(fee.discount_amount)}
-                                </Typography>
-                              )}
-                              {fee.penalty_amount > 0 && (
-                                <Typography variant="body2" fontWeight={600} color="warning.main" sx={{ fontSize: '0.9375rem' }}>
-                                  Penalty ₦{format(fee.penalty_amount)}
-                                </Typography>
-                              )}
-                            </Box>
-                          </Box>
-
-                          {/* Installment dropdown (percentage) OR custom amount input — INTERACTIVE */}
-                          <Box sx={{ flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-                            {installmentalSetting === 'percentage' ? (
-                              <FormControl size="small" sx={{ minWidth: 100 }}>
-                                <Select
-                                  value={fee.installment_id || ''}
-                                  onChange={(e) => handleInstallmentChange(fee.id, e.target.value)}
-                                  displayEmpty
-                                  sx={{
-                                    borderRadius: 2,
-                                    '& .MuiSelect-select': { py: 0.5, fontSize: '0.8125rem' },
-                                  }}
-                                >
-                                  <MenuItem value="">
-                                    <em>Select</em>
-                                  </MenuItem>
-                                  {(fee.installments || []).map((inst) => (
-                                    <MenuItem key={inst.id} value={inst.id}>
-                                      {inst.inst1 ? `${inst.inst1}%` : `Remaining ${inst.inst2}%`}
-                                    </MenuItem>
-                                  ))}
-                                </Select>
-                              </FormControl>
-                            ) : (
-                              <TextField
-                                size="small"
-                                type="number"
-                                sx={{ width: 100, bgcolor: isDark ? 'rgba(0,0,0,0.1)' : 'white' }}
-                                value={fee.custom_amount}
-                                onChange={(e) =>
-                                  handleCustomAmountChange(fee.id, e.target.value, 'comp')
-                                }
-                                inputProps={{ min: 0, max: fee.balance }}
-                              />
-                            )}
-                          </Box>
-
-                          {/* Payable — recalculates on installment/amount change */}
-                          <Typography
-                            variant="subtitle1"
-                            fontWeight={800}
-                            color="primary.main"
-                            sx={{
-                              flexShrink: 0,
-                              minWidth: 80,
-                              textAlign: 'right',
-                              fontSize: '1.1rem',
-                            }}
-                          >
-                            ₦{format(fee.payable)}
-                          </Typography>
-                        </Box>
-                      </Paper>
-                    ))}
-                  </Stack>
-                )}
-              </Box>
-            </Paper>
-
-            {/* ══════════════════════════════════════════════ */}
-            {/* OPTIONAL PAYMENT — card list, same reasoning as Compulsory */}
-            {/* Header bar + content share one outer Paper — no gap — same as   */}
-            {/* the Compulsory section above.                                  */}
-            {/* ══════════════════════════════════════════════ */}
-            <Paper
-              variant="outlined"
-              sx={{
-                borderRadius: '10px',
-                overflow: 'hidden',
-                mb: 3,
-                borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
-              }}
-            >
-              {renderHeaderBlock({
-                title: `Optional Payment${owingInfo?.owing_session_label ? ` - ${owingInfo.owing_session_label}` : ''}`,
-                borderLeftColor: '#3b82f6',
-                icon: <ReceiptLongOutlinedIcon fontSize="small" />,
-                action: (
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      gap: { xs: 1.5, sm: 2 },
-                      justifyContent: { xs: 'flex-start', sm: 'flex-end' },
-                    }}
-                  >
-                    {optionalEnabled && optFees.length > 0 && (
-                      <>
-                        <Typography variant="caption" fontWeight={700} color="text.secondary">
-                          Subtotal ₦{format(optTotal)}
-                        </Typography>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <Typography
-                            variant="body2"
-                            fontWeight={600}
-                            color={isDark ? '#94a3b8' : '#475569'}
-                          >
-                            Select All
-                          </Typography>
-                          <Checkbox
-                            size="small"
-                            checked={optFees.length > 0 && optFees.every((f) => f.checked)}
-                            indeterminate={
-                              optFees.some((f) => f.checked) && !optFees.every((f) => f.checked)
-                            }
-                            onChange={(e) => handleAllOptCheckChange(e.target.checked)}
-                            sx={{ p: 0.5 }}
-                          />
-                        </Box>
-                      </>
-                    )}
-                    {/* Enable / disable optional section */}
+            <LockedTermFeeTabs
+              idPrefix="pay-invoice"
+              hasLocked={currentTermLocked}
+              payableLabel={`Pay Now (${compFees.length + (optionalEnabled ? optFees.length : 0)})`}
+              activeTab={activeFeeTab}
+              onTabChange={setActiveFeeTab}
+              lockedCompulsoryItems={lockedCompulsoryItems}
+              lockedOptionalItems={lockedOptionalItems}
+              lockedTermLabel={lockedTermLabel}
+              priorTermLabel={priorTermLabel}
+              selected={{}}
+              onLockedClick={handleLockedClick}
+              payableContent={
+                <Stack spacing={1.5}>
+                  {compFees.length > 0 && (
+                    <FeeListCard
+                      id="pay-invoice-compulsory"
+                      icon={SchoolIcon}
+                      iconBg="#F3E8FF"
+                      iconColor="#9333EA"
+                      title="Compulsory Fees"
+                      items={compFeeListItems}
+                      compulsory
+                      selected={selectedMap}
+                      onToggle={(invoiceId) => {
+                        const fee = compFees.find((f) => f.id === invoiceId);
+                        handleCompCheckChange(invoiceId, !fee?.checked);
+                      }}
+                      onToggleAll={handleAllCompCheckChange}
+                      onInstallmentChange={handleInstallmentChange}
+                      customAmountMode={installmentalSetting !== 'percentage'}
+                      onCustomAmountChange={(invoiceId, val) =>
+                        handleCustomAmountChange(invoiceId, val, 'comp')
+                      }
+                    />
+                  )}
+                  {/* Enable/disable optional section + Add Optional — kept
+                      exactly as before: FeeListCard has no quantity
+                      picker, so an optional item with quantities still
+                      needs this modal to be added in the first place. */}
+                  <Stack direction="row" alignItems="center" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
                     {can('bursary_manager.ledger.create_invoice_discount') && (
-                      <Switch
-                        checked={optionalEnabled}
-                        onChange={(e) => setOptionalEnabled(e.target.checked)}
-                        sx={{
-                          '& .MuiSwitch-switchBase.Mui-checked': {
-                            color: '#8338ec',
-                            '& + .MuiSwitch-track': { backgroundColor: '#8338ec' },
-                          },
-                        }}
-                      />
+                      <Stack direction="row" alignItems="center" spacing={0.5}>
+                        <Typography variant="body2" fontWeight={600} color="text.secondary">
+                          Show Optional Fees
+                        </Typography>
+                        <Switch
+                          checked={optionalEnabled}
+                          onChange={(e) => setOptionalEnabled(e.target.checked)}
+                          sx={{
+                            '& .MuiSwitch-switchBase.Mui-checked': {
+                              color: '#8338ec',
+                              '& + .MuiSwitch-track': { backgroundColor: '#8338ec' },
+                            },
+                          }}
+                        />
+                      </Stack>
                     )}
                     {owingInfo?.owing_status !== 'owing' && (
                       <Button
@@ -1201,178 +989,53 @@ const PayInvoice = () => {
                         Add Optional Pay.
                       </Button>
                     )}
-                  </Box>
-                ),
-              })}
-
-              <Box
-                sx={{
-                  p: 1.5,
-                  bgcolor: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc',
-                }}
-              >
-                {optionalEnabled && optFees.length > 0 ? (
-                  <Stack spacing={1}>
-                    {optFees.map((fee, idx) => (
-                      <Paper
-                        key={fee.id}
-                        variant="outlined"
-                        onClick={() => handleOptCheckChange(fee.id, !fee.checked)}
-                        sx={{
-                          p: 0.75,
-                          borderRadius: 2,
-                          cursor: 'pointer',
-                          borderColor: fee.checked
-                            ? 'success.main'
-                            : isDark
-                              ? 'rgba(255,255,255,0.1)'
-                              : '#e2e8f0',
-                          bgcolor: fee.checked
-                            ? isDark
-                              ? 'rgba(16,185,129,0.12)'
-                              : '#ecfdf5'
-                            : isDark
-                              ? 'rgba(255,255,255,0.03)'
-                              : '#ffffff',
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1,
-                            flexWrap: { xs: 'wrap', sm: 'nowrap' },
-                          }}
-                        >
-                          <Checkbox
-                            size="small"
-                            checked={fee.checked}
-                            onChange={(e) => handleOptCheckChange(fee.id, e.target.checked)}
-                            onClick={(e) => e.stopPropagation()}
-                            sx={{ p: 0.5 }}
-                          />
-
-                          {/* Description + amount breakdown — stacked so the
-                              breakdown (now spelling out Discount/Penalty in
-                              full) wraps instead of truncating money info */}
-                          <Box
-                            sx={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              minWidth: 0,
-                              flex: '1 1 200px',
-                            }}
-                          >
-                            <Typography
-                              variant="body2"
-                              fontWeight={700}
-                              color="text.primary"
-                            >
-                              {idx + 1}. {fee.description}
-                            </Typography>
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                alignItems: 'center',
-                                rowGap: 0.25,
-                                columnGap: 1,
-                                mt: 0.25,
-                              }}
-                            >
-                              <Typography
-                                variant="body2"
-                                fontWeight={600}
-                                color="text.secondary"
-                                sx={{ fontSize: '0.9375rem' }}
-                              >
-                                ₦{format(fee.amount)}
-                              </Typography>
-                              <Typography
-                                variant="body2"
-                                fontWeight={600}
-                                color="text.secondary"
-                                sx={{ fontSize: '0.9375rem' }}
-                              >
-                                Paid ₦{format(fee.paid_amount)}
-                              </Typography>
-                              <Typography
-                                variant="body2"
-                                fontWeight={700}
-                                color={fee.balance > 0 ? 'error.main' : 'success.main'}
-                                sx={{ fontSize: '0.9375rem' }}
-                              >
-                                Bal ₦{format(fee.balance)}
-                              </Typography>
-                              {fee.discount_amount > 0 && (
-                                <Typography variant="body2" fontWeight={600} color="info.main" sx={{ fontSize: '0.9375rem' }}>
-                                  Discount ₦{format(fee.discount_amount)}
-                                </Typography>
-                              )}
-                              {fee.penalty_amount > 0 && (
-                                <Typography variant="body2" fontWeight={600} color="warning.main" sx={{ fontSize: '0.9375rem' }}>
-                                  Penalty ₦{format(fee.penalty_amount)}
-                                </Typography>
-                              )}
-                            </Box>
-                          </Box>
-
-                          {/* Payable */}
-                          <Typography
-                            variant="subtitle1"
-                            fontWeight={800}
-                            color="primary.main"
-                            sx={{
-                              flexShrink: 0,
-                              minWidth: 80,
-                              textAlign: 'right',
-                              fontSize: '1.1rem',
-                            }}
-                          >
-                            ₦{format(fee.payable)}
-                          </Typography>
-                        </Box>
-
-                        {(fee.selectedOptions || []).length > 0 && (
-                          <Box
-                            sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, pl: 4.5, mt: 0.5 }}
-                          >
-                            {fee.selectedOptions.map((opt, oi) => {
-                              const optionData =
-                                typeof opt === 'number'
-                                  ? fee.optionsPool?.find((o) => o.option_id === opt)
-                                  : opt;
-                              const quantity = Number(optionData?.quantity) || 1;
-                              const lineAmount =
-                                optionData?.line_amount ?? (optionData?.amount || 0) * quantity;
-
-                              return (
-                                <Chip
-                                  key={optionData?.option_id || oi}
-                                  label={`${optionData?.option_name || 'Option'}${quantity > 1 ? ` x${quantity}` : ''} : ₦${format(lineAmount)}`}
-                                  size="small"
-                                  variant="outlined"
-                                  color="primary"
-                                  sx={{ fontWeight: 600, fontSize: '0.75rem' }}
-                                />
-                              );
-                            })}
-                          </Box>
-                        )}
-                      </Paper>
-                    ))}
                   </Stack>
-                ) : optionalEnabled ? (
-                  <Typography
-                    variant="body1"
-                    color="text.secondary"
-                    sx={{ textAlign: 'center', py: 2.5 }}
-                  >
-                    No outstanding optional fees. All optional payments have been cleared.
-                  </Typography>
-                ) : null}
-              </Box>
-            </Paper>
+                  {optionalEnabled &&
+                    (optFees.length > 0 ? (
+                      <FeeListCard
+                        id="pay-invoice-optional"
+                        icon={CategoryIcon}
+                        iconBg="#FFF7ED"
+                        iconColor="#C2410C"
+                        headerBg="#FFF1E6"
+                        title="Optional Fees"
+                        items={optFeeListItems}
+                        selected={selectedMap}
+                        onToggle={(invoiceId) => {
+                          const fee = optFees.find((f) => f.id === invoiceId);
+                          handleOptCheckChange(invoiceId, !fee?.checked);
+                        }}
+                        onToggleAll={handleAllOptCheckChange}
+                        onInstallmentChange={(invoiceId, val) => {
+                          const selectedInst = optFees
+                            .find((f) => f.id === invoiceId)
+                            ?.installments?.find((inst) => inst.id === Number(val));
+                          const pct = selectedInst ? Number(selectedInst.inst1) || 100 : 100;
+                          setOptFees((prev) =>
+                            prev.map((f) =>
+                              f.id === invoiceId
+                                ? { ...f, payable: Math.max(0, Number(f.balance || 0) * (pct / 100)) }
+                                : f,
+                            ),
+                          );
+                        }}
+                        customAmountMode={installmentalSetting !== 'percentage'}
+                        onCustomAmountChange={(invoiceId, val) =>
+                          handleCustomAmountChange(invoiceId, val, 'opt')
+                        }
+                      />
+                    ) : (
+                      <Typography
+                        variant="body1"
+                        color="text.secondary"
+                        sx={{ textAlign: 'center', py: 2.5 }}
+                      >
+                        No outstanding optional fees. All optional payments have been cleared.
+                      </Typography>
+                    ))}
+                </Stack>
+              }
+            />
           </Box>
           {/* ── end LEFT column ── */}
 
@@ -1578,14 +1241,8 @@ const PayInvoice = () => {
               <Button
                 fullWidth
                 variant="contained"
-                disabled={grandTotal === 0}
-                onClick={() => {
-                  if (grandTotal <= 0) {
-                    notify.error('Please select at least one item to pay');
-                    return;
-                  }
-                  setConfirmModalOpen(true);
-                }}
+                disabled={grandTotal === 0 || submittingPayment}
+                onClick={handlePayNow}
                 sx={{ py: 1.2, fontWeight: 700, fontSize: '1rem' }}
               >
                 {grandTotal > 0 ? `Pay Now · ₦${format(grandTotal)}` : 'Pay Now'}
@@ -1594,180 +1251,6 @@ const PayInvoice = () => {
           </Box>
         </Box>
       </Box>
-
-      {/* ══════════════════════════════════════════════ */}
-      {/* PAYMENT CONFIRMATION MODAL                   */}
-      {/* ══════════════════════════════════════════════ */}
-      <Dialog
-        open={confirmModalOpen}
-        onClose={() => setConfirmModalOpen(false)}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle sx={{ fontWeight: 700 }}>Confirm Payment</DialogTitle>
-        <Divider />
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <Typography variant="body1" color="text.secondary">
-              You are about to make a payment for:
-            </Typography>
-            <Box
-              sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.05)' : '#f8fafc', borderRadius: 2, p: 2 }}
-            >
-              <Typography variant="body2" fontWeight={600} color="text.secondary">
-                Student
-              </Typography>
-              <Typography variant="body1" fontWeight={700}>
-                {studentName}
-              </Typography>
-            </Box>
-            {compTotal > 0 && (
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">
-                  Compulsory
-                </Typography>
-                <Typography variant="body2" fontWeight={600}>
-                  ₦{format(compTotal)}
-                </Typography>
-              </Box>
-            )}
-            {optTotal > 0 && (
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">
-                  Optional
-                </Typography>
-                <Typography variant="body2" fontWeight={600}>
-                  ₦{format(optTotal)}
-                </Typography>
-              </Box>
-            )}
-            <Divider />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="subtitle1" fontWeight={700}>
-                Total
-              </Typography>
-              <Typography variant="h6" fontWeight={800} color="primary.main">
-                ₦{format(grandTotal)}
-              </Typography>
-            </Box>
-
-            <Divider sx={{ my: 2 }} />
-
-            <Typography variant="subtitle2" fontWeight={600} mb={1}>
-              Pay From
-            </Typography>
-            <Stack spacing={1}>
-              {availableWallets.map((wallet) => (
-                <Box
-                  key={wallet.id}
-                  onClick={() => setSelectedWallet(wallet.id)}
-                  sx={{
-                    p: 1,
-                    borderRadius: 1.5,
-                    cursor: 'pointer',
-                    transition: 'all .15s',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1,
-                    bgcolor:
-                      selectedWallet === wallet.id
-                        ? isDark
-                          ? 'rgba(25,118,210,0.2)'
-                          : '#e0e7ff'
-                        : isDark
-                          ? 'rgba(25,118,210,0.05)'
-                          : '#f0f4ff',
-                    border: '1.5px solid',
-                    borderColor: selectedWallet === wallet.id ? 'primary.main' : 'divider',
-                    '&:hover': { borderColor: 'primary.main' },
-                  }}
-                >
-                  <Radio
-                    checked={selectedWallet === wallet.id}
-                    value={wallet.id}
-                    size="small"
-                    sx={{
-                      color: 'error.main',
-                      p: 0,
-                      '&.Mui-checked': { color: 'error.main' },
-                    }}
-                  />
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 1,
-                      }}
-                    >
-                      <Typography variant="caption" fontWeight={700} noWrap sx={{ minWidth: 0 }}>
-                        {wallet.label}
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        fontWeight={800}
-                        color="error.main"
-                        sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                      >
-                        ₦{format(wallet.balance)}
-                      </Typography>
-                    </Box>
-                    <Typography
-                      variant="caption"
-                      color="text.primary"
-                      noWrap
-                      sx={{ display: 'block', fontWeight: 600 }}
-                    >
-                      {wallet.name}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      noWrap
-                      sx={{ display: 'block' }}
-                    >
-                      Wallet No: {wallet.wallet_no}
-                      {wallet.bank_name && ` (${wallet.bank_name})`}
-                    </Typography>
-                  </Box>
-                </Box>
-              ))}
-            </Stack>
-
-            {insufficientBalance && (
-              <Alert severity="warning" sx={{ py: 0.25 }}>
-                This wallet's balance is below the total payable.
-              </Alert>
-            )}
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
-          <Button
-            variant="contained"
-            size="small"
-            color="inherit"
-            onClick={() => setConfirmModalOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            size="small"
-            // A wallet selection is only required when there's actually a
-            // wallet to choose from — if none exists yet (availableWallets
-            // is empty), the payment should still proceed: SkoolPay's own
-            // widget creates one as part of the checkout flow itself.
-            disabled={(availableWallets.length > 0 && !selectedWallet) || submittingPayment}
-            onClick={() => {
-              setConfirmModalOpen(false);
-              handlePayNow();
-            }}
-            sx={{ fontWeight: 600 }}
-          >
-            Confirm & Pay
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       {/* ══════════════════════════════════════════════ */}
       {/* OPTIONAL PAYMENT MODAL                       */}

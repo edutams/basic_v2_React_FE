@@ -252,7 +252,16 @@ const StudentLedgerModal = ({ open, onClose, student, className }) => {
             </Box>
 
             {distinctCategories.length > 1 && (
-              <Alert severity="warning" sx={{ mb: 2 }}>
+              <Alert
+                severity="warning"
+                sx={{
+                  mb: 2,
+                  bgcolor: '#FFEDD5',
+                  border: '1px solid #FDBA74',
+                  color: '#9A3412',
+                  '& .MuiAlert-icon': { color: '#EA580C' },
+                }}
+              >
                 This student has payment items from {distinctCategories.length} different pay categories
                 ({distinctCategories.join(', ')}) — usually from a pay category change. The items below
                 from a category the student is no longer in all have a real payment against them, so
@@ -318,7 +327,19 @@ const StudentLedgerModal = ({ open, onClose, student, className }) => {
                               {item.category_name || '-'}
                               {isStale && (
                                 <Tooltip title="This item was billed under a pay category this student is no longer in. It's shown because a payment was made against it; it isn't counted in the totals above.">
-                                  <Chip label="Not in current bill" size="small" variant="outlined" sx={{ ml: 0.75, height: 18, fontSize: '0.65rem' }} />
+                                  <Chip
+                                    label="Not in current bill"
+                                    size="small"
+                                    sx={{
+                                      ml: 0.75,
+                                      height: 18,
+                                      fontSize: '0.65rem',
+                                      bgcolor: '#FFEDD5',
+                                      color: '#9A3412',
+                                      border: '1px solid #FDBA74',
+                                      fontWeight: 700,
+                                    }}
+                                  />
                                 </Tooltip>
                               )}
                             </TableCell>
@@ -339,21 +360,20 @@ const StudentLedgerModal = ({ open, onClose, student, className }) => {
                             <TableCell align="center">
                               {/* Add action icons if needed based on screenshot (usually print or view) */}
                               {parseFloat(item.balance_amount) > 0 && (
-                                <Box
+                                <Button
+                                  size="small"
+                                  variant="contained"
                                   sx={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
                                     bgcolor: '#ef4444',
                                     color: 'white',
-                                    width: 24,
-                                    height: 24,
-                                    borderRadius: 1,
-                                    fontSize: '0.75rem',
-                                    fontWeight: 'bold',
-                                    cursor: 'pointer'
+                                    fontSize: '0.7rem',
+                                    fontWeight: 700,
+                                    textTransform: 'none',
+                                    px: 1.25,
+                                    py: 0.25,
+                                    minWidth: 0,
+                                    '&:hover': { bgcolor: '#dc2626' },
                                   }}
-                                  title="Pay Balance"
                                   onClick={() => {
                                     const token = encodeLinkParams({
                                       invoiceId: student?.invoice_number,
@@ -362,8 +382,8 @@ const StudentLedgerModal = ({ open, onClose, student, className }) => {
                                     window.open(`/class-ledger/pay-invoice?t=${token}`, '_blank');
                                   }}
                                 >
-                                  ₦
-                                </Box>
+                                  Pay Now
+                                </Button>
                               )}
                             </TableCell>
                           </TableRow>

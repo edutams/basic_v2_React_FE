@@ -411,7 +411,9 @@ function DaysInTermChart() {
                 value={termStats.pctCompleted}
                 label="Completed"
                 height={250}
-                width={300}
+                width="100%"
+                trackWidth="100%"
+                hollowSize="70%"
                 colorRanges={[{ from: 0, to: 100, color: '#16a34a' }]}
               />
             </Box>

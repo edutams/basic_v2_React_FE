@@ -20,6 +20,7 @@ import { PersonOutline, Search as SearchIcon } from '@mui/icons-material';
 import { useTenantAuth } from '@/hooks/useTenantAuth';
 import { useNavigate } from 'react-router-dom';
 import tenantApi from '@/api/tenant/tenant_api';
+import { encodeLinkParams } from '@/utils/scoreLinks';
 
 /**
  * Admin Dashboard Header — Greeting + Search + Role Switcher
@@ -72,7 +73,7 @@ const DashboardHeader = () => {
     }
     setSearchResults(null);
     setQuery('');
-    navigate(`/profile/${result.user_type}/${result.id}`);
+    navigate(`/profile/${result.user_type}?t=${encodeLinkParams({ id: result.id })}`);
   };
 
   const handleSwitchRole = (newRole) => {

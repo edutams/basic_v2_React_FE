@@ -77,7 +77,14 @@ import aclApi from '@/api/tenant/acl/aclApi';
 import api from '@/api/landlord/landlord_api';
 import tenantApi from '@/api/tenant/tenant_api';
 
-const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isLandlord = false }) => {
+const UserProfileDrawer = ({
+  open,
+  onClose,
+  user,
+  loading = false,
+  onAction,
+  isLandlord = false,
+}) => {
   const theme = useTheme();
   const tenantAuth = useContext(TenantAuthContext);
   const updateUser = tenantAuth?.updateUser;
@@ -105,7 +112,8 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
 
   const isLandlordView = useMemo(() => {
     if (isLandlord) return true;
-    if (typeof window !== 'undefined' && window.location.pathname.includes('/landlord')) return true;
+    if (typeof window !== 'undefined' && window.location.pathname.includes('/landlord'))
+      return true;
     if (user?.causer_type?.includes('Landlord') || user?.is_landlord) return true;
     return false;
   }, [isLandlord, user]);
@@ -234,11 +242,7 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
           })
           .then((res) => {
             const data = res?.data;
-            const list = Array.isArray(data?.data)
-              ? data.data
-              : Array.isArray(data)
-                ? data
-                : [];
+            const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
             setUserActivities(list);
             setActivityTotal(data?.total || list.length);
           })
@@ -274,7 +278,14 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
           });
       }
     }
-  }, [activeModal, targetId, activityPage, activityRowsPerPage, activitySearchQuery, isLandlordView]);
+  }, [
+    activeModal,
+    targetId,
+    activityPage,
+    activityRowsPerPage,
+    activitySearchQuery,
+    isLandlordView,
+  ]);
 
   const handleChangeActivityPage = (event, newPage) => {
     setActivityPage(newPage);
@@ -329,7 +340,8 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
 
     if (rolesSet.size === 0 && targetUser.properties) {
       const p = targetUser.properties;
-      const pRoles = p.causer_roles || p.roles || p.role || p.user_roles || p.Roles || p['User Role'];
+      const pRoles =
+        p.causer_roles || p.roles || p.role || p.user_roles || p.Roles || p['User Role'];
       if (Array.isArray(pRoles)) {
         pRoles.forEach(addRole);
       } else if (pRoles) {
@@ -359,14 +371,33 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
   }, [targetUser]);
 
   const userPermissions = useMemo(() => {
-    if (profileData?.all_permissions && Array.isArray(profileData.all_permissions) && profileData.all_permissions.length > 0) {
+    if (
+      profileData?.all_permissions &&
+      Array.isArray(profileData.all_permissions) &&
+      profileData.all_permissions.length > 0
+    ) {
       return profileData.all_permissions;
     }
-    if (!targetUser) return ['dashboard.index', 'profile.view', 'activity_log.index', 'notifications.read', 'account_settings.update'];
-    if (targetUser.permissions && Array.isArray(targetUser.permissions) && targetUser.permissions.length > 0) {
+    if (!targetUser)
+      return [
+        'dashboard.index',
+        'profile.view',
+        'activity_log.index',
+        'notifications.read',
+        'account_settings.update',
+      ];
+    if (
+      targetUser.permissions &&
+      Array.isArray(targetUser.permissions) &&
+      targetUser.permissions.length > 0
+    ) {
       return targetUser.permissions;
     }
-    if (targetUser.all_permissions && Array.isArray(targetUser.all_permissions) && targetUser.all_permissions.length > 0) {
+    if (
+      targetUser.all_permissions &&
+      Array.isArray(targetUser.all_permissions) &&
+      targetUser.all_permissions.length > 0
+    ) {
       return targetUser.all_permissions;
     }
     return [
@@ -382,7 +413,11 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
   }, [profileData, targetUser]);
 
   const directPermissionsSet = useMemo(() => {
-    const list = profileData?.direct_permissions || targetUser?.direct_permissions || targetUser?.user_permissions || [];
+    const list =
+      profileData?.direct_permissions ||
+      targetUser?.direct_permissions ||
+      targetUser?.user_permissions ||
+      [];
     const set = new Set();
     if (Array.isArray(list)) {
       list.forEach((p) => {
@@ -395,7 +430,10 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
 
   const formattedPermissionsList = useMemo(() => {
     return userPermissions.map((perm) => {
-      const permName = typeof perm === 'object' && perm !== null ? (perm.name || perm.title || String(perm)) : String(perm);
+      const permName =
+        typeof perm === 'object' && perm !== null
+          ? perm.name || perm.title || String(perm)
+          : String(perm);
       const isDirect = directPermissionsSet.has(permName);
 
       if (typeof perm === 'object' && perm !== null) {
@@ -422,7 +460,7 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
       (act) =>
         (act.description && act.description.toLowerCase().includes(q)) ||
         (act.log_name && act.log_name.toLowerCase().includes(q)) ||
-        (act.event && act.event.toLowerCase().includes(q))
+        (act.event && act.event.toLowerCase().includes(q)),
     );
   }, [userActivities, activitySearchQuery]);
 
@@ -479,10 +517,14 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
   const getOrdinalSuffix = (day) => {
     if (day > 3 && day < 21) return 'th';
     switch (day % 10) {
-      case 1: return 'st';
-      case 2: return 'nd';
-      case 3: return 'rd';
-      default: return 'th';
+      case 1:
+        return 'st';
+      case 2:
+        return 'nd';
+      case 3:
+        return 'rd';
+      default:
+        return 'th';
     }
   };
 
@@ -510,7 +552,15 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return fallbackRelative || dateStr;
 
-    const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const daysOfWeek = [
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ];
     const dayName = daysOfWeek[d.getDay()];
     const dayOfMonth = d.getDate();
     const ordinal = getOrdinalSuffix(dayOfMonth);
@@ -525,20 +575,26 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
     for (const key of keys) {
       let val = targetUser[key];
       if (val === undefined || val === null || val === '') {
-        const matchingKey = Object.keys(targetUser).find((k) => k.toLowerCase() === key.toLowerCase());
+        const matchingKey = Object.keys(targetUser).find(
+          (k) => k.toLowerCase() === key.toLowerCase(),
+        );
         if (matchingKey) val = targetUser[matchingKey];
       }
       if ((val === undefined || val === null || val === '') && targetUser.student) {
         val = targetUser.student[key];
         if (val === undefined || val === null || val === '') {
-          const matchingKey = Object.keys(targetUser.student).find((k) => k.toLowerCase() === key.toLowerCase());
+          const matchingKey = Object.keys(targetUser.student).find(
+            (k) => k.toLowerCase() === key.toLowerCase(),
+          );
           if (matchingKey) val = targetUser.student[matchingKey];
         }
       }
       if ((val === undefined || val === null || val === '') && targetUser.properties) {
         val = targetUser.properties[key];
         if (val === undefined || val === null || val === '') {
-          const matchingKey = Object.keys(targetUser.properties).find((k) => k.toLowerCase() === key.toLowerCase());
+          const matchingKey = Object.keys(targetUser.properties).find(
+            (k) => k.toLowerCase() === key.toLowerCase(),
+          );
           if (matchingKey) val = targetUser.properties[matchingKey];
         }
       }
@@ -552,9 +608,22 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
   const email = getRawValue(['email', 'Email']) || '—';
   const phone = getRawValue(['phone', 'phone_number', 'mobile', 'Phone']) || '—';
   const username = getRawValue(['username', 'Username', 'user_id', 'User ID']) || '—';
-  const rawDob = getRawValue(['dob', 'date_of_birth', 'birth_date', 'DOB', 'Date of Birth', 'birthdate']);
+  const rawDob = getRawValue([
+    'dob',
+    'date_of_birth',
+    'birth_date',
+    'DOB',
+    'Date of Birth',
+    'birthdate',
+  ]);
   const dob = formatDOB(rawDob);
-  const rawAddress = getRawValue(['address', 'residential_address', 'location', 'Address', 'home_address']);
+  const rawAddress = getRawValue([
+    'address',
+    'residential_address',
+    'location',
+    'Address',
+    'home_address',
+  ]);
   const address = rawAddress || '—';
   const rawSex = getRawValue(['sex', 'gender', 'Sex', 'Gender']);
   const sex = formatSex(rawSex);
@@ -602,20 +671,21 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
 
   const fullName = targetUser
     ? targetUser.full_name ||
-    (targetUser.fname && targetUser.lname
-      ? `${targetUser.fname} ${targetUser.mname ? targetUser.mname + ' ' : ''}${targetUser.lname}`.trim()
-      : targetUser.name || 'System User')
+      (targetUser.fname && targetUser.lname
+        ? `${targetUser.fname} ${targetUser.mname ? targetUser.mname + ' ' : ''}${targetUser.lname}`.trim()
+        : targetUser.name || 'System User')
     : 'User Profile';
 
-  const organizationName = targetUser?.organization?.organization_name || targetUser?.organization?.name || '—';
+  const organizationName =
+    targetUser?.organization?.organization_name || targetUser?.organization?.name || '—';
 
   const status = String(targetUser?.status || 'active').toLowerCase();
   const createdDate = targetUser?.created_at
     ? new Date(targetUser.created_at).toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    })
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
     : '—';
 
   const getInitials = () => {
@@ -648,16 +718,18 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
   const [submittingProfile, setSubmittingProfile] = useState(false);
 
   const handleSaveProfile = async () => {
-    const newFullName = `${editForm.fname} ${editForm.mname ? editForm.mname + ' ' : ''}${editForm.lname}`.trim();
+    const newFullName =
+      `${editForm.fname} ${editForm.mname ? editForm.mname + ' ' : ''}${editForm.lname}`.trim();
     const targetId = targetUser?.id || targetUser?.user_id;
 
     setSubmittingProfile(true);
 
     if (isLandlordView) {
-      api.post('/v1/landlord/update_agent_profile', {
-        ...(targetId ? { user_id: targetId } : {}),
-        ...editForm,
-      })
+      api
+        .post('/v1/landlord/update_agent_profile', {
+          ...(targetId ? { user_id: targetId } : {}),
+          ...editForm,
+        })
         .then((res) => {
           const updatedData = res.data?.data || res.data;
           if (updatedData) setProfileData((prev) => ({ ...(prev || {}), ...updatedData }));
@@ -724,7 +796,12 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
       showToast(msg);
     } catch (err) {
       console.error('Failed to save profile changes:', err);
-      showToast(err.response?.data?.error || err.response?.data?.message || 'Failed to save profile changes', 'error');
+      showToast(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          'Failed to save profile changes',
+        'error',
+      );
     } finally {
       setSubmittingProfile(false);
     }
@@ -751,10 +828,11 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
     setSubmittingPicture(true);
 
     if (isLandlordView) {
-      api.post('/v1/landlord/update_agent_profile', {
-        ...(targetId ? { user_id: targetId } : {}),
-        avatar: imagePreview,
-      })
+      api
+        .post('/v1/landlord/update_agent_profile', {
+          ...(targetId ? { user_id: targetId } : {}),
+          avatar: imagePreview,
+        })
         .then((res) => {
           const updatedData = res.data?.data || res.data;
           if (updatedData) setProfileData((prev) => ({ ...(prev || {}), ...updatedData }));
@@ -842,17 +920,17 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
 
     const updatePromise = isLandlordView
       ? api.put('/v1/landlord/change_password', {
-        ...(targetId ? { user_id: targetId } : {}),
-        current_password: passwordForm.current_password,
-        password: passwordForm.new_password,
-        password_confirmation: passwordForm.confirm_password,
-      })
+          ...(targetId ? { user_id: targetId } : {}),
+          current_password: passwordForm.current_password,
+          password: passwordForm.new_password,
+          password_confirmation: passwordForm.confirm_password,
+        })
       : tenantApi.put('/change_password', {
-        ...(targetId ? { user_id: targetId } : {}),
-        current_password: passwordForm.current_password,
-        password: passwordForm.new_password,
-        password_confirmation: passwordForm.confirm_password,
-      });
+          ...(targetId ? { user_id: targetId } : {}),
+          current_password: passwordForm.current_password,
+          password: passwordForm.new_password,
+          password_confirmation: passwordForm.confirm_password,
+        });
 
     updatePromise
       .then((res) => {
@@ -863,7 +941,10 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
       })
       .catch((err) => {
         console.error('Failed to change password:', err);
-        const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to update password. Please try again.';
+        const msg =
+          err.response?.data?.message ||
+          err.response?.data?.error ||
+          'Failed to update password. Please try again.';
         setPasswordError(msg);
         showToast(msg, 'error');
       })
@@ -883,7 +964,8 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
         transition: 'all 0.2s ease',
         borderRadius: 1.5,
         '&:hover': {
-          bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.background.paper, 0.5) : 'grey.50',
+          bgcolor:
+            theme.palette.mode === 'dark' ? alpha(theme.palette.background.paper, 0.5) : 'grey.50',
         },
       }}
     >
@@ -903,10 +985,22 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
           {icon}
         </Box>
         <Box minWidth={0} flex={1}>
-          <Typography variant="caption" color="text.secondary" fontWeight={600} display="block" sx={{ textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.675rem' }}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            fontWeight={600}
+            display="block"
+            sx={{ textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.675rem' }}
+          >
             {label}
           </Typography>
-          <Typography variant="body2" fontWeight={600} color="text.primary" noWrap sx={{ fontSize: '0.875rem' }}>
+          <Typography
+            variant="body2"
+            fontWeight={600}
+            color="text.primary"
+            noWrap
+            sx={{ fontSize: '0.875rem' }}
+          >
             {value || '—'}
           </Typography>
         </Box>
@@ -920,7 +1014,10 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
             sx={{
               color: copiedField === copyableKey ? 'success.main' : 'text.secondary',
               bgcolor: alpha(theme.palette.divider, 0.3),
-              '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.15), color: 'primary.main' },
+              '&:hover': {
+                bgcolor: alpha(theme.palette.primary.main, 0.15),
+                color: 'primary.main',
+              },
               ml: 1,
             }}
           >
@@ -933,7 +1030,10 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
 
   const getRoleSx = (roleName) => {
     if (!roleName) return {};
-    const normalized = String(roleName).toLowerCase().trim().replace(/[\s-]+/g, '_');
+    const normalized = String(roleName)
+      .toLowerCase()
+      .trim()
+      .replace(/[\s-]+/g, '_');
 
     const roleStyles = {
       user: {
@@ -967,7 +1067,8 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
         borderColor: alpha(theme.palette.info.main, 0.3),
       },
       subject_teacher: {
-        backgroundColor: theme.palette.secondary?.light || alpha(theme.palette.secondary.main, 0.15),
+        backgroundColor:
+          theme.palette.secondary?.light || alpha(theme.palette.secondary.main, 0.15),
         color: theme.palette.secondary?.main || 'secondary.main',
         borderColor: alpha(theme.palette.secondary.main, 0.3),
       },
@@ -1013,7 +1114,8 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
         transition: 'all 0.2s ease',
         borderRadius: 1.5,
         '&:hover': {
-          bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.background.paper, 0.5) : 'grey.50',
+          bgcolor:
+            theme.palette.mode === 'dark' ? alpha(theme.palette.background.paper, 0.5) : 'grey.50',
         },
       }}
     >
@@ -1033,7 +1135,13 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
           {icon}
         </Box>
         <Box minWidth={0} flex={1}>
-          <Typography variant="caption" color="text.secondary" fontWeight={600} display="block" sx={{ textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.675rem' }}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            fontWeight={600}
+            display="block"
+            sx={{ textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.675rem' }}
+          >
             {label}
           </Typography>
           <Box display="flex" flexWrap="wrap" gap={0.5} mt={0.5}>
@@ -1128,7 +1236,16 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
               <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
                 <Box display="flex" alignItems="center" gap={1}>
                   <IconUser size={20} style={{ opacity: 0.9 }} />
-                  <Typography variant="subtitle2" fontWeight={700} sx={{ textTransform: 'uppercase', letterSpacing: 1, fontSize: '0.75rem', opacity: 0.9 }}>
+                  <Typography
+                    variant="subtitle2"
+                    fontWeight={700}
+                    sx={{
+                      textTransform: 'uppercase',
+                      letterSpacing: 1,
+                      fontSize: '0.75rem',
+                      opacity: 0.9,
+                    }}
+                  >
                     User Profile Card
                   </Typography>
                 </Box>
@@ -1161,7 +1278,7 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                 <Box display="flex" alignItems="center" gap={2.5}>
                   <Box position="relative">
                     <Avatar
-                      src={targetUser?.avatar || targetUser?.profile_picture || targetUser?.picture || ''}
+                      src={targetUser?.avatar}
                       sx={{
                         width: 72,
                         height: 72,
@@ -1200,10 +1317,20 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                     </Tooltip>
                   </Box>
                   <Box flex={1} minWidth={0}>
-                    <Typography variant="h6" fontWeight={700} noWrap sx={{ fontSize: '1.15rem', color: 'text.primary' }}>
+                    <Typography
+                      variant="h6"
+                      fontWeight={700}
+                      noWrap
+                      sx={{ fontSize: '1.15rem', color: 'text.primary' }}
+                    >
                       {fullName}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" noWrap sx={{ mb: 1, fontSize: '0.825rem' }}>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      noWrap
+                      sx={{ mb: 1, fontSize: '0.825rem' }}
+                    >
                       {email}
                     </Typography>
                     <Box display="flex" flexWrap="wrap" gap={0.75} alignItems="center">
@@ -1229,8 +1356,14 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                           fontWeight: 700,
                           fontSize: '0.675rem',
                           height: 22,
-                          bgcolor: status === 'active' || status === '1' ? alpha(theme.palette.success.main, 0.12) : alpha(theme.palette.grey[500], 0.12),
-                          color: status === 'active' || status === '1' ? 'success.main' : 'text.secondary',
+                          bgcolor:
+                            status === 'active' || status === '1'
+                              ? alpha(theme.palette.success.main, 0.12)
+                              : alpha(theme.palette.grey[500], 0.12),
+                          color:
+                            status === 'active' || status === '1'
+                              ? 'success.main'
+                              : 'text.secondary',
                         }}
                       />
                     </Box>
@@ -1256,11 +1389,19 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                   px={2.5}
                   py={1.5}
                   sx={{
-                    bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.background.paper, 0.6) : 'grey.50',
+                    bgcolor:
+                      theme.palette.mode === 'dark'
+                        ? alpha(theme.palette.background.paper, 0.6)
+                        : 'grey.50',
                     borderBottom: `1px solid ${theme.palette.divider}`,
                   }}
                 >
-                  <Typography variant="subtitle2" fontWeight={700} color="text.primary" sx={{ textTransform: 'uppercase', letterSpacing: 0.8, fontSize: '0.75rem' }}>
+                  <Typography
+                    variant="subtitle2"
+                    fontWeight={700}
+                    color="text.primary"
+                    sx={{ textTransform: 'uppercase', letterSpacing: 0.8, fontSize: '0.75rem' }}
+                  >
                     Basic Information
                   </Typography>
                   <Button
@@ -1287,9 +1428,11 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                   <Stack spacing={1} divider={<Divider flexItem sx={{ borderStyle: 'dashed' }} />}>
                     {renderBasicRow(<IconMail size={18} />, 'Email Address', email, 'email')}
                     {renderBasicRow(<IconPhone size={18} />, 'Phone Number', phone, 'phone')}
-                    {!isLandlordView && renderBasicRow(<IconCake size={18} />, 'Date of Birth (DOB)', dob)}
+                    {!isLandlordView &&
+                      renderBasicRow(<IconCake size={18} />, 'Date of Birth (DOB)', dob)}
                     {renderBasicRow(<IconMapPin size={18} />, 'Address', address)}
-                    {!isLandlordView && renderBasicRow(<IconGenderGenderless size={18} />, 'Gender', sex)}
+                    {!isLandlordView &&
+                      renderBasicRow(<IconGenderGenderless size={18} />, 'Gender', sex)}
                   </Stack>
                 </Box>
               </Paper>
@@ -1326,8 +1469,13 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                     },
                   }}
                 >
-                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}><IconEdit size={18} /></ListItemIcon>
-                  <ListItemText primary="Edit Profile Details" primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }} />
+                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}>
+                    <IconEdit size={18} />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary="Edit Profile Details"
+                    primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
+                  />
                 </MenuItem>
 
                 <MenuItem
@@ -1346,8 +1494,13 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                     },
                   }}
                 >
-                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}><IconCamera size={18} /></ListItemIcon>
-                  <ListItemText primary="Change Profile Picture" primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }} />
+                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}>
+                    <IconCamera size={18} />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary="Change Profile Picture"
+                    primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
+                  />
                 </MenuItem>
 
                 <MenuItem
@@ -1366,8 +1519,13 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                     },
                   }}
                 >
-                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}><IconLock size={18} /></ListItemIcon>
-                  <ListItemText primary="Change Password" primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }} />
+                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}>
+                    <IconLock size={18} />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary="Change Password"
+                    primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
+                  />
                 </MenuItem>
 
                 <MenuItem
@@ -1386,8 +1544,13 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                     },
                   }}
                 >
-                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}><IconHistory size={18} /></ListItemIcon>
-                  <ListItemText primary="View Activity Log" primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }} />
+                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}>
+                    <IconHistory size={18} />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary="View Activity Log"
+                    primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
+                  />
                 </MenuItem>
 
                 <MenuItem
@@ -1405,8 +1568,13 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                     },
                   }}
                 >
-                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}><IconPrinter size={18} /></ListItemIcon>
-                  <ListItemText primary="Print Profile" primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }} />
+                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 32 }}>
+                    <IconPrinter size={18} />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary="Print Profile"
+                    primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
+                  />
                 </MenuItem>
                 {/* <MenuItem onClick={() => handleMenuItemClick('print_profile')}>
                   <ListItemIcon><IconPrinter size={18} /></ListItemIcon>
@@ -1430,11 +1598,19 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                   px={2.5}
                   py={1.5}
                   sx={{
-                    bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.background.paper, 0.6) : 'grey.50',
+                    bgcolor:
+                      theme.palette.mode === 'dark'
+                        ? alpha(theme.palette.background.paper, 0.6)
+                        : 'grey.50',
                     borderBottom: `1px solid ${theme.palette.divider}`,
                   }}
                 >
-                  <Typography variant="subtitle2" fontWeight={700} color="text.primary" sx={{ textTransform: 'uppercase', letterSpacing: 0.8, fontSize: '0.75rem' }}>
+                  <Typography
+                    variant="subtitle2"
+                    fontWeight={700}
+                    color="text.primary"
+                    sx={{ textTransform: 'uppercase', letterSpacing: 0.8, fontSize: '0.75rem' }}
+                  >
                     Account & Role Specs
                   </Typography>
                   <Button
@@ -1459,70 +1635,162 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                 <Box p={2}>
                   <Stack spacing={1} divider={<Divider flexItem sx={{ borderStyle: 'dashed' }} />}>
                     {renderRolesRow(<IconShieldCheck size={18} />, 'User Role', parsedRoles)}
-                    {username !== '—' && renderBasicRow(<IconId size={18} />, 'User ID', username, 'username')}
-                    {organizationName !== '—' && renderBasicRow(<IconBuilding size={18} />, 'Organization', organizationName)}
+                    {username !== '—' &&
+                      renderBasicRow(<IconId size={18} />, 'User ID', username, 'username')}
+                    {organizationName !== '—' &&
+                      renderBasicRow(<IconBuilding size={18} />, 'Organization', organizationName)}
                     {renderBasicRow(<IconCalendar size={18} />, 'Date Joined', createdDate)}
                   </Stack>
                 </Box>
               </Paper>
             </Box>
-
           </Box>
         )}
       </Drawer>
 
-
       {/*  Edit Profile Details Modal */}
-      <Dialog open={activeModal === 'edit_profile'} onClose={() => setActiveModal(null)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={activeModal === 'edit_profile'}
+        onClose={() => setActiveModal(null)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle display="flex" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6" fontWeight={700}>Edit Profile Details</Typography>
-          <IconButton onClick={() => setActiveModal(null)} size="small" disabled={submittingProfile}><IconX size={20} /></IconButton>
+          <Typography variant="h6" fontWeight={700}>
+            Edit Profile Details
+          </Typography>
+          <IconButton
+            onClick={() => setActiveModal(null)}
+            size="small"
+            disabled={submittingProfile}
+          >
+            <IconX size={20} />
+          </IconButton>
         </DialogTitle>
         <Divider />
         <DialogContent sx={{ pt: 2.5 }}>
           <Grid container spacing={2}>
             <Grid item size={{ xs: 6, md: 6, sm: 12 }}>
-              <TextField fullWidth size="small" label="First Name" name="fname" value={editForm.fname} onChange={handleEditFormChange} disabled={submittingProfile} />
+              <TextField
+                fullWidth
+                size="small"
+                label="First Name"
+                name="fname"
+                value={editForm.fname}
+                onChange={handleEditFormChange}
+                disabled={submittingProfile}
+              />
             </Grid>
             <Grid item size={{ xs: 6, md: 6, sm: 12 }}>
-              <TextField fullWidth size="small" label="Middle Name" name="mname" value={editForm.mname} onChange={handleEditFormChange} disabled={submittingProfile} />
+              <TextField
+                fullWidth
+                size="small"
+                label="Middle Name"
+                name="mname"
+                value={editForm.mname}
+                onChange={handleEditFormChange}
+                disabled={submittingProfile}
+              />
             </Grid>
             <Grid item size={{ xs: 6, md: 6, sm: 12 }}>
-              <TextField fullWidth size="small" label="Last Name" name="lname" value={editForm.lname} onChange={handleEditFormChange} disabled={submittingProfile} />
+              <TextField
+                fullWidth
+                size="small"
+                label="Last Name"
+                name="lname"
+                value={editForm.lname}
+                onChange={handleEditFormChange}
+                disabled={submittingProfile}
+              />
             </Grid>
             <Grid item size={{ xs: 6, md: 6, sm: 12 }}>
-              <TextField fullWidth size="small" label="Email Address" type="email" name="email" value={editForm.email} onChange={handleEditFormChange} disabled={submittingProfile} />
+              <TextField
+                fullWidth
+                size="small"
+                label="Email Address"
+                type="email"
+                name="email"
+                value={editForm.email}
+                onChange={handleEditFormChange}
+                disabled={submittingProfile}
+              />
             </Grid>
             <Grid item size={{ xs: 6, md: 6, sm: 12 }}>
-              <TextField fullWidth size="small" label="Phone Number" name="phone" value={editForm.phone} onChange={handleEditFormChange} disabled={submittingProfile} />
+              <TextField
+                fullWidth
+                size="small"
+                label="Phone Number"
+                name="phone"
+                value={editForm.phone}
+                onChange={handleEditFormChange}
+                disabled={submittingProfile}
+              />
             </Grid>
             {!isLandlordView && (
               <Grid item size={{ xs: 6, md: 6, sm: 12 }}>
-                <TextField fullWidth size="small" label="Date of Birth" type="date" name="dob" value={editForm.dob} InputLabelProps={{ shrink: true }} onChange={handleEditFormChange} disabled={submittingProfile} />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Date of Birth"
+                  type="date"
+                  name="dob"
+                  value={editForm.dob}
+                  InputLabelProps={{ shrink: true }}
+                  onChange={handleEditFormChange}
+                  disabled={submittingProfile}
+                />
               </Grid>
             )}
             {!isLandlordView && (
               <Grid item size={{ xs: 12, md: 12, sm: 12 }}>
-                <TextField fullWidth size="small" select label="Gender" name="sex" value={editForm.sex} onChange={handleEditFormChange} disabled={submittingProfile}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  select
+                  label="Gender"
+                  name="sex"
+                  value={editForm.sex}
+                  onChange={handleEditFormChange}
+                  disabled={submittingProfile}
+                >
                   <MenuItem value="Male">Male</MenuItem>
                   <MenuItem value="Female">Female</MenuItem>
                 </TextField>
               </Grid>
             )}
             <Grid item size={{ xs: 12, md: 12, sm: 12 }}>
-              <TextField fullWidth multiline rows={2} size="small" label="Address" name="address" value={editForm.address} onChange={handleEditFormChange} disabled={submittingProfile} />
+              <TextField
+                fullWidth
+                multiline
+                rows={2}
+                size="small"
+                label="Address"
+                name="address"
+                value={editForm.address}
+                onChange={handleEditFormChange}
+                disabled={submittingProfile}
+              />
             </Grid>
           </Grid>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setActiveModal(null)} variant="outlined" size="small" disabled={submittingProfile}>Cancel</Button>
+          <Button
+            onClick={() => setActiveModal(null)}
+            variant="outlined"
+            size="small"
+            disabled={submittingProfile}
+          >
+            Cancel
+          </Button>
           <Button
             onClick={handleSaveProfile}
             variant="contained"
             size="small"
             color="primary"
             disabled={submittingProfile}
-            startIcon={submittingProfile ? <Skeleton variant="text" width={16} height={16} /> : null}
+            startIcon={
+              submittingProfile ? <Skeleton variant="text" width={16} height={16} /> : null
+            }
           >
             Save Changes
           </Button>
@@ -1530,33 +1798,74 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
       </Dialog>
 
       {/* Change Profile Picture Modal */}
-      <Dialog open={activeModal === 'change_picture'} onClose={() => setActiveModal(null)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={activeModal === 'change_picture'}
+        onClose={() => setActiveModal(null)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle display="flex" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6" fontWeight={700}>Change Profile Picture</Typography>
-          <IconButton onClick={() => setActiveModal(null)} size="small" disabled={submittingPicture}><IconX size={20} /></IconButton>
+          <Typography variant="h6" fontWeight={700}>
+            Change Profile Picture
+          </Typography>
+          <IconButton
+            onClick={() => setActiveModal(null)}
+            size="small"
+            disabled={submittingPicture}
+          >
+            <IconX size={20} />
+          </IconButton>
         </DialogTitle>
         <Divider />
         <DialogContent sx={{ pt: 3, textAlign: 'center' }}>
           <Avatar
             src={imagePreview || targetUser?.avatar || ''}
-            sx={{ width: 100, height: 100, mx: 'auto', mb: 2.5, border: `3px solid ${theme.palette.primary.main}`, boxShadow: 3 }}
+            sx={{
+              width: 100,
+              height: 100,
+              mx: 'auto',
+              mb: 2.5,
+              border: `3px solid ${theme.palette.primary.main}`,
+              boxShadow: 3,
+            }}
           >
             {getInitials()}
           </Avatar>
-          <Button variant="outlined" size="small" component="label" disabled={submittingPicture} startIcon={<IconUpload size={18} />}>
+          <Button
+            variant="outlined"
+            size="small"
+            component="label"
+            disabled={submittingPicture}
+            startIcon={<IconUpload size={18} />}
+          >
             Select Image
-            <input type="file" hidden accept="image/*" onChange={handleImageChange} disabled={submittingPicture} />
+            <input
+              type="file"
+              hidden
+              accept="image/*"
+              onChange={handleImageChange}
+              disabled={submittingPicture}
+            />
           </Button>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setActiveModal(null)} variant="outlined" size="small" disabled={submittingPicture}>Cancel</Button>
+          <Button
+            onClick={() => setActiveModal(null)}
+            variant="outlined"
+            size="small"
+            disabled={submittingPicture}
+          >
+            Cancel
+          </Button>
           <Button
             onClick={handleSavePicture}
             variant="contained"
             size="small"
             color="primary"
             disabled={!imagePreview || submittingPicture}
-            startIcon={submittingPicture ? <Skeleton variant="text" width={16} height={16} /> : null}
+            startIcon={
+              submittingPicture ? <Skeleton variant="text" width={16} height={16} /> : null
+            }
           >
             Update Picture
           </Button>
@@ -1564,10 +1873,23 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
       </Dialog>
 
       {/* Change Password Modal */}
-      <Dialog open={activeModal === 'change_password'} onClose={() => setActiveModal(null)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={activeModal === 'change_password'}
+        onClose={() => setActiveModal(null)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle display="flex" justifyContent="space-between" alignItems="center">
-          <Typography variant="h6" fontWeight={700}>Change Password</Typography>
-          <IconButton onClick={() => setActiveModal(null)} size="small" disabled={submittingPassword}><IconX size={20} /></IconButton>
+          <Typography variant="h6" fontWeight={700}>
+            Change Password
+          </Typography>
+          <IconButton
+            onClick={() => setActiveModal(null)}
+            size="small"
+            disabled={submittingPassword}
+          >
+            <IconX size={20} />
+          </IconButton>
         </DialogTitle>
         <Divider />
         <DialogContent sx={{ pt: 2.5 }}>
@@ -1583,12 +1905,19 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
               label="Current Password"
               type={showPasswords.current ? 'text' : 'password'}
               value={passwordForm.current_password}
-              onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+              onChange={(e) =>
+                setPasswordForm({ ...passwordForm, current_password: e.target.value })
+              }
               inputProps={{ autoComplete: 'current-password' }}
               InputProps={{
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton size="small" onClick={() => setShowPasswords({ ...showPasswords, current: !showPasswords.current })}>
+                    <IconButton
+                      size="small"
+                      onClick={() =>
+                        setShowPasswords({ ...showPasswords, current: !showPasswords.current })
+                      }
+                    >
                       {showPasswords.current ? <IconEyeOff size={18} /> : <IconEye size={18} />}
                     </IconButton>
                   </InputAdornment>
@@ -1606,7 +1935,12 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
               InputProps={{
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton size="small" onClick={() => setShowPasswords({ ...showPasswords, new: !showPasswords.new })}>
+                    <IconButton
+                      size="small"
+                      onClick={() =>
+                        setShowPasswords({ ...showPasswords, new: !showPasswords.new })
+                      }
+                    >
                       {showPasswords.new ? <IconEyeOff size={18} /> : <IconEye size={18} />}
                     </IconButton>
                   </InputAdornment>
@@ -1619,12 +1953,19 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
               label="Confirm New Password"
               type={showPasswords.confirm ? 'text' : 'password'}
               value={passwordForm.confirm_password}
-              onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+              onChange={(e) =>
+                setPasswordForm({ ...passwordForm, confirm_password: e.target.value })
+              }
               inputProps={{ autoComplete: 'new-password' }}
               InputProps={{
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton size="small" onClick={() => setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })}>
+                    <IconButton
+                      size="small"
+                      onClick={() =>
+                        setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })
+                      }
+                    >
                       {showPasswords.confirm ? <IconEyeOff size={18} /> : <IconEye size={18} />}
                     </IconButton>
                   </InputAdornment>
@@ -1634,14 +1975,23 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
           </Stack>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setActiveModal(null)} variant="outlined" size="small" disabled={submittingPassword}>Cancel</Button>
+          <Button
+            onClick={() => setActiveModal(null)}
+            variant="outlined"
+            size="small"
+            disabled={submittingPassword}
+          >
+            Cancel
+          </Button>
           <Button
             onClick={handleSavePassword}
             variant="contained"
             size="small"
             color="primary"
             disabled={submittingPassword}
-            startIcon={submittingPassword ? <Skeleton variant="text" width={16} height={16} /> : null}
+            startIcon={
+              submittingPassword ? <Skeleton variant="text" width={16} height={16} /> : null
+            }
           >
             Update Password
           </Button>
@@ -1649,7 +1999,12 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
       </Dialog>
 
       {/* View Activity Log Modal */}
-      <Dialog open={activeModal === 'view_activity'} onClose={() => setActiveModal(null)} maxWidth="md" fullWidth>
+      <Dialog
+        open={activeModal === 'view_activity'}
+        onClose={() => setActiveModal(null)}
+        maxWidth="md"
+        fullWidth
+      >
         <DialogTitle display="flex" justifyContent="space-between" alignItems="center">
           <Box display="flex" alignItems="center" gap={1.5}>
             <Box
@@ -1669,7 +2024,12 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Audit trail of system activities performed by{' '}
-                <Typography component="span" variant="caption" color="primary.main" fontWeight={700}>
+                <Typography
+                  component="span"
+                  variant="caption"
+                  color="primary.main"
+                  fontWeight={700}
+                >
                   {fullName}
                 </Typography>
               </Typography>
@@ -1704,11 +2064,17 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
               size="small"
               onClick={handleExecuteActivitySearch}
               startIcon={<IconSearch size={16} />}
-              sx={{ height: 38, px: 2.5, fontWeight: 600, flexShrink: 0, borderRadius: '8px', textTransform: 'none' }}
+              sx={{
+                height: 38,
+                px: 2.5,
+                fontWeight: 600,
+                flexShrink: 0,
+                borderRadius: '8px',
+                textTransform: 'none',
+              }}
             >
               Search
             </Button>
-
           </Box>
 
           {fetchingActivities ? (
@@ -1730,29 +2096,84 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
             >
               <IconHistory size={40} color={theme.palette.text.disabled} />
               <Typography variant="subtitle1" fontWeight={600} mt={1} color="text.secondary">
-                {activitySearchQuery ? `No Activity Records Found for "${activitySearchQuery}"` : 'No Activity Records Found'}
+                {activitySearchQuery
+                  ? `No Activity Records Found for "${activitySearchQuery}"`
+                  : 'No Activity Records Found'}
               </Typography>
               <Typography variant="body2" color="text.disabled">
-                {activitySearchQuery ? 'Try searching for a different keyword or module name.' : 'There are no recorded system actions for this user yet.'}
+                {activitySearchQuery
+                  ? 'Try searching for a different keyword or module name.'
+                  : 'There are no recorded system actions for this user yet.'}
               </Typography>
             </Paper>
           ) : (
-            <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, overflow: 'hidden' }}>
+            <Paper
+              elevation={0}
+              sx={{
+                border: `1px solid ${theme.palette.divider}`,
+                borderRadius: 2,
+                overflow: 'hidden',
+              }}
+            >
               <TableContainer sx={{ maxHeight: 380 }}>
                 <Table stickyHeader size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ fontWeight: 700, width: 60, bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100' }}>S/N</TableCell>
-                      <TableCell sx={{ fontWeight: 700, width: 140, bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100' }}>Activity</TableCell>
-                      <TableCell sx={{ fontWeight: 700, bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100' }}>Description</TableCell>
-                      <TableCell sx={{ fontWeight: 700, bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100' }}>Date Performed</TableCell>
-                      <TableCell align="center" sx={{ fontWeight: 700, bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100' }}>Action</TableCell>
+                      <TableCell
+                        sx={{
+                          fontWeight: 700,
+                          width: 60,
+                          bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100',
+                        }}
+                      >
+                        S/N
+                      </TableCell>
+                      <TableCell
+                        sx={{
+                          fontWeight: 700,
+                          width: 140,
+                          bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100',
+                        }}
+                      >
+                        Activity
+                      </TableCell>
+                      <TableCell
+                        sx={{
+                          fontWeight: 700,
+                          bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100',
+                        }}
+                      >
+                        Description
+                      </TableCell>
+                      <TableCell
+                        sx={{
+                          fontWeight: 700,
+                          bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100',
+                        }}
+                      >
+                        Date Performed
+                      </TableCell>
+                      <TableCell
+                        align="center"
+                        sx={{
+                          fontWeight: 700,
+                          bgcolor: theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100',
+                        }}
+                      >
+                        Action
+                      </TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {filteredUserActivities.map((item, idx) => (
-                      <TableRow key={item.id || idx} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                        <TableCell sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.8rem' }}>
+                      <TableRow
+                        key={item.id || idx}
+                        hover
+                        sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                      >
+                        <TableCell
+                          sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.8rem' }}
+                        >
                           {activityPage * activityRowsPerPage + idx + 1}
                         </TableCell>
                         <TableCell>
@@ -1777,10 +2198,17 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                               : item.description || 'System Activity Executed'}
                           </Typography>
                         </TableCell>
-                        <TableCell sx={{ color: 'text.secondary', fontSize: '0.775rem', whiteSpace: 'nowrap', fontWeight: 500 }}>
+                        <TableCell
+                          sx={{
+                            color: 'text.secondary',
+                            fontSize: '0.775rem',
+                            whiteSpace: 'nowrap',
+                            fontWeight: 500,
+                          }}
+                        >
                           {formatActivityDate(item.created_at, item.my_updated_at)}
                         </TableCell>
-                        <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>
+                        <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
                           <Button
                             size="small"
                             variant="outlined"
@@ -1788,13 +2216,13 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                             startIcon={<IconEye size={15} />}
                             onClick={() => setSelectedActivityDetail(item)}
                             sx={{
-                              borderRadius: "8px",
-                              fontSize: "0.725rem",
+                              borderRadius: '8px',
+                              fontSize: '0.725rem',
                               fontWeight: 600,
-                              textTransform: "none",
+                              textTransform: 'none',
                               px: 1.25,
                               py: 0.25,
-                              whiteSpace: "nowrap",
+                              whiteSpace: 'nowrap',
                             }}
                           >
                             View Details
@@ -1818,7 +2246,12 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
           )}
         </DialogContent>
         <DialogActions sx={{ p: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
-          <Button onClick={() => setActiveModal(null)} variant="contained" size="small" color="primary">
+          <Button
+            onClick={() => setActiveModal(null)}
+            variant="contained"
+            size="small"
+            color="primary"
+          >
             Close
           </Button>
         </DialogActions>
@@ -1863,76 +2296,96 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                           }}
                         >
                           {selectedActivityDetail.causer?.full_name ||
-                            (selectedActivityDetail.causer?.fname && selectedActivityDetail.causer?.lname
+                            (selectedActivityDetail.causer?.fname &&
+                            selectedActivityDetail.causer?.lname
                               ? `${selectedActivityDetail.causer.fname} ${selectedActivityDetail.causer.lname}`
                               : selectedActivityDetail.causer?.name || fullName || 'System')}
                         </Typography>
-                        {(selectedActivityDetail.causer?.email || email) ? ` (${selectedActivityDetail.causer?.email || email})` : ''}
+                        {selectedActivityDetail.causer?.email || email
+                          ? ` (${selectedActivityDetail.causer?.email || email})`
+                          : ''}
                       </TableCell>
                     </TableRow>
                     <TableRow>
                       <TableCell sx={{ fontWeight: 600 }}>Date</TableCell>
                       <TableCell>
-                        {formatActivityDate(selectedActivityDetail.created_at, selectedActivityDetail.my_updated_at)}
+                        {formatActivityDate(
+                          selectedActivityDetail.created_at,
+                          selectedActivityDetail.my_updated_at,
+                        )}
                       </TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
               </Box>
 
-              {selectedActivityDetail.properties && Object.keys(selectedActivityDetail.properties).length > 0 && (
-                <Box>
-                  <Typography variant="subtitle2" gutterBottom fontWeight={700}>
-                    Additional Information
-                  </Typography>
-                  <TableContainer>
-                    <Table size="small">
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>
-                            <Typography variant="subtitle2" fontWeight={700}>What changed</Typography>
-                          </TableCell>
-                          <TableCell>
-                            <Typography variant="subtitle2" fontWeight={700}>Value Changed</Typography>
-                          </TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {Object.entries(selectedActivityDetail.properties).map(([key, value]) => (
-                          <TableRow key={key}>
-                            <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                              {key}
+              {selectedActivityDetail.properties &&
+                Object.keys(selectedActivityDetail.properties).length > 0 && (
+                  <Box>
+                    <Typography variant="subtitle2" gutterBottom fontWeight={700}>
+                      Additional Information
+                    </Typography>
+                    <TableContainer>
+                      <Table size="small">
+                        <TableHead>
+                          <TableRow>
+                            <TableCell>
+                              <Typography variant="subtitle2" fontWeight={700}>
+                                What changed
+                              </Typography>
                             </TableCell>
                             <TableCell>
-                              {Array.isArray(value) ? (
-                                value.map((v) => (typeof v === 'object' ? JSON.stringify(v) : String(v))).join(', ')
-                              ) : typeof value === 'boolean' ? (
-                                value ? 'True' : 'False'
-                              ) : typeof value === 'object' && value !== null ? (
-                                <pre
-                                  style={{
-                                    margin: 0,
-                                    fontFamily: 'monospace',
-                                    fontSize: '12px',
-                                    whiteSpace: 'pre-wrap',
-                                    wordBreak: 'break-word',
-                                  }}
-                                >
-                                  {JSON.stringify(value, null, 2)}
-                                </pre>
-                              ) : (
-                                String(value)
-                              )}
+                              <Typography variant="subtitle2" fontWeight={700}>
+                                Value Changed
+                              </Typography>
                             </TableCell>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                </Box>
-              )}
+                        </TableHead>
+                        <TableBody>
+                          {Object.entries(selectedActivityDetail.properties).map(([key, value]) => (
+                            <TableRow key={key}>
+                              <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                {key}
+                              </TableCell>
+                              <TableCell>
+                                {Array.isArray(value) ? (
+                                  value
+                                    .map((v) =>
+                                      typeof v === 'object' ? JSON.stringify(v) : String(v),
+                                    )
+                                    .join(', ')
+                                ) : typeof value === 'boolean' ? (
+                                  value ? (
+                                    'True'
+                                  ) : (
+                                    'False'
+                                  )
+                                ) : typeof value === 'object' && value !== null ? (
+                                  <pre
+                                    style={{
+                                      margin: 0,
+                                      fontFamily: 'monospace',
+                                      fontSize: '12px',
+                                      whiteSpace: 'pre-wrap',
+                                      wordBreak: 'break-word',
+                                    }}
+                                  >
+                                    {JSON.stringify(value, null, 2)}
+                                  </pre>
+                                ) : (
+                                  String(value)
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </TableContainer>
+                  </Box>
+                )}
 
-              {(!selectedActivityDetail.properties || Object.keys(selectedActivityDetail.properties).length === 0) && (
+              {(!selectedActivityDetail.properties ||
+                Object.keys(selectedActivityDetail.properties).length === 0) && (
                 <Typography color="text.secondary" fontStyle="italic">
                   No additional properties available for this activity.
                 </Typography>
@@ -1941,22 +2394,37 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
           )}
         </DialogContent>
         <DialogActions>
-          <Button variant="contained" size="small" onClick={() => setSelectedActivityDetail(null)} color="primary">
+          <Button
+            variant="contained"
+            size="small"
+            onClick={() => setSelectedActivityDetail(null)}
+            color="primary"
+          >
             Close
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* View User Permissions Modal  */}
-      <Dialog open={activeModal === 'view_permissions'} onClose={() => setActiveModal(null)} maxWidth="md" fullWidth>
+      <Dialog
+        open={activeModal === 'view_permissions'}
+        onClose={() => setActiveModal(null)}
+        maxWidth="md"
+        fullWidth
+      >
         <DialogTitle display="flex" justifyContent="space-between" alignItems="center">
           <Box display="flex" alignItems="center" gap={1}>
             <IconShieldCheck size={22} color={theme.palette.primary.main} />
             <Typography variant="h6" fontWeight={700}>
-              Permissions Granted to - <Box component="span" color="primary.main">{fullName}</Box>
+              Permissions Granted to -{' '}
+              <Box component="span" color="primary.main">
+                {fullName}
+              </Box>
             </Typography>
           </Box>
-          <IconButton onClick={() => setActiveModal(null)} size="small"><IconX size={20} /></IconButton>
+          <IconButton onClick={() => setActiveModal(null)} size="small">
+            <IconX size={20} />
+          </IconButton>
         </DialogTitle>
         <Divider />
         <DialogContent sx={{ p: 3 }}>
@@ -1984,7 +2452,14 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
               size="small"
               onClick={handleExecutePermissionSearch}
               startIcon={<IconSearch size={16} />}
-              sx={{ height: 38, px: 2.5, fontWeight: 600, flexShrink: 0, borderRadius: '8px', textTransform: 'none' }}
+              sx={{
+                height: 38,
+                px: 2.5,
+                fontWeight: 600,
+                flexShrink: 0,
+                borderRadius: '8px',
+                textTransform: 'none',
+              }}
             >
               Search
             </Button>
@@ -2006,7 +2481,8 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                     borderColor: 'divider',
                     borderRadius: 2,
                     overflow: 'hidden',
-                    bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.02)',
+                    bgcolor: (theme) =>
+                      theme.palette.mode === 'dark' ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.02)',
                   }}
                 >
                   {/* Module Header */}
@@ -2019,7 +2495,8 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                       py: 1.25,
                       borderBottom: '1px solid',
                       borderColor: 'divider',
-                      bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(0,0,0,0.15)' : 'rgba(0,0,0,0.04)',
+                      bgcolor: (theme) =>
+                        theme.palette.mode === 'dark' ? 'rgba(0,0,0,0.15)' : 'rgba(0,0,0,0.04)',
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -2033,12 +2510,22 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                       />
                       <Typography
                         variant="subtitle2"
-                        sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, fontSize: '0.75rem' }}
+                        sx={{
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: 0.5,
+                          fontSize: '0.75rem',
+                        }}
                       >
                         {prettifyModuleName(group.module)}
                       </Typography>
                     </Box>
-                    <Chip label={`${group.permissions.length} Permissions`} size="small" variant="outlined" sx={{ fontWeight: 600, fontSize: '0.7rem' }} />
+                    <Chip
+                      label={`${group.permissions.length} Permissions`}
+                      size="small"
+                      variant="outlined"
+                      sx={{ fontWeight: 600, fontSize: '0.7rem' }}
+                    />
                   </Box>
 
                   {/* Module Item List */}
@@ -2055,7 +2542,15 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                           bgcolor: 'background.paper',
                         }}
                       >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1, minWidth: 0 }}>
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1.5,
+                            flex: 1,
+                            minWidth: 0,
+                          }}
+                        >
                           <Box
                             sx={{
                               width: 18,
@@ -2077,7 +2572,13 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
                             <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                               {permission.description || permission.name}
                             </Typography>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }} noWrap display="block">
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              sx={{ fontSize: '0.7rem' }}
+                              noWrap
+                              display="block"
+                            >
                               {permission.name}
                             </Typography>
                           </Box>
@@ -2118,7 +2619,12 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
           )}
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setActiveModal(null)} variant="contained" size="small" color="primary">
+          <Button
+            onClick={() => setActiveModal(null)}
+            variant="contained"
+            size="small"
+            color="primary"
+          >
             Close
           </Button>
         </DialogActions>
@@ -2131,7 +2637,12 @@ const UserProfileDrawer = ({ open, onClose, user, loading = false, onAction, isL
         onClose={() => setToast({ ...toast, open: false })}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
-        <Alert severity={toast.severity} onClose={() => setToast({ ...toast, open: false })} variant="filled" sx={{ width: '100%' }}>
+        <Alert
+          severity={toast.severity}
+          onClose={() => setToast({ ...toast, open: false })}
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
           {toast.message}
         </Alert>
       </Snackbar>

@@ -445,7 +445,7 @@ const TenantRoutes = [
         ),
       },
       {
-        path: 'profile/:type/:id',
+        path: 'profile/:type',
         element: (
           <TenantProtectedRoute
             anyOf={['learner.setup.index', 'staff.setup.index', 'parent.setup.index']}

@@ -20,7 +20,7 @@ import {
   TableRow,
   useTheme,
 } from '@mui/material';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   IconArrowLeft,
   IconMail,
@@ -41,6 +41,7 @@ import staffApi from '@/api/tenant/staffs/staffApi';
 import learnerApi from '@/api/tenant/learners/learnerApi';
 import parentApi from '@/api/tenant/guardians/parentApi';
 import LearnerProfileOverview from './LearnerProfileOverview';
+import { encodeLinkParams, decodeLinkParams } from '@/utils/scoreLinks';
 
 const money = (amount) => `₦${(Number(amount) || 0).toLocaleString('en-NG')}`;
 const titleCase = (s) => (s ? s.replace(/^\w/, (c) => c.toUpperCase()) : s);
@@ -162,7 +163,9 @@ const EmptyNote = ({ children }) => <Typography sx={{ fontSize: 13, color: 'text
  * behind tab-switch to save a request.
  */
 const UserProfilePage = () => {
-  const { type, id } = useParams();
+  const { type } = useParams();
+  const [searchParams] = useSearchParams();
+  const id = decodeLinkParams(searchParams.get('t')).id || '';
   const navigate = useNavigate();
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -177,6 +180,13 @@ const UserProfilePage = () => {
   const meta = TYPE_META[type];
 
   const load = useCallback(() => {
+    // Learner profiles are fetched entirely by LearnerProfileOverview
+    // itself (its own consolidated endpoint) — skip the generic
+    // profile/financial-summary fetch below for that type.
+    if (type === 'learner') {
+      setLoading(false);
+      return;
+    }
     if (!meta) {
       setLoading(false);
       setError(true);
@@ -227,12 +237,11 @@ const UserProfilePage = () => {
     load();
   }, [load]);
 
-  // Learner profiles use a dedicated, richer overview page (CGPA, attendance
-  // trend, financial ledger, class history, AI insight) instead of this
-  // generic tab layout — still fully static while the design is being
-  // signed off, same as every other profile type reached from here.
+  // Learner profiles use a dedicated, richer overview page (attendance
+  // trend, financial ledger, class history) instead of this generic tab
+  // layout, with its own consolidated fetch keyed off the same :id.
   if (type === 'learner') {
-    return <LearnerProfileOverview />;
+    return <LearnerProfileOverview learnerId={id} />;
   }
 
   const statusValue = profile?.status || profile?.account_status || profile?.enrolment_status;
@@ -536,7 +545,7 @@ const UserProfilePage = () => {
                         color={HUE.blue}
                         title={g.name}
                         subtitle={`${titleCase(g.relationship || 'Guardian')}${g.phone ? ` · ${g.phone}` : ''}${g.email ? ` · ${g.email}` : ''}`}
-                        onClick={() => navigate(`/profile/parent/${g.user_id}`)}
+                        onClick={() => navigate(`/profile/parent?t=${encodeLinkParams({ id: g.user_id })}`)}
                       />
                     ))}
                   </Stack>
@@ -632,7 +641,7 @@ const UserProfilePage = () => {
                         color={HUE.green}
                         title={w.name}
                         subtitle={`${w.admission_no}${w.class_name ? ` · ${w.class_name}` : ''}`}
-                        onClick={() => navigate(`/profile/learner/${w.user_id}`)}
+                        onClick={() => navigate(`/profile/learner?t=${encodeLinkParams({ id: w.user_id })}`)}
                       />
                     ))}
                   </Stack>

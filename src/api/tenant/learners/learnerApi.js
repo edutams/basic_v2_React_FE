@@ -8,6 +8,13 @@ const learnerApi = {
   // Read-only profile — contact info, enrolment status, current class and
   // linked guardians — for the admin dashboard's global-search profile view.
   getProfile: (id) => tenantApi.get(`/learners/${id}/profile`),
+  // Consolidated data for the dedicated Learner Profile – Overview page:
+  // identity, guardians, fees, attendance, current-term results, subjects,
+  // financial ledger and full class history, in one call.
+  getProfileOverview: (id, sessionTermId) =>
+    tenantApi.get(`/learners/${id}/profile-overview`, {
+      params: { session_term_id: sessionTermId || undefined },
+    }),
   // Fees owed/paid summary + recent invoices/transactions for one learner —
   // reuses the Bursary dashboard's existing per-student breakdown.
   getFinancialSummary: (userId, sessionTermId) =>

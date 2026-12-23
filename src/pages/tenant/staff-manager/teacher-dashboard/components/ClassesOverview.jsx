@@ -685,30 +685,41 @@ export default function ClassesOverview() {
         ) : (
           <Box
             sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                sm: classesList.length === 1 ? '1fr 1fr' : 'repeat(3, 1fr)',
-              },
-              gap: 2,
+              // Expanding to the full list would otherwise keep growing the
+              // card's height and push the rest of the page layout down —
+              // cap it and let the grid scroll internally instead.
+              maxHeight: expanded ? 560 : 'none',
+              overflowY: expanded ? 'auto' : 'visible',
+              pr: expanded ? 0.5 : 0,
             }}
           >
-            {displayedClasses.map((cls, idx) => (
-              <Box key={cls.id || idx} sx={{ minWidth: 0, height: '100%' }}>
-                <ClassCard
-                  cls={cls}
-                  idx={idx}
-                  isAdmin={isAdmin}
-                  onStudentClick={(selected) => setSelectedStudentClass(selected)}
-                />
-              </Box>
-            ))}
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: classesList.length === 1 ? '1fr 1fr' : 'repeat(3, 1fr)',
+                },
+                gap: 2,
+              }}
+            >
+              {displayedClasses.map((cls, idx) => (
+                <Box key={cls.id || idx} sx={{ minWidth: 0, height: '100%' }}>
+                  <ClassCard
+                    cls={cls}
+                    idx={idx}
+                    isAdmin={isAdmin}
+                    onStudentClick={(selected) => setSelectedStudentClass(selected)}
+                  />
+                </Box>
+              ))}
 
-            {showInsightCard && (
-              <Box sx={{ minWidth: 0, height: '100%' }}>
-                <AllocationInsightCard />
-              </Box>
-            )}
+              {showInsightCard && (
+                <Box sx={{ minWidth: 0, height: '100%' }}>
+                  <AllocationInsightCard />
+                </Box>
+              )}
+            </Box>
           </Box>
         )}
       </Box>

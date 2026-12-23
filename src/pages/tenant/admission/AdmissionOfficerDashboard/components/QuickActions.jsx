@@ -194,6 +194,9 @@ const QuickActions = ({ loading = false }) => {
         >
           Search Applicant
         </Typography>
+        <Typography sx={{ fontSize: '0.62rem', color: isDark ? 'rgba(255,255,255,0.4)' : '#94a3b8', mt: 0.15 }}>
+          Prospective and pending applications
+        </Typography>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', position: 'relative' }}>

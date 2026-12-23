@@ -21,7 +21,7 @@ import { encodeLinkParams } from '@/utils/scoreLinks';
  * profile page from the dashboard, same pattern as the Bursary Officer
  * Dashboard's Search Student box.
  */
-const SearchApplicant = () => {
+const SearchStudent = () => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const navigate = useNavigate();
@@ -80,9 +80,14 @@ const SearchApplicant = () => {
         >
           <Search sx={{ fontSize: 18 }} />
         </Box>
-        <Typography fontWeight={800} sx={{ fontSize: '0.82rem', color: '#111827', letterSpacing: 0.3 }}>
-          Search Student
-        </Typography>
+        <Box>
+          <Typography fontWeight={800} sx={{ fontSize: '0.82rem', color: '#111827', letterSpacing: 0.3 }}>
+            Search Student
+          </Typography>
+          <Typography sx={{ fontSize: '0.62rem', color: isDark ? 'rgba(255,255,255,0.4)' : '#94a3b8' }}>
+            Already-enrolled students only
+          </Typography>
+        </Box>
       </Box>
 
       {/* Search input + button */}
@@ -236,4 +241,4 @@ const SearchApplicant = () => {
   );
 };
 
-export default SearchApplicant;
+export default SearchStudent;

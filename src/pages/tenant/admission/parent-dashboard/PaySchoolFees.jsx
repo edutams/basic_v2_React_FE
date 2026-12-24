@@ -860,7 +860,7 @@ const PaySchoolFees = () => {
                         reserveProgressRow={false}
                         countFontSize={{ xs: 15, sm: 19, md: 24 }}
                         iconSize={{ xs: 30, md: 36 }}
-                        sx={{ height: '100%' }}
+                        sx={{ height: '100%', justifyContent: 'center' }}
                       />
                     </Grid>
                     <Grid size={{ xs: 4, md: 2 }}>
@@ -875,7 +875,7 @@ const PaySchoolFees = () => {
                         reserveProgressRow={false}
                         countFontSize={{ xs: 15, sm: 19, md: 24 }}
                         iconSize={{ xs: 30, md: 36 }}
-                        sx={{ height: '100%' }}
+                        sx={{ height: '100%', justifyContent: 'center' }}
                       />
                     </Grid>
                     <Grid size={{ xs: 4, md: 2 }}>
@@ -890,7 +890,7 @@ const PaySchoolFees = () => {
                         reserveProgressRow={false}
                         countFontSize={{ xs: 15, sm: 19, md: 24 }}
                         iconSize={{ xs: 30, md: 36 }}
-                        sx={{ height: '100%' }}
+                        sx={{ height: '100%', justifyContent: 'center' }}
                       />
                     </Grid>
                     <Grid size={{ xs: 12, md: 3 }}>
@@ -921,12 +921,19 @@ const PaySchoolFees = () => {
                               {ward.wallet.account_name || '—'}
                               {ward.wallet.bank_name ? ` · ${ward.wallet.bank_name}` : ''}
                             </Typography>
-                            <Typography fontWeight={700} sx={{ fontSize: '0.8rem', color: 'text.primary' }} noWrap>
-                              {ward.wallet.account_number}
-                            </Typography>
-                            <Typography fontWeight={800} sx={{ fontSize: '0.95rem', color: '#B45309' }}>
-                              {naira(ward.wallet.balance)}
-                            </Typography>
+                            <Stack
+                              direction="row"
+                              alignItems="baseline"
+                              justifyContent="space-between"
+                              spacing={1}
+                            >
+                              <Typography fontWeight={700} sx={{ fontSize: '0.8rem', color: 'text.primary' }} noWrap>
+                                {ward.wallet.account_number}
+                              </Typography>
+                              <Typography fontWeight={800} sx={{ fontSize: '0.95rem', color: '#B45309', whiteSpace: 'nowrap' }}>
+                                {naira(ward.wallet.balance)}
+                              </Typography>
+                            </Stack>
                           </>
                         ) : (
                           <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }}>

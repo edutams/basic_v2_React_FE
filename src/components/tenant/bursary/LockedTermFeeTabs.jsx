@@ -58,6 +58,14 @@ const LockedTermFeeTabs = ({
       <Tabs
         value={activeTab}
         onChange={(e, v) => onTabChange(v)}
+        // MUI's own sliding indicator kept not rendering visibly here
+        // across several override attempts (TabIndicatorProps, slotProps,
+        // a .MuiTabs-indicator class override) — rather than keep
+        // fighting whichever of those this version actually wants,
+        // dropped it entirely and draw the active bar directly on each
+        // Tab below instead (a plain conditional borderBottom), which
+        // depends on nothing but this component's own activeTab state.
+        slotProps={{ indicator: { style: { display: 'none' } } }}
         sx={{
           minHeight: 40,
           px: 1.5,
@@ -71,7 +79,14 @@ const LockedTermFeeTabs = ({
           <Tab
             value="payable"
             label={payableLabel}
-            sx={{ textTransform: 'none', fontWeight: 600, minHeight: 40, fontSize: '0.82rem' }}
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              minHeight: 40,
+              fontSize: '0.82rem',
+              borderBottom: '3px solid',
+              borderColor: activeTab === 'payable' ? '#9333EA' : 'transparent',
+            }}
           />
         </Tooltip>
         <Tooltip
@@ -93,6 +108,8 @@ const LockedTermFeeTabs = ({
               minHeight: 40,
               fontSize: '0.82rem',
               color: '#C2410C',
+              borderBottom: '3px solid',
+              borderColor: activeTab === 'locked' ? '#EA580C' : 'transparent',
               '&:hover': { color: '#9A3412' },
               '&.Mui-selected': { color: '#9A3412' },
             }}
@@ -121,8 +138,8 @@ const LockedTermFeeTabs = ({
                   '& .MuiAlert-icon': { color: '#EA580C' },
                 }}
               >
-                No compulsory fee schedule has been set up for {lockedTermLabel || 'this term'} yet —
-                check back once your school has set it up.
+                No compulsory fee schedule has been set up for {lockedTermLabel || 'this term'} yet
+                — check back once your school has set it up.
               </Alert>
             )}
             {lockedCompulsoryItems.length > 0 && (
@@ -140,7 +157,9 @@ const LockedTermFeeTabs = ({
                 flush
               />
             )}
-            {lockedCompulsoryItems.length > 0 && lockedOptionalItems.length > 0 && <FeeSectionDivider />}
+            {lockedCompulsoryItems.length > 0 && lockedOptionalItems.length > 0 && (
+              <FeeSectionDivider />
+            )}
             {lockedOptionalItems.length > 0 && (
               <FeeListCard
                 id={`${idPrefix}-locked-optional`}

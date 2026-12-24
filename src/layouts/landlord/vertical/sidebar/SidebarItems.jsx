@@ -32,6 +32,7 @@ import {
   IconUsers,
   IconBook,
   IconLink,
+  IconAlertTriangle,
 } from '@tabler/icons-react';
 import { useParams } from 'react-router-dom';
 import api from '@/api/landlord/landlord_api';
@@ -56,6 +57,7 @@ const iconMapper = {
   Users: IconUsers,
   Book: IconBook,
   Link: IconLink,
+  AlertTriangle: IconAlertTriangle,
 };
 
 const SidebarItems = () => {

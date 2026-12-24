@@ -37,6 +37,7 @@ const AgentSubscriptionManagement = Loadable(
   lazy(() => import('@/pages/landlord/views/agent/subscriptions/AgentSubscriptionIndex')),
 );
 const ActivityLog = Loadable(lazy(() => import('@/pages/landlord/views/activity-log/ActivityLog')));
+const ErrorMonitoring = Loadable(lazy(() => import('@/pages/landlord/error-monitoring/ErrorMonitoring')));
 const DocsPage = Loadable(lazy(() => import('@/pages/landlord/docs/DocsPage')));
 const VerifyResult = Loadable(lazy(() => import('@/pages/tenant/public/VerifyResult')));
 const CommissionManagement = Loadable(
@@ -322,6 +323,14 @@ const AgentRoutes = [
         element: (
           <LandlordProtectedRoute permission="landlord.tenant_migration_for_landlord_level_one_only.index">
             <DataMigration />
+          </LandlordProtectedRoute>
+        ),
+      },
+      {
+        path: 'error-monitoring',
+        element: (
+          <LandlordProtectedRoute permission="landlord.monitoring.error_logs">
+            <ErrorMonitoring />
           </LandlordProtectedRoute>
         ),
       },

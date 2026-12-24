@@ -40,7 +40,6 @@ import {
 import { fetchActiveTenantSessionTerm } from '@/api/tenant/session-term/sessionTermApi';
 import PrintInvoiceModal from '@/components/tenant/bursary/payment-shedule/PrintInvoiceModal';
 import useNotification from '@/hooks/useNotification';
-import LockedTermFeeTabs from '@/components/tenant/bursary/LockedTermFeeTabs';
 
 const BCrumb = [
   { to: '/', title: 'Home' },
@@ -112,14 +111,6 @@ const Invoice = () => {
 
   const [owingInfo, setOwingInfo] = useState(null);
   const [activeSessionInfo, setActiveSessionInfo] = useState({ session: '', term: '' });
-  // Real active-term fees, shown alongside an older unpaid term — locked,
-  // never payable until that older term is cleared. Same mechanism as the
-  // parent/student Pay School Fees page (getParentPayments()'s own
-  // is_locked_current_term), just surfaced here via
-  // getStudentSchedule()'s current_term_locked/current_term_data instead.
-  const [currentTermLocked, setCurrentTermLocked] = useState(false);
-  const [currentTermData, setCurrentTermData] = useState(null);
-  const [activeFeeTab, setActiveFeeTab] = useState('payable');
 
   /* ── Optional Payment Modal State ── */
   const [optionalModalOpen, setOptionalModalOpen] = useState(false);
@@ -404,9 +395,6 @@ const Invoice = () => {
       setInvoiceInfo(data.invoice_info);
       setOwingInfo(data.owing_info || null);
       setInstallmentalSetting(data.installmental_setting || 'percentage');
-      setCurrentTermLocked(!!data.current_term_locked);
-      setCurrentTermData(data.current_term_data || null);
-      setActiveFeeTab('payable');
 
       // === CRITICAL: RESPECT OWING LOGIC ===
       const targetSessionTermId =
@@ -705,28 +693,6 @@ const Invoice = () => {
         { title: breadcrumbTitle },
       ];
 
-  // Mapped to the shape FeeListCard/LockedTermFeeTabs expect (invoice_id,
-  // payment_name, payable, balance) — this component's own compFees/
-  // optFees use different field names (description, amount, custom_amount
-  // etc.) because those rows are actually editable here; the locked
-  // preview never is, so it never needed that shape.
-  const lockedCompulsoryItems = (currentTermData?.compulsory_data || []).map((item) => ({
-    invoice_id: item.id,
-    payment_name: item.description,
-    payable: item.payable,
-    balance: item.balance,
-  }));
-  const lockedOptionalItems = (currentTermData?.optional_data || []).map((item) => ({
-    invoice_id: item.id,
-    payment_name: item.description,
-    payable: item.payable,
-    balance: item.balance,
-  }));
-  const lockedTermLabel = [currentTermData?.session, currentTermData?.term].filter(Boolean).join(' - ');
-  const priorTermLabel = owingInfo?.owing_session_label || 'the previous term';
-  const handleLockedClick = () =>
-    notify.error(`You must first clear all outstanding fees from ${priorTermLabel} before paying for this term.`);
-
   return (
     <PageContainer title={breadcrumbTitle}>
       <Breadcrumb title={breadcrumbTitle} items={BCrumbLive} />
@@ -864,20 +830,6 @@ const Invoice = () => {
           </Alert>
         )}
 
-        <LockedTermFeeTabs
-          idPrefix="invoice"
-          hasLocked={currentTermLocked}
-          payableLabel="Pay Now"
-          activeTab={activeFeeTab}
-          onTabChange={setActiveFeeTab}
-          lockedCompulsoryItems={lockedCompulsoryItems}
-          lockedOptionalItems={lockedOptionalItems}
-          lockedTermLabel={lockedTermLabel}
-          priorTermLabel={priorTermLabel}
-          selected={{}}
-          onLockedClick={handleLockedClick}
-          payableContent={
-            <>
         {/* ══════════════════════════════════════════════ */}
         {/* COMPULSORY PAYMENT                           */}
         {/* No table here on purpose — a wide money table forced a         */}
@@ -1444,9 +1396,6 @@ const Invoice = () => {
             ) : null}
           </Box>
         </Paper>
-            </>
-          }
-        />
 
         {/* UPDATE INVOICE BUTTON */}
         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>

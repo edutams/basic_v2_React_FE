@@ -283,12 +283,12 @@ const MyPlan = () => {
                         </TableCell> */}
                       <TableCell>
                         <Typography variant="h6">
-                          ₦{parseFloat(plan.plan?.price || 0).toFixed(2)}
+                          ₦{parseFloat(plan.plan?.price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </Typography>
                       </TableCell>
                       <TableCell>
                         <Typography variant="h6">
-                          ₦{parseFloat(plan.price || 0).toFixed(2)}
+                          ₦{parseFloat(plan.price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </Typography>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.25 }}>
                           <InfoOutlinedIcon sx={{ color: '#e65100', fontSize: 14 }} />

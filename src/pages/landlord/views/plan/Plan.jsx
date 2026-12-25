@@ -351,7 +351,7 @@ const Plan = forwardRef(({ onPlanChanged }, ref) => {
                       </TableCell>
                       <TableCell>
                         <Typography variant="h6">
-                          ₦{parseFloat(plan.price).toLocaleString()}
+                          ₦{parseFloat(plan.price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </Typography>
                       </TableCell>
                       <TableCell>

@@ -3,7 +3,7 @@ app:
 
 image:
   repository: ghcr.io/edutams/basic_v2_fe
-  tag: sha-561285d
+  tag: sha-5759608
   pullPolicy: Always
 
 imagePullSecrets:

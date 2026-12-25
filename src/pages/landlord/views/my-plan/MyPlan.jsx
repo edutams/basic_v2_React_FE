@@ -22,6 +22,7 @@ import {
   TextField,
   Skeleton,
 } from '@mui/material';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import api from '@/api/landlord/landlord_api';
 import { IconSchool, IconEye, IconEdit, IconPower } from '@tabler/icons-react';
 import Breadcrumb from '@/layouts/landlord/shared/breadcrumb/Breadcrumb';
@@ -56,6 +57,7 @@ const MyPlan = () => {
   const [editPlan, setEditPlan] = useState(null);
   const [editName, setEditName] = useState('');
   const [editPrice, setEditPrice] = useState('');
+  const [editPriceError, setEditPriceError] = useState('');
   const studentLimitOptions = [
     '0 - 99 Students',
     '100 - 199 Students',
@@ -165,10 +167,29 @@ const MyPlan = () => {
     setEditPlan(plan);
     setEditName(plan.display_name || plan.name);
     setEditPrice(plan.price);
+    setEditPriceError('');
     setOpenEditModal(true);
   };
+
+  const basePrice = parseFloat(editPlan?.plan?.price || 0);
+
+  const handleEditPriceChange = (value) => {
+    setEditPrice(value);
+    setEditPriceError(
+      value !== '' && parseFloat(value) < basePrice
+        ? `Price cannot be lower than the default price of ₦${basePrice.toLocaleString()}.`
+        : '',
+    );
+  };
+
   const handleEditSave = async (e) => {
     e.preventDefault();
+    if (parseFloat(editPrice) < basePrice) {
+      setEditPriceError(
+        `Price cannot be lower than the default price of ₦${basePrice.toLocaleString()}.`,
+      );
+      return;
+    }
     try {
       const res = await api.put(`/v1/landlord/edu_tier/update_my_plans/${editPlan.id}`, {
         display_name: editName,
@@ -269,6 +290,14 @@ const MyPlan = () => {
                         <Typography variant="h6">
                           ₦{parseFloat(plan.price || 0).toFixed(2)}
                         </Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.25 }}>
+                          <InfoOutlinedIcon sx={{ color: '#e65100', fontSize: 14 }} />
+                          <Typography variant="caption" sx={{ color: '#e65100', fontWeight: 700 }}>
+                            You can only increase this, not below ₦
+                            {parseFloat(plan.plan?.price || 0).toLocaleString()} — click the action
+                            menu to update.
+                          </Typography>
+                        </Box>
                       </TableCell>
                       <TableCell>
                         <Chip
@@ -308,7 +337,7 @@ const MyPlan = () => {
                           </MenuItem>
                           <MenuItem onClick={() => handleEditPlan(plan)}>
                             <IconEdit size={16} style={{ marginRight: 8 }} />
-                            Edit Plan Details
+                            Update Plan Price
                           </MenuItem>
                           <MenuItem onClick={() => handleOpenDeactivateDialog(plan)}>
                             <IconPower size={16} style={{ marginRight: 8 }} />
@@ -451,11 +480,11 @@ const MyPlan = () => {
         </Box>
       </ReusableModal>
 
-      {/* Edit Plan Modal using ReusableModal */}
+      {/* Update Plan Price Modal using ReusableModal */}
       <ReusableModal
         open={openEditModal}
         onClose={() => setOpenEditModal(false)}
-        title="Edit Plan"
+        title="Update Plan Price"
         size="medium"
         showDivider={true}
         showCloseButton={true}
@@ -473,16 +502,39 @@ const MyPlan = () => {
               label="Price (₦)"
               type="number"
               value={editPrice}
-              onChange={(e) => setEditPrice(e.target.value)}
+              onChange={(e) => handleEditPriceChange(e.target.value)}
               required
               fullWidth
-              inputProps={{ min: 0, step: '0.01' }}
+              error={Boolean(editPriceError)}
+              helperText={editPriceError}
+              inputProps={{ min: basePrice, step: '0.01' }}
             />
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 1,
+                p: 1.5,
+                borderRadius: 1,
+                bgcolor: (theme) =>
+                  theme.palette.mode === 'dark'
+                    ? 'rgba(255, 152, 0, 0.12)'
+                    : 'rgba(255, 152, 0, 0.08)',
+                border: '1px solid',
+                borderColor: 'warning.main',
+              }}
+            >
+              <InfoOutlinedIcon fontSize="small" sx={{ color: '#e65100', mt: '2px' }} />
+              <Typography variant="body2" sx={{ color: '#e65100', fontWeight: 700 }}>
+                You can increase your price for this plan at any time, but it can't go below the
+                system's default price of ₦{basePrice.toLocaleString()}.
+              </Typography>
+            </Box>
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 2 }}>
               <Button variant="outlined" size="small" onClick={() => setOpenEditModal(false)}>
                 Cancel
               </Button>
-              <Button size="small" type="submit" color="primary">
+              <Button size="small" type="submit" color="primary" disabled={Boolean(editPriceError)}>
                 Save
               </Button>
             </Box>

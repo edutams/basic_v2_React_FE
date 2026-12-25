@@ -338,16 +338,17 @@ const AgentSubscriptionList = ({ status, onMutate, subscriptionCharges }) => {
               <TableHead>
                 <TableRow>
                   <TableCell sx={{ ...thSx, width: '3%' }}>#</TableCell>
-                  <TableCell sx={{ ...thSx, width: '16%' }}>School Info</TableCell>
-                  <TableCell sx={{ ...thSx, width: '10%' }}>Session/Term</TableCell>
-                  <TableCell sx={{ ...thSx, width: '12%' }}>Plan Details</TableCell>
-                  <TableCell sx={{ ...thSx, width: '8%' }}>Amount (₦)</TableCell>
-                  <TableCell sx={{ ...thSx, width: '7%' }}>Discount (%)</TableCell>
-                  <TableCell sx={{ ...thSx, width: '8%' }}>Amount Due (₦)</TableCell>
-                  <TableCell sx={{ ...thSx, width: '11%' }}>Trans. Ref. No.</TableCell>
-                  <TableCell sx={{ ...thSx, width: '8%' }}>Transaction Date</TableCell>
-                  <TableCell sx={{ ...thSx, width: '8%' }}>Bank Pay Date</TableCell>
-                  <TableCell sx={{ ...thSx, width: '7%' }}>Status</TableCell>
+                  <TableCell sx={{ ...thSx, width: '10%' }}>Invoice No.</TableCell>
+                  <TableCell sx={{ ...thSx, width: '14%' }}>School Info</TableCell>
+                  <TableCell sx={{ ...thSx, width: '9%' }}>Session/Term</TableCell>
+                  <TableCell sx={{ ...thSx, width: '11%' }}>Plan Details</TableCell>
+                  <TableCell sx={{ ...thSx, width: '7%' }}>Amount (₦)</TableCell>
+                  <TableCell sx={{ ...thSx, width: '6%' }}>Discount (%)</TableCell>
+                  <TableCell sx={{ ...thSx, width: '7%' }}>Amount Due (₦)</TableCell>
+                  <TableCell sx={{ ...thSx, width: '10%' }}>Trans. Ref. No.</TableCell>
+                  <TableCell sx={{ ...thSx, width: '7%' }}>Transaction Date</TableCell>
+                  <TableCell sx={{ ...thSx, width: '7%' }}>Bank Pay Date</TableCell>
+                  <TableCell sx={{ ...thSx, width: '6%' }}>Status</TableCell>
                   <TableCell sx={{ ...thSx, width: '2%' }} align="center">Action</TableCell>
                 </TableRow>
               </TableHead>
@@ -355,7 +356,7 @@ const AgentSubscriptionList = ({ status, onMutate, subscriptionCharges }) => {
                 {loading ? (
                   [...Array(5)].map((_, i) => (
                     <TableRow key={i}>
-                      {[...Array(12)].map((_, j) => (
+                      {[...Array(13)].map((_, j) => (
                         <TableCell key={j}>
                           <Skeleton variant="text" width={j === 0 ? 20 : 90} />
                         </TableCell>
@@ -371,6 +372,7 @@ const AgentSubscriptionList = ({ status, onMutate, subscriptionCharges }) => {
                     return (
                       <TableRow key={row.id} hover>
                         <TableCell>{page * rowsPerPage + index + 1}</TableCell>
+                        <TableCell sx={{ wordBreak: 'break-all' }}>{row.invoice_number || `SUB-${row.id}`}</TableCell>
                         <TableCell>
                           <Stack direction="row" spacing={1} alignItems="center">
                             <Avatar
@@ -486,7 +488,7 @@ const AgentSubscriptionList = ({ status, onMutate, subscriptionCharges }) => {
                   })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={12} align="center">
+                    <TableCell colSpan={13} align="center">
                       <Alert
                         severity="info"
                         sx={{
@@ -506,7 +508,7 @@ const AgentSubscriptionList = ({ status, onMutate, subscriptionCharges }) => {
                 <TableRow>
                   <TablePagination
                     rowsPerPageOptions={[5, 10, 25]}
-                    colSpan={12}
+                    colSpan={13}
                     count={rows.length}
                     rowsPerPage={rowsPerPage}
                     page={page}

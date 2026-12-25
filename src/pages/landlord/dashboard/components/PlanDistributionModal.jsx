@@ -107,6 +107,8 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>#</TableCell>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Partner</TableCell>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Email</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Their Plan Name</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Their Price (₦)</TableCell>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Status</TableCell>
             </TableRow>
           </TableHead>
@@ -117,6 +119,10 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
                   <TableCell sx={{ fontSize: '12px' }}>{i + 1}</TableCell>
                   <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>{org.name}</TableCell>
                   <TableCell sx={{ fontSize: '12px' }}>{org.email || '—'}</TableCell>
+                  <TableCell sx={{ fontSize: '12px' }}>{org.display_name || '—'}</TableCell>
+                  <TableCell sx={{ fontSize: '12px' }}>
+                    {org.price != null ? org.price.toLocaleString() : '—'}
+                  </TableCell>
                   <TableCell>
                     <Chip
                       label={org.status || 'unknown'}
@@ -147,7 +153,7 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={4}
+                  colSpan={6}
                   align="center"
                   sx={{ py: 3, color: theme.palette.text.secondary }}
                 >

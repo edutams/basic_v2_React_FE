@@ -235,10 +235,13 @@ const SubscriptionInvoiceModal = ({ open, onClose, selectedRow, subscriptionChar
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2, gap: 2 }}>
             <Box>
               <Typography variant="body2" color="textSecondary">
-                <strong>Invoice No.:</strong> SUB-{selectedRow?.id}
+                <strong>Invoice No.:</strong> {selectedRow?.invoice_number || `SUB-${selectedRow?.id}`}
               </Typography>
               <Typography variant="body2" color="textSecondary">
-                <strong>Invoice Date:</strong> {new Date().toLocaleDateString('en-GB')}
+                <strong>Invoice Date:</strong>{' '}
+                {selectedRow?.created_at
+                  ? new Date(selectedRow.created_at).toLocaleDateString('en-GB')
+                  : new Date().toLocaleDateString('en-GB')}
               </Typography>
               <Typography variant="body2" color="textSecondary">
                 <strong>Session/Term:</strong> {sessionTerm}

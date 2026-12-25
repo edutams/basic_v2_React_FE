@@ -22,6 +22,7 @@ const PlanForm = ({ actionType, selectedPlan, onSubmit, onCancel, loading = fals
   const [errors, setErrors] = useState({});
 
   const studentLimitOptions = [
+    { value: 'Unlimited', label: 'Unlimited (flat price, no band)' },
     { value: '0 - 99', label: '0-99' },
     { value: '1 - 50', label: '1-50' },
     { value: '51 - 99', label: '51-99' },
@@ -52,7 +53,9 @@ const PlanForm = ({ actionType, selectedPlan, onSubmit, onCancel, loading = fals
   const validateForm = () => {
     const newErrors = {};
     if (!formData.name.trim()) newErrors.name = 'Plan name is required';
-    if (!formData.price || formData.price <= 0) newErrors.price = 'Price must be a positive number';
+    if (formData.price === '' || formData.price === null || Number(formData.price) < 0) {
+      newErrors.price = 'Price must be zero or a positive number';
+    }
     if (!formData.student_limit || formData.student_limit === '')
       newErrors.student_limit = 'Please select a student limit';
     if (!formData.status || formData.status === '') newErrors.status = 'Please select a status';

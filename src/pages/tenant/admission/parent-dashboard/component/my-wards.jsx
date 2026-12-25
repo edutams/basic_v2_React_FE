@@ -264,7 +264,7 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
                   to clearing the older term first. */}
               {Number(ward.overdueBalance) > 0 && (
                 <Tooltip
-                  title={`Includes ₦${Number(ward.overdueBalance).toLocaleString('en-US', { minimumFractionDigits: 2 })} unpaid from a previous term — this must be cleared before paying the current term.`}
+                  title={`Includes ₦${Number(ward.overdueBalance).toLocaleString('en-US', { minimumFractionDigits: 2 })} unpaid from an earlier term — cleared oldest-first, so any further unpaid term only unlocks once this one is settled.`}
                   placement="top"
                   arrow
                 >

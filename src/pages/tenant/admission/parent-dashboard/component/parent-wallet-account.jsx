@@ -170,6 +170,17 @@ const ParentWalletAccount = ({
               </Box>
             </Stack>
           )}
+
+          {/* This combined figure can span more than one unpaid term —
+              Pay School Fees only ever unlocks them oldest-first, so make
+              that sequencing explicit rather than let "Pay Now" look like
+              it should clear everything shown here in one go. */}
+          {overdueBalance > 0 && (
+            <Typography sx={{ fontSize: 9.5, color: '#9f1239', mt: 0.75, fontStyle: 'italic' }}>
+              Cleared oldest term first — any further unpaid term unlocks once the current one is
+              settled.
+            </Typography>
+          )}
         </Box>
 
         <Box sx={{ mb: 1.75 }}>

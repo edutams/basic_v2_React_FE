@@ -1,6 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -18,7 +18,8 @@ import { useTheme } from '@mui/material/styles';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotification } from '@/hooks/useNotification';
 import user1 from '@/assets/images/users/1.jpg';
-import bgLearn from '@/assets/images/backgrounds/unlimited-bg.png';
+import { CustomizerContext } from 'src/context/CustomizerContext';
+
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 
@@ -71,6 +72,22 @@ const Profile = () => {
   const success = theme.palette.success.main;
   const successlight = theme.palette.success.light;
 
+  const { schoolPalettes } = useContext(CustomizerContext);
+  const headerTextColor = schoolPalettes?.header?.contrastText;
+  const profileButtonTextColor = headerTextColor ?? theme.palette.text.primary;
+
+  const profileButtonBg = headerTextColor
+    ? headerTextColor === '#ffffff'
+      ? 'rgba(255,255,255,0.14)'
+      : 'rgba(0,0,0,0.08)'
+    : theme.palette.action.hover;
+
+  const profileButtonHoverBg = headerTextColor
+    ? headerTextColor === '#ffffff'
+      ? 'rgba(255,255,255,0.22)'
+      : 'rgba(0,0,0,0.14)'
+    : theme.palette.action.selected;
+
   // Get user display name and email
   const displayUser = user?.user || user;
   const displayName = displayUser?.full_name;
@@ -108,22 +125,6 @@ const Profile = () => {
           },
         ]
       : []),
-    // {
-    //   to: '/apps/email',
-    //   title: 'My Inbox',
-    //   subtitle: 'Messages & Emails',
-    //   icon: <IconShield width="20" height="20" />,
-    //   color: success,
-    //   lightcolor: successlight,
-    // },
-    // {
-    //   to: '/apps/kanban',
-    //   title: 'My Tasks',
-    //   subtitle: 'To-do and Daily Tasks',
-    //   icon: <IconCreditCard width="20" height="20" />,
-    //   color: error,
-    //   lightcolor: errorlight,
-    // },
   ];
 
   return (
@@ -131,13 +132,17 @@ const Profile = () => {
       {lgUp ? <Divider orientation="vertical" variant="middle" /> : null}
 
       <Button
-        variant="contained"
+        variant="text"
         size="small"
         aria-label="menu"
-        color="inherit"
         aria-controls="msgs-menu"
         aria-haspopup="true"
-        sx={{ ...(typeof anchorEl2 === 'object' && { borderRadius: '9px' }) }}
+        sx={{
+          bgcolor: profileButtonBg,
+          color: profileButtonTextColor,
+          '&:hover': { bgcolor: profileButtonHoverBg },
+          ...(typeof anchorEl2 === 'object' && { borderRadius: '9px' }),
+        }}
         onClick={handleClick2}
       >
         <Avatar

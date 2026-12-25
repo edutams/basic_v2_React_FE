@@ -12,8 +12,8 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { CustomizerContext } from 'src/context/CustomizerContext';
-import { useTenantAuth } from '../../../../hooks/useTenantAuth';
-import { useNotification } from '../../../../hooks/useNotification';
+import { useTenantAuth } from '@/hooks/useTenantAuth';
+import { useNotification } from '@/hooks/useNotification';
 import user1 from '../../../../assets/images/users/1.jpg';
 
 import { IconChevronDown, IconCurrencyDollar, IconMail, IconLogout } from '@tabler/icons-react';

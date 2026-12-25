@@ -351,6 +351,56 @@ const PaidWardCard = ({ ward }) => {
           </Stack>
         </Grid>
       </Grid>
+
+      {/* A ward with nothing owing this term can still have a real wallet
+          balance sitting there (e.g. a refund, or money sent ahead of the
+          next term's fees) — show it here too, not just on the owing-ward
+          view, so it isn't only discoverable once they open the pay-now
+          gateway modal directly. */}
+      <Grid container spacing={1.5}>
+        <Grid size={12}>
+          <Card
+            elevation={0}
+            sx={{
+              p: '12px 14px',
+              borderRadius: '14px',
+              bgcolor: 'background.paper',
+              border: '1px solid',
+              borderColor: '#94a3b8',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 0.3,
+            }}
+          >
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.3 }}>
+              <IconBadge icon={IconWallet} bg="#FEF3C7" color="#D97706" size={26} />
+              <Typography fontWeight={700} sx={{ fontSize: '0.75rem', color: 'text.primary' }}>
+                {ward.name}'s Wallet
+              </Typography>
+            </Stack>
+            {ward.wallet?.account_number ? (
+              <>
+                <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }} noWrap>
+                  {ward.wallet.account_name || '—'}
+                  {ward.wallet.bank_name ? ` · ${ward.wallet.bank_name}` : ''}
+                </Typography>
+                <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1}>
+                  <Typography fontWeight={700} sx={{ fontSize: '0.8rem', color: 'text.primary' }} noWrap>
+                    {ward.wallet.account_number}
+                  </Typography>
+                  <Typography fontWeight={800} sx={{ fontSize: '0.95rem', color: '#B45309', whiteSpace: 'nowrap' }}>
+                    {naira(ward.wallet.balance)}
+                  </Typography>
+                </Stack>
+              </>
+            ) : (
+              <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }}>
+                No wallet yet — one is created automatically on the first payment.
+              </Typography>
+            )}
+          </Card>
+        </Grid>
+      </Grid>
     </Box>
   );
 };

@@ -252,6 +252,10 @@ const ParentDashboard2 = () => {
         >
           <ParentWalletAccount
             totalPayable={finance?.outstanding}
+            currentTermDue={finance?.current_term_due}
+            overdueBalance={finance?.overdue_balance}
+            optionalFeesCount={finance?.optional_fees_count}
+            optionalFeesAmount={finance?.optional_fees_amount}
             accountNumber={finance?.walletAccount}
             accountName={finance?.walletAccountName}
             bankName={finance?.walletBankName}

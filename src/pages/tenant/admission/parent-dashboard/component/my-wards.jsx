@@ -18,7 +18,10 @@ import PaymentOutlinedIcon from '@mui/icons-material/PaymentOutlined';
 import ReceiptOutlinedIcon from '@mui/icons-material/ReceiptOutlined';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import WardPaymentHistoryModal from './ward-payment-history-modal';
+import { createWardWallet } from '@/api/tenant/admission/admissionApi';
+import useNotification from '@/hooks/useNotification';
 
 function GaugeRing({ value, label, color }) {
   return (
@@ -79,6 +82,37 @@ const initialsOf = (name = '') =>
 
 const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
   const navigate = useNavigate();
+  const notify = useNotification();
+  const [createdWallet, setCreatedWallet] = useState(null);
+  const [creatingWallet, setCreatingWallet] = useState(false);
+
+  // createdWallet overrides the prop the moment creation succeeds, so the
+  // account details show immediately without waiting on the parent to
+  // refetch the whole ward list.
+  const walletAccount = createdWallet?.account_number || ward.walletAccount;
+  const walletBankName = createdWallet?.bank_name || ward.walletBankName;
+  const walletBalance = createdWallet ? createdWallet.balance : ward.walletBalance;
+
+  const handleCreateWallet = async (e) => {
+    e.stopPropagation();
+    if (creatingWallet) return;
+    setCreatingWallet(true);
+    try {
+      const res = await createWardWallet(ward.id);
+      if (res?.status && res.data) {
+        setCreatedWallet(res.data);
+        notify.success(res.message || 'Wallet created successfully');
+      } else {
+        notify.error(res?.message || 'Unable to create a wallet right now. Please try again shortly.');
+      }
+    } catch (err) {
+      notify.error(
+        err.response?.data?.message || 'Unable to create a wallet right now. Please try again shortly.',
+      );
+    } finally {
+      setCreatingWallet(false);
+    }
+  };
 
   return (
     <Card
@@ -195,16 +229,29 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
         <Box sx={{ borderTop: '1px solid #e2e8f0', pt: 1.25, mb: 1.5 }}>
           <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography
-                sx={{ fontSize: 9.5, fontWeight: 700, color: '#64748b', letterSpacing: 0.3 }}
+              <Tooltip
+                title="Mandatory fees only — an optional fee is never included in this figure, even if one is available below."
+                placement="top"
+                arrow
               >
-                TOTAL PAYABLE
-              </Typography>
+                <Typography
+                  sx={{
+                    fontSize: 9.5,
+                    fontWeight: 700,
+                    color: '#64748b',
+                    letterSpacing: 0.3,
+                    cursor: 'help',
+                    width: 'fit-content',
+                  }}
+                >
+                  COMPULSORY FEES DUE
+                </Typography>
+              </Tooltip>
               <Typography
                 sx={{
                   fontSize: 16,
                   fontWeight: 800,
-                  color: '#16a34a',
+                  color: Number(ward.overdueBalance) > 0 ? '#dc2626' : '#16a34a',
                   lineHeight: 1.2,
                   mt: 0.2,
                   whiteSpace: 'nowrap',
@@ -212,6 +259,61 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
               >
                 ₦{Number(ward.balance).toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </Typography>
+              {/* This total already includes the figure below — called
+                  out separately so it's clear why pay-now will lock them
+                  to clearing the older term first. */}
+              {Number(ward.overdueBalance) > 0 && (
+                <Tooltip
+                  title={`Includes ₦${Number(ward.overdueBalance).toLocaleString('en-US', { minimumFractionDigits: 2 })} unpaid from a previous term — this must be cleared before paying the current term.`}
+                  placement="top"
+                  arrow
+                >
+                  <Typography
+                    sx={{
+                      fontSize: 9.5,
+                      fontWeight: 700,
+                      color: '#dc2626',
+                      mt: 0.2,
+                      cursor: 'help',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    ⚠️ Overdue: ₦
+                    {Number(ward.overdueBalance).toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                    })}
+                  </Typography>
+                </Tooltip>
+              )}
+              {/* Never counted above — just a heads-up so Pay Now isn't a
+                  surprise when Pay School Fees also offers these. */}
+              {Number(ward.optionalFeesCount) > 0 && (
+                <Tooltip
+                  title={`${ward.optionalFeesCount} optional fee${ward.optionalFeesCount === 1 ? '' : 's'} available for ${ward.name.split(' ').slice(0, 2).join(' ')} this term — not required, shown on Pay School Fees.`}
+                  placement="top"
+                  arrow
+                >
+                  <Typography
+                    sx={{
+                      fontSize: 9.5,
+                      fontWeight: 700,
+                      color: '#7c3aed',
+                      mt: 0.2,
+                      cursor: 'help',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    ✦ {ward.optionalFeesCount} optional available: ₦
+                    {Number(ward.optionalFeesAmount).toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                    })}
+                  </Typography>
+                </Tooltip>
+              )}
             </Box>
 
             {/* Only shown once this ward has actually paid something — fully
@@ -241,7 +343,7 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
           </Stack>
         </Box>
 
-        {ward.walletAccount ? (
+        {walletAccount ? (
           <Box sx={{ mb: 1.5 }}>
             <Stack direction="row" alignItems="stretch" spacing={1.25}>
               <Box sx={{ minWidth: 0 }}>
@@ -262,11 +364,11 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {ward.walletAccount}
-                  {ward.walletBankName && ` (${ward.walletBankName} Bank)`}
+                  {walletAccount}
+                  {walletBankName && ` (${walletBankName} Bank)`}
                 </Typography>
               </Box>
-              {ward.walletBalance != null && (
+              {walletBalance != null && (
                 <>
                   <Box
                     sx={{
@@ -281,7 +383,7 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
                       sx={{ fontSize: 20, color: '#64748b', fontWeight: 500, lineHeight: 1.2 }}
                     >
                       ₦
-                      {Number(ward.walletBalance).toLocaleString('en-US', {
+                      {Number(walletBalance).toLocaleString('en-US', {
                         minimumFractionDigits: 2,
                       })}
                     </Typography>
@@ -301,11 +403,29 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
               py: 0.75,
             }}
           >
-            <Typography sx={{ fontSize: 10.5, fontWeight: 600, color: '#1d4ed8', lineHeight: 1.4 }}>
+            <Typography
+              sx={{ fontSize: 10.5, fontWeight: 600, color: '#1d4ed8', lineHeight: 1.4, mb: 0.75 }}
+            >
               ℹ️ A wallet account has not been generated for{' '}
-              {ward.name.split(' ').slice(0, 2).join(' ')} yet. One is created automatically the
-              first time you pay a fee for them.
+              {ward.name.split(' ').slice(0, 2).join(' ')} yet.
             </Typography>
+            <Button
+              size="small"
+              variant="contained"
+              color="warning"
+              onClick={handleCreateWallet}
+              disabled={creatingWallet}
+              startIcon={
+                creatingWallet ? (
+                  <CircularProgress size={13} color="inherit" />
+                ) : (
+                  <AccountBalanceWalletOutlinedIcon sx={{ fontSize: 15 }} />
+                )
+              }
+              sx={{ fontSize: 11, fontWeight: 700, borderRadius: '7px', py: 0.4, px: 1.25 }}
+            >
+              {creatingWallet ? 'Creating…' : 'Create Wallet'}
+            </Button>
           </Box>
         )}
       </Box>
@@ -369,7 +489,9 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
           title={
             Number(ward.balance) > 0
               ? `Pay ${ward.name.split(' ').slice(0, 2).join(' ')}'s fees now`
-              : 'Nothing currently owed for this ward'
+              : Number(ward.optionalFeesCount) > 0
+                ? `No compulsory fees due — ${ward.optionalFeesCount} optional fee${ward.optionalFeesCount === 1 ? '' : 's'} still available`
+                : 'Nothing currently owed for this ward'
           }
           placement="top"
           arrow
@@ -380,7 +502,7 @@ const WardCard = ({ ward, onSelect, isSelected, onViewPayments }) => {
               size="small"
               disableElevation
               fullWidth
-              disabled={!(Number(ward.balance) > 0)}
+              disabled={!(Number(ward.balance) > 0 || Number(ward.optionalFeesCount) > 0)}
               startIcon={<PaymentOutlinedIcon sx={{ fontSize: 14 }} />}
               onClick={(e) => {
                 e.stopPropagation();

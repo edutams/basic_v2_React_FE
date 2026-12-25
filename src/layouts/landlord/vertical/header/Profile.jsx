@@ -73,7 +73,7 @@ const Profile = () => {
 
   // Get user display name and email
   const displayUser = user?.user || user;
-  const displayName = displayUser?.organization?.organization_name;
+  const displayName = displayUser?.full_name;
   const firstName = displayName.split(' ')[0];
   const userEmail = displayUser?.email || 'user@example.com';
   const userAvatar = displayUser?.avatar || user1;

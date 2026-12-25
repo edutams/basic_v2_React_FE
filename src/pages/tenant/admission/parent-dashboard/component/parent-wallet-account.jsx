@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Card, Typography, Stack, Button, IconButton, useTheme } from '@mui/material';
+import { Box, Card, Typography, Stack, Button, IconButton, Tooltip, useTheme } from '@mui/material';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
@@ -9,6 +9,10 @@ import WalletActionModal from './wallet-action-modal';
 
 const ParentWalletAccount = ({
   totalPayable = 0,
+  currentTermDue = null,
+  overdueBalance = 0,
+  optionalFeesCount = 0,
+  optionalFeesAmount = 0,
   accountNumber,
   accountName,
   bankName,
@@ -79,9 +83,24 @@ const ParentWalletAccount = ({
             mb: 2,
           }}
         >
-          <Typography sx={{ fontSize: 9.5, fontWeight: 800, color: '#e11d48', letterSpacing: 0.4 }}>
-            TOTAL PAYABLE (ALL WARDS)
-          </Typography>
+          <Tooltip
+            title="Mandatory fees only, across every ward — an optional fee is never included here, even if one is available below."
+            placement="top"
+            arrow
+          >
+            <Typography
+              sx={{
+                fontSize: 9.5,
+                fontWeight: 800,
+                color: '#e11d48',
+                letterSpacing: 0.4,
+                cursor: 'help',
+                width: 'fit-content',
+              }}
+            >
+              COMPULSORY FEES DUE (ALL WARDS)
+            </Typography>
+          </Tooltip>
           <Typography
             sx={{
               fontSize: 35,
@@ -98,6 +117,59 @@ const ParentWalletAccount = ({
           <Typography sx={{ fontSize: 10.5, color: '#64748b', mt: 0.2, fontWeight: 500 }}>
             Amount due to be paid
           </Typography>
+
+          {/* Never counted above — just a heads-up so Pay Now isn't a
+              surprise when Pay School Fees also offers these. */}
+          {optionalFeesCount > 0 && (
+            <Tooltip
+              title={`${optionalFeesCount} optional fee${optionalFeesCount === 1 ? '' : 's'} available across your wards this term — not required, shown on Pay School Fees.`}
+              placement="top"
+              arrow
+            >
+              <Typography
+                sx={{
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  color: '#7c3aed',
+                  mt: 0.75,
+                  cursor: 'help',
+                  width: 'fit-content',
+                }}
+              >
+                ✦ {optionalFeesCount} optional fee{optionalFeesCount === 1 ? '' : 's'} available: ₦
+                {optionalFeesAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </Typography>
+            </Tooltip>
+          )}
+
+          {/* Breakdown — only shown once there's an overdue half to explain,
+              so a ward's unpaid previous term never again looks like
+              nothing is owed only for Pay School Fees to then block them
+              over that exact balance. */}
+          {overdueBalance > 0 && (
+            <Stack
+              direction="row"
+              spacing={1.5}
+              sx={{ mt: 1, pt: 1, borderTop: '1px dashed #fecdd3' }}
+            >
+              <Box sx={{ flex: 1 }}>
+                <Typography sx={{ fontSize: 9, fontWeight: 700, color: '#9f1239' }}>
+                  Current Term
+                </Typography>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#1e293b' }}>
+                  ₦{(currentTermDue ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                </Typography>
+              </Box>
+              <Box sx={{ flex: 1 }}>
+                <Typography sx={{ fontSize: 9, fontWeight: 700, color: '#9f1239' }}>
+                  Overdue (Previous Terms)
+                </Typography>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#be123c' }}>
+                  ₦{overdueBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                </Typography>
+              </Box>
+            </Stack>
+          )}
         </Box>
 
         <Box sx={{ mb: 1.75 }}>

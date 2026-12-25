@@ -1222,7 +1222,7 @@ const MarkAttendanceTab = ({ metrics, onFilter }) => {
         <Grid size={{ xs: 12, lg: 9.5 }}>
           {/* ── New stats row ───────────────────────────────── */}
           <MarkAttendanceStatCards
-            loading={loading && learners.length === 0}
+            loading={loading}
             totalLearners={totalLearners}
             markedToday={{ marked: todayStats.marked, total: todayStats.total }}
             weekRate={metrics?.weekRate}

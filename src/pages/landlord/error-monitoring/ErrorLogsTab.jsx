@@ -34,16 +34,20 @@ import {
   IconCircleCheck,
   IconX,
   IconExclamationCircle,
+  IconTrash,
 } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import StatCard from '@/components/shared/StatCard';
+import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
 import useNotification from '@/hooks/useNotification';
 import {
   fetchErrorLogs,
   fetchErrorLogSchools,
   fetchErrorLogStatistics,
   resolveErrorLog,
+  deleteErrorLog,
+  clearErrorLogs,
 } from '@/api/landlord/errorMonitoring/errorMonitoringApi';
 
 dayjs.extend(relativeTime);
@@ -95,6 +99,10 @@ const ErrorLogsTab = () => {
 
   const [selectedLog, setSelectedLog] = useState(null);
   const [resolvingId, setResolvingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [clearingAll, setClearingAll] = useState(false);
+  const [logPendingDelete, setLogPendingDelete] = useState(null);
+  const [clearAllConfirmOpen, setClearAllConfirmOpen] = useState(false);
 
   useEffect(() => {
     fetchErrorLogSchools()
@@ -174,6 +182,41 @@ const ErrorLogsTab = () => {
       console.error(err);
     } finally {
       setResolvingId(null);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!logPendingDelete) return;
+
+    setDeletingId(logPendingDelete.id);
+    try {
+      await deleteErrorLog(logPendingDelete.id);
+      notify.success('Error log cleared.');
+      setSelectedLog(null);
+      await Promise.all([loadLogs(), loadStats()]);
+    } catch (err) {
+      notify.error('Failed to clear this error log.');
+      console.error(err);
+    } finally {
+      setDeletingId(null);
+      setLogPendingDelete(null);
+    }
+  };
+
+  const handleClearAll = async () => {
+    setClearingAll(true);
+    try {
+      await clearErrorLogs();
+      notify.success('All error logs cleared.');
+      setSelectedLog(null);
+      setPage(0);
+      await Promise.all([loadLogs(), loadStats()]);
+    } catch (err) {
+      notify.error('Failed to clear all error logs.');
+      console.error(err);
+    } finally {
+      setClearingAll(false);
+      setClearAllConfirmOpen(false);
     }
   };
 
@@ -307,6 +350,18 @@ const ErrorLogsTab = () => {
               <MenuItem value="all">All</MenuItem>
             </Select>
           </FormControl>
+
+          <Button
+            variant="outlined"
+            color="error"
+            size="small"
+            startIcon={<IconTrash size={16} />}
+            disabled={clearingAll || total === 0}
+            onClick={() => setClearAllConfirmOpen(true)}
+            sx={{ ml: 'auto' }}
+          >
+            {clearingAll ? 'Clearing…' : 'Clear All'}
+          </Button>
         </Box>
 
         {loading ? (
@@ -407,6 +462,17 @@ const ErrorLogsTab = () => {
                               </span>
                             </Tooltip>
                           )}
+                          <Tooltip title="Clear">
+                            <span>
+                              <IconButton
+                                size="small"
+                                disabled={deletingId === log.id}
+                                onClick={() => setLogPendingDelete(log)}
+                              >
+                                <IconTrash size={18} color="#DC2626" />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
                         </TableCell>
                       </TableRow>
                     ))
@@ -514,11 +580,42 @@ const ErrorLogsTab = () => {
               {resolvingId === selectedLog.id ? 'Resolving…' : 'Mark Resolved'}
             </Button>
           )}
+          {selectedLog && (
+            <Button
+              variant="outlined"
+              color="error"
+              size="small"
+              disabled={deletingId === selectedLog.id}
+              onClick={() => setLogPendingDelete(selectedLog)}
+            >
+              {deletingId === selectedLog.id ? 'Clearing…' : 'Clear'}
+            </Button>
+          )}
           <Button variant="outlined" size="small" onClick={() => setSelectedLog(null)}>
             Close
           </Button>
         </DialogActions>
       </Dialog>
+
+      <ConfirmationDialog
+        open={Boolean(logPendingDelete)}
+        onClose={() => setLogPendingDelete(null)}
+        onConfirm={handleDelete}
+        title="Clear Error Log"
+        message="This permanently removes this error log entry. This cannot be undone."
+        severity="error"
+        confirmText={deletingId === logPendingDelete?.id ? 'Clearing…' : 'Clear'}
+      />
+
+      <ConfirmationDialog
+        open={clearAllConfirmOpen}
+        onClose={() => setClearAllConfirmOpen(false)}
+        onConfirm={handleClearAll}
+        title="Clear All Error Logs"
+        message="This permanently removes every error log entry and empties the underlying Laravel log file(s) on the server. This cannot be undone."
+        severity="error"
+        confirmText={clearingAll ? 'Clearing…' : 'Clear All'}
+      />
     </Box>
   );
 };

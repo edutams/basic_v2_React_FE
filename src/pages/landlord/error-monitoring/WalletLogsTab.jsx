@@ -27,14 +27,27 @@ import {
   InputLabel,
   TextField,
 } from '@mui/material';
-import { IconWallet, IconAlertTriangle, IconInfoCircle, IconClockHour4, IconX, IconSearch } from '@tabler/icons-react';
+import {
+  IconWallet,
+  IconAlertTriangle,
+  IconInfoCircle,
+  IconClockHour4,
+  IconX,
+  IconSearch,
+  IconExclamationCircle,
+  IconTrash,
+} from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import StatCard from '@/components/shared/StatCard';
+import ConfirmationDialog from '@/components/shared/ConfirmationDialog';
+import useNotification from '@/hooks/useNotification';
 import {
   fetchWalletLogs,
   fetchWalletLogSchools,
   fetchWalletLogStatistics,
+  deleteWalletLog,
+  clearWalletLogs,
 } from '@/api/landlord/errorMonitoring/walletLogApi';
 
 dayjs.extend(relativeTime);
@@ -60,6 +73,8 @@ const LevelChip = ({ level }) => (
 );
 
 const WalletLogsTab = () => {
+  const notify = useNotification();
+
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -83,6 +98,10 @@ const WalletLogsTab = () => {
   const [statsLoading, setStatsLoading] = useState(true);
 
   const [selectedLog, setSelectedLog] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [clearingAll, setClearingAll] = useState(false);
+  const [logPendingDelete, setLogPendingDelete] = useState(null);
+  const [clearAllConfirmOpen, setClearAllConfirmOpen] = useState(false);
 
   useEffect(() => {
     fetchWalletLogSchools()
@@ -153,6 +172,41 @@ const WalletLogsTab = () => {
     e.preventDefault();
     setPage(0);
     setSearch(searchInput.trim());
+  };
+
+  const handleDelete = async () => {
+    if (!logPendingDelete) return;
+
+    setDeletingId(logPendingDelete.id);
+    try {
+      await deleteWalletLog(logPendingDelete.id);
+      notify.success('Wallet log entry cleared.');
+      setSelectedLog(null);
+      await Promise.all([loadLogs(), loadStats()]);
+    } catch (err) {
+      notify.error('Failed to clear this wallet log entry.');
+      console.error(err);
+    } finally {
+      setDeletingId(null);
+      setLogPendingDelete(null);
+    }
+  };
+
+  const handleClearAll = async () => {
+    setClearingAll(true);
+    try {
+      await clearWalletLogs();
+      notify.success('All wallet logs cleared.');
+      setSelectedLog(null);
+      setPage(0);
+      await Promise.all([loadLogs(), loadStats()]);
+    } catch (err) {
+      notify.error('Failed to clear all wallet logs.');
+      console.error(err);
+    } finally {
+      setClearingAll(false);
+      setClearAllConfirmOpen(false);
+    }
   };
 
   const lastSeenLabel = useMemo(
@@ -266,6 +320,18 @@ const WalletLogsTab = () => {
               </span>
             </Tooltip>
           </Box>
+
+          <Button
+            variant="outlined"
+            color="error"
+            size="small"
+            startIcon={<IconTrash size={16} />}
+            disabled={clearingAll || total === 0}
+            onClick={() => setClearAllConfirmOpen(true)}
+            sx={{ ml: 'auto' }}
+          >
+            {clearingAll ? 'Clearing…' : 'Clear All'}
+          </Button>
         </Box>
 
         {loading ? (
@@ -286,13 +352,16 @@ const WalletLogsTab = () => {
                     <TableCell sx={{ minWidth: 90, fontWeight: 700, py: 0.5 }}>Level</TableCell>
                     <TableCell sx={{ minWidth: 320, fontWeight: 700, py: 0.5 }}>Message</TableCell>
                     <TableCell sx={{ minWidth: 140, fontWeight: 700, py: 0.5 }}>When</TableCell>
+                    <TableCell align="center" sx={{ width: 90, minWidth: 90, fontWeight: 700, py: 0.5 }}>
+                      Actions
+                    </TableCell>
                   </TableRow>
                 </TableHead>
 
                 <TableBody>
                   {logs.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
+                      <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
                         <Alert severity="info" sx={{ justifyContent: 'center' }}>
                           No wallet activity found matching the current filters.
                         </Alert>
@@ -300,7 +369,7 @@ const WalletLogsTab = () => {
                     </TableRow>
                   ) : (
                     logs.map((log, index) => (
-                      <TableRow key={`${log.timestamp}-${index}`} hover onClick={() => setSelectedLog(log)} sx={{ cursor: 'pointer' }}>
+                      <TableRow key={log.id || `${log.timestamp}-${index}`} hover>
                         <TableCell sx={{ py: 0.5 }}>
                           <Typography variant="body2" fontWeight={600}>
                             {log.school || '—'}
@@ -325,6 +394,25 @@ const WalletLogsTab = () => {
                             <Typography variant="caption">
                               {log.timestamp ? dayjs(log.timestamp).fromNow() : '—'}
                             </Typography>
+                          </Tooltip>
+                        </TableCell>
+
+                        <TableCell align="center" sx={{ py: 0.5 }}>
+                          <Tooltip title="View details">
+                            <IconButton size="small" onClick={() => setSelectedLog(log)}>
+                              <IconExclamationCircle size={18} color="#6B7280" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Clear">
+                            <span>
+                              <IconButton
+                                size="small"
+                                disabled={deletingId === log.id}
+                                onClick={() => setLogPendingDelete(log)}
+                              >
+                                <IconTrash size={18} color="#DC2626" />
+                              </IconButton>
+                            </span>
                           </Tooltip>
                         </TableCell>
                       </TableRow>
@@ -408,11 +496,42 @@ const WalletLogsTab = () => {
           )}
         </DialogContent>
         <DialogActions>
+          {selectedLog && (
+            <Button
+              variant="outlined"
+              color="error"
+              size="small"
+              disabled={deletingId === selectedLog.id}
+              onClick={() => setLogPendingDelete(selectedLog)}
+            >
+              {deletingId === selectedLog.id ? 'Clearing…' : 'Clear'}
+            </Button>
+          )}
           <Button variant="outlined" size="small" onClick={() => setSelectedLog(null)}>
             Close
           </Button>
         </DialogActions>
       </Dialog>
+
+      <ConfirmationDialog
+        open={Boolean(logPendingDelete)}
+        onClose={() => setLogPendingDelete(null)}
+        onConfirm={handleDelete}
+        title="Clear Wallet Log Entry"
+        message="This permanently removes this wallet log entry. This cannot be undone."
+        severity="error"
+        confirmText={deletingId === logPendingDelete?.id ? 'Clearing…' : 'Clear'}
+      />
+
+      <ConfirmationDialog
+        open={clearAllConfirmOpen}
+        onClose={() => setClearAllConfirmOpen(false)}
+        onConfirm={handleClearAll}
+        title="Clear All Wallet Logs"
+        message="This permanently empties the wallet log file. This cannot be undone."
+        severity="error"
+        confirmText={clearingAll ? 'Clearing…' : 'Clear All'}
+      />
     </Box>
   );
 };

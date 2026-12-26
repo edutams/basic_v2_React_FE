@@ -24,3 +24,13 @@ export const resolveErrorLog = async (id) => {
   const res = await api.post(`/v1/landlord/monitoring/error-logs/${id}/resolve`);
   return res.data;
 };
+
+export const deleteErrorLog = async (id) => {
+  const res = await api.delete(`/v1/landlord/monitoring/error-logs/${id}`);
+  return res.data;
+};
+
+export const clearErrorLogs = async () => {
+  const res = await api.delete('/v1/landlord/monitoring/error-logs');
+  return res.data;
+};

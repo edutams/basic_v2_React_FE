@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useEffect, useContext } from 'react';
-import { encodeLinkParams } from '@/utils/scoreLinks';
+import React, { useState, useMemo, useEffect, useContext, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { encodeLinkParams, decodeLinkParams } from '@/utils/scoreLinks';
 import PageContainer from '@/components/container/PageContainer';
 import Breadcrumb from '@/layouts/landlord/shared/breadcrumb/Breadcrumb';
 import ParentCard from '@/components/shared/ParentCard';
@@ -94,6 +95,13 @@ const ClassLedger = () => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
   const { impersonateStudent } = useContext(TenantAuthContext);
+  const [searchParams] = useSearchParams();
+  // Arriving here with a specific student in mind (e.g. "View Full Ledger"
+  // on a learner's profile) — jump straight to their class/arm instead of
+  // whatever the page would otherwise auto-select, then open their Student
+  // Ledger modal the moment their row shows up in the table.
+  const deepLink = decodeLinkParams(searchParams.get('t'));
+  const deepLinkHandledRef = useRef(false);
   const [isFeeModalOpen, setIsFeeModalOpen] = useState(false);
   const [chartTitle, setChartTitle] = useState('');
   const [chartType, setChartType] = useState('bar');
@@ -386,6 +394,29 @@ const ClassLedger = () => {
     }
   };
 
+  // Deep-link from elsewhere (e.g. a learner's profile "View Full Ledger")
+  // — jump straight to that student's own programme/class instead of
+  // whichever one would otherwise get auto-selected first.
+  useEffect(() => {
+    if (!deepLink.programme_id || !deepLink.class_arm_id) {
+      return;
+    }
+
+    setProgramme(deepLink.programme_id);
+    fetchClassAndArmsByProgramme(deepLink.programme_id)
+      .then((classesRes) => {
+        const mapped = classesRes.data.map((c) => ({
+          value: c.class_arm_id,
+          label: c.class_code,
+          class_arm_names: c.class_arm_names,
+        }));
+        setClasses(mapped);
+        setClassLevel(deepLink.class_arm_id);
+      })
+      .catch((err) => console.error('Failed to fetch classes for deep link', err));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Auto-select first Programme
   useEffect(() => {
     if (programmes.length > 0 && !programme) {
@@ -421,6 +452,23 @@ const ClassLedger = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [programme, classLevel, sessionId, termId, paymentStatusFilter]);
+
+  // Once the deep-linked student's own class ledger has loaded, open their
+  // Student Ledger modal automatically — the same action the 3-dot menu's
+  // "Student Ledger" item triggers, just fired for them instead of waiting
+  // for a click.
+  useEffect(() => {
+    if (!deepLink.user_id || deepLinkHandledRef.current || ledgerData.length === 0) {
+      return;
+    }
+    const match = ledgerData.find((row) => String(row.user_id) === String(deepLink.user_id));
+    if (match) {
+      deepLinkHandledRef.current = true;
+      setSelectedStudentForLedger(match);
+      setIsLedgerModalOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ledgerData]);
 
   useEffect(() => {
     if (programme && classLevel && ledgerData.length > 0) {

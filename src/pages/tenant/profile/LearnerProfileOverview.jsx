@@ -22,6 +22,7 @@ import {
   TableRow,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { encodeLinkParams } from '@/utils/scoreLinks';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -179,6 +180,7 @@ const LearnerProfileOverview = ({ learnerId }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedTermIndex, setSelectedTermIndex] = useState(0);
 
   useEffect(() => {
     if (!learnerId) {
@@ -235,20 +237,41 @@ const LearnerProfileOverview = ({ learnerId }) => {
           </Typography>
         </Stack>
         <Grid container spacing={2}>
+          {/* Identity sidebar skeleton — shaped like the real card */}
           <Grid size={{ xs: 12, md: 3.2 }}>
-            <SurfaceCard>
-              <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
+            <SurfaceCard sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Stack direction="row" spacing={1.5} alignItems="center">
                 <Skeleton variant="circular" width={64} height={64} />
                 <Box sx={{ flex: 1 }}>
                   <Skeleton variant="text" width="70%" height={24} />
-                  <Skeleton variant="text" width="40%" height={18} />
+                  <Skeleton variant="rounded" width="50%" height={18} sx={{ mt: 0.5, borderRadius: '10px' }} />
                 </Box>
               </Stack>
-              {[...Array(4)].map((_, i) => (
-                <Skeleton key={i} variant="text" height={22} sx={{ mb: 0.5 }} />
-              ))}
+              <Box>
+                {[...Array(4)].map((_, i) => (
+                  <Stack key={i} direction="row" justifyContent="space-between" sx={{ py: 0.6 }}>
+                    <Skeleton variant="text" width="40%" height={18} />
+                    <Skeleton variant="text" width="30%" height={18} />
+                  </Stack>
+                ))}
+              </Box>
+              <Box>
+                <Skeleton variant="rounded" height={32} sx={{ borderRadius: '8px', mb: 1.25 }} />
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                  <Skeleton variant="circular" width={30} height={30} />
+                  <Skeleton variant="text" width="60%" height={20} />
+                </Stack>
+              </Box>
+              <Skeleton variant="rounded" height={36} sx={{ borderRadius: '10px' }} />
+              <Stack spacing={1}>
+                {[...Array(4)].map((_, i) => (
+                  <Skeleton key={i} variant="rounded" height={50} sx={{ borderRadius: '10px' }} />
+                ))}
+              </Stack>
             </SurfaceCard>
           </Grid>
+
+          {/* Right column skeleton — same layout as the real content */}
           <Grid size={{ xs: 12, md: 8.8 }}>
             <Grid container spacing={1.5}>
               {[...Array(4)].map((_, i) => (
@@ -256,11 +279,80 @@ const LearnerProfileOverview = ({ learnerId }) => {
                   <Skeleton variant="rounded" height={90} sx={{ borderRadius: '12px' }} />
                 </Grid>
               ))}
-              {[...Array(2)].map((_, i) => (
-                <Grid key={i} size={{ xs: 12, md: 6 }}>
-                  <Skeleton variant="rounded" height={220} sx={{ borderRadius: '14px' }} />
-                </Grid>
-              ))}
+
+              <Grid size={{ xs: 12, md: 5 }}>
+                <SurfaceCard>
+                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 1.75 }}>
+                    <Skeleton variant="text" width="45%" height={24} />
+                    <Skeleton variant="rounded" width={90} height={30} sx={{ borderRadius: '8px' }} />
+                  </Stack>
+                  {[...Array(4)].map((_, i) => (
+                    <Skeleton key={i} variant="text" height={28} sx={{ mb: 0.5 }} />
+                  ))}
+                </SurfaceCard>
+              </Grid>
+              <Grid size={{ xs: 12, md: 7 }}>
+                <SurfaceCard>
+                  <Skeleton variant="text" width="35%" height={24} sx={{ mb: 1.75 }} />
+                  <Grid container spacing={1.5}>
+                    {[...Array(3)].map((_, i) => (
+                      <Grid key={i} size={{ xs: 12, sm: 4 }}>
+                        <Skeleton variant="rounded" height={90} sx={{ borderRadius: '10px' }} />
+                      </Grid>
+                    ))}
+                  </Grid>
+                </SurfaceCard>
+              </Grid>
+
+              <Grid size={{ xs: 12, md: 5 }}>
+                <SurfaceCard>
+                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 1.75 }}>
+                    <Skeleton variant="text" width="60%" height={24} />
+                    <Skeleton variant="rounded" width={50} height={22} sx={{ borderRadius: '999px' }} />
+                  </Stack>
+                  <Skeleton variant="rounded" height={110} sx={{ borderRadius: '8px' }} />
+                </SurfaceCard>
+              </Grid>
+              <Grid size={{ xs: 12, md: 7 }}>
+                <SurfaceCard>
+                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 1.75 }}>
+                    <Skeleton variant="text" width="35%" height={24} />
+                    <Skeleton variant="text" width="25%" height={20} />
+                  </Stack>
+                  {[...Array(3)].map((_, i) => (
+                    <Skeleton key={i} variant="text" height={26} sx={{ mb: 0.5 }} />
+                  ))}
+                  <Stack direction="row" spacing={1.25} sx={{ mt: 1.75 }}>
+                    <Skeleton variant="rounded" width={110} height={34} sx={{ borderRadius: '10px' }} />
+                    <Skeleton variant="rounded" width={160} height={34} sx={{ borderRadius: '10px' }} />
+                  </Stack>
+                </SurfaceCard>
+              </Grid>
+
+              <Grid size={{ xs: 12, md: 5 }}>
+                <SurfaceCard>
+                  <Stack direction="row" justifyContent="space-between" sx={{ mb: 1.75 }}>
+                    <Skeleton variant="text" width="55%" height={24} />
+                    <Skeleton variant="rounded" width={110} height={22} sx={{ borderRadius: '999px' }} />
+                  </Stack>
+                  <Grid container spacing={0.5}>
+                    {[...Array(6)].map((_, i) => (
+                      <Grid size={{ xs: 6 }} key={i}>
+                        <Skeleton variant="text" height={24} />
+                      </Grid>
+                    ))}
+                  </Grid>
+                </SurfaceCard>
+              </Grid>
+              <Grid size={{ xs: 12, md: 7 }}>
+                <SurfaceCard>
+                  <Skeleton variant="text" width="30%" height={24} sx={{ mb: 0.5 }} />
+                  <Skeleton variant="text" width="55%" height={16} sx={{ mb: 1.5 }} />
+                  {[...Array(4)].map((_, i) => (
+                    <Skeleton key={i} variant="text" height={26} sx={{ mb: 0.5 }} />
+                  ))}
+                </SurfaceCard>
+              </Grid>
             </Grid>
           </Grid>
         </Grid>
@@ -273,30 +365,34 @@ const LearnerProfileOverview = ({ learnerId }) => {
     ? Math.max(...d.attendance_trend.map((w) => w.pct))
     : 100;
 
-  const scored = d.results.filter((r) => r.total !== null && r.total !== undefined);
+  const resultTerms = d.recent_results_by_term || [];
+  const selectedTerm = resultTerms[selectedTermIndex] || resultTerms[0] || null;
+  const selectedTermSubjects = selectedTerm?.subjects || [];
+
+  const scored = selectedTermSubjects.filter((r) => r.total !== null && r.total !== undefined);
   const strongest = scored.length ? scored.reduce((a, b) => (b.total > a.total ? b : a)) : null;
   const weakest = scored.length ? scored.reduce((a, b) => (b.total < a.total ? b : a)) : null;
   const averageBand = d.overall_average !== null ? bandFor(d.overall_average) : null;
 
   const insights = [];
   if (d.overall_average !== null) {
-    insights.push(`Overall average of ${d.overall_average}% this term.`);
+    insights.push(`Overall average of ${d.overall_average}% across all terms.`);
   }
   if (strongest) {
-    insights.push(`Strongest in ${strongest.subject} (${strongest.total}%).`);
+    insights.push(`Strongest in ${strongest.subject} (${strongest.total}%) in ${selectedTerm?.label || 'the selected term'}.`);
   }
   if (weakest && weakest.subject !== strongest?.subject) {
-    insights.push(`Can improve in ${weakest.subject} (${weakest.total}%).`);
+    insights.push(`Can improve in ${weakest.subject} (${weakest.total}%) in ${selectedTerm?.label || 'the selected term'}.`);
   }
   if (d.attendance_pct !== null) {
     insights.push(
       d.attendance_pct >= 90
-        ? `Excellent attendance (${d.attendance_pct}%).`
-        : `Attendance is ${d.attendance_pct}% this term.`,
+        ? `Excellent attendance (${d.attendance_pct}%) across all terms.`
+        : `Attendance is ${d.attendance_pct}% across all terms.`,
     );
   }
   if (!insights.length) {
-    insights.push('No results or attendance recorded yet this term.');
+    insights.push('No results or attendance recorded yet.');
   }
 
   const recommendations = [];
@@ -311,6 +407,42 @@ const LearnerProfileOverview = ({ learnerId }) => {
   if (!recommendations.length) {
     recommendations.push('No recommendations available yet — check back once results are recorded.');
   }
+
+  const goToResult = (registrationId) => {
+    if (!registrationId) return;
+    const token = encodeLinkParams({ student_registration_id: registrationId });
+    navigate(`/result-student_dossier?t=${token}`);
+  };
+
+  const goToLedger = () => {
+    const token = encodeLinkParams({
+      programme_id: d.programme_id,
+      class_arm_id: d.class_arm_id,
+      user_id: d.user_id,
+    });
+    navigate(`/class-ledger?t=${token}`);
+  };
+
+  const goToCashPost = () => {
+    // current_invoice_number can legitimately be 0 — only bail when there's
+    // genuinely no invoice at all (null/undefined).
+    if (d.current_invoice_number == null) return;
+    const token = encodeLinkParams({ invoiceId: d.current_invoice_number, user_id: d.user_id });
+    window.open(`/class-ledger/cash-post?t=${token}`, '_blank');
+  };
+
+  const goToPayInvoice = () => {
+    if (d.current_invoice_number == null) return;
+    const token = encodeLinkParams({ invoiceId: d.current_invoice_number, user_id: d.user_id });
+    window.open(`/class-ledger/pay-invoice?t=${token}`, '_blank');
+  };
+
+  const goToMessageParent = () => {
+    const primaryGuardian = d.guardians?.[0];
+    if (!primaryGuardian) return;
+    const token = encodeLinkParams({ recipient_id: primaryGuardian.user_id });
+    navigate(`/communications?t=${token}`);
+  };
 
   return (
     <Box>
@@ -429,14 +561,22 @@ const LearnerProfileOverview = ({ learnerId }) => {
             <Button
               variant="outlined"
               startIcon={<IconMessageCircle size={16} />}
+              onClick={goToMessageParent}
+              disabled={!d.guardians?.length}
               sx={{
                 borderRadius: '10px',
                 textTransform: 'none',
                 fontWeight: 700,
                 fontSize: 13,
+                borderWidth: '1.5px',
                 borderColor: HUE.purple,
                 color: HUE.purple,
-                '&:hover': { borderColor: HUE.purple, bgcolor: '#F5F3FF' },
+                '&:hover': {
+                  borderWidth: '1.5px',
+                  borderColor: HUE.purple,
+                  bgcolor: HUE.purple,
+                  color: '#fff',
+                },
               }}
             >
               Message Parent
@@ -500,7 +640,7 @@ const LearnerProfileOverview = ({ learnerId }) => {
                 icon={IconChartBar}
                 colorIndex={2}
                 label="Academic Performance"
-                subtitle="Overall Average (This Term)"
+                subtitle="Overall Average (All Terms)"
                 count={d.overall_average !== null ? `${d.overall_average}%` : '—'}
                 countFontSize={22}
                 reserveProgressRow={false}
@@ -512,7 +652,7 @@ const LearnerProfileOverview = ({ learnerId }) => {
                 icon={IconCalendarCheck}
                 colorIndex={1}
                 label="Attendance"
-                subtitle="This Term"
+                subtitle="All Terms"
                 count={d.attendance_pct !== null ? `${d.attendance_pct}%` : '—'}
                 countFontSize={22}
                 reserveProgressRow={false}
@@ -552,28 +692,33 @@ const LearnerProfileOverview = ({ learnerId }) => {
                   color={HUE.amber}
                   title="Recent Result"
                   right={
-                    <Select
-                      size="small"
-                      value="current"
-                      sx={{
-                        fontSize: 12,
-                        height: 30,
-                        '& .MuiSelect-select': { py: 0.5, px: 1.25 },
-                      }}
-                    >
-                      <MenuItem value="current" sx={{ fontSize: 12 }}>
-                        Current Term
-                      </MenuItem>
-                    </Select>
+                    resultTerms.length > 0 && (
+                      <Select
+                        size="small"
+                        value={selectedTermIndex}
+                        onChange={(e) => setSelectedTermIndex(Number(e.target.value))}
+                        sx={{
+                          fontSize: 12,
+                          height: 30,
+                          '& .MuiSelect-select': { py: 0.5, px: 1.25 },
+                        }}
+                      >
+                        {resultTerms.map((t, i) => (
+                          <MenuItem key={t.session_term_id} value={i} sx={{ fontSize: 12 }}>
+                            {t.label}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    )
                   }
                 />
-                {d.results.length === 0 ? (
+                {selectedTermSubjects.length === 0 ? (
                   <Typography sx={{ fontSize: 12.5, color: '#9CA3AF', py: 2, textAlign: 'center' }}>
-                    No results recorded yet this term.
+                    No results recorded yet for {selectedTerm?.label || 'this term'}.
                   </Typography>
                 ) : (
-                  <TableContainer>
-                    <Table size="small">
+                  <TableContainer sx={{ maxHeight: 320, overflow: 'auto' }}>
+                    <Table size="small" stickyHeader>
                       <TableHead>
                         <TableRow>
                           {['Subject', 'CA (30)', 'Exam (70)', 'Total (100)', 'Grade'].map((h) => (
@@ -584,7 +729,7 @@ const LearnerProfileOverview = ({ learnerId }) => {
                         </TableRow>
                       </TableHead>
                       <TableBody>
-                        {d.results.map((r) => (
+                        {selectedTermSubjects.map((r) => (
                           <TableRow key={r.subject}>
                             <TableCell sx={{ fontSize: 12.5, fontWeight: 600, px: 0.75 }}>{r.subject}</TableCell>
                             <TableCell sx={{ fontSize: 12.5, px: 0.75 }}>{r.ca ?? '–'}</TableCell>
@@ -600,7 +745,9 @@ const LearnerProfileOverview = ({ learnerId }) => {
                   </TableContainer>
                 )}
                 <Box sx={{ mt: 1.5 }}>
-                  <ViewLink>View Full Result</ViewLink>
+                  <ViewLink onClick={() => goToResult(selectedTerm?.registration_id)}>
+                    View Full Result
+                  </ViewLink>
                 </Box>
               </SurfaceCard>
             </Grid>
@@ -649,7 +796,7 @@ const LearnerProfileOverview = ({ learnerId }) => {
                     </Box>
                   </Grid>
                   <Grid size={{ xs: 12, sm: 4 }}>
-                    <Box sx={{ p: 0.5 }}>
+                    <Box sx={{ bgcolor: '#fff', borderRadius: '10px', p: 1.5, height: '100%' }}>
                       <Typography sx={{ fontSize: 12, fontWeight: 800, color: '#111827', mb: 1 }}>
                         Key Insights
                       </Typography>
@@ -659,14 +806,14 @@ const LearnerProfileOverview = ({ learnerId }) => {
                             <Box sx={{ color: HUE.green, mt: '1px' }}>
                               <IconCircleCheck size={13} />
                             </Box>
-                            <Typography sx={{ fontSize: 11.5, color: '#374151', lineHeight: 1.35 }}>{t}</Typography>
+                            <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: '#374151', lineHeight: 1.35 }}>{t}</Typography>
                           </Stack>
                         ))}
                       </Stack>
                     </Box>
                   </Grid>
                   <Grid size={{ xs: 12, sm: 4 }}>
-                    <Box sx={{ bgcolor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', p: 1.5 }}>
+                    <Box sx={{ bgcolor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', p: 1.5, height: '100%' }}>
                       <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mb: 1 }}>
                         <IconBulb size={15} color={HUE.amber} />
                         <Typography sx={{ fontSize: 12, fontWeight: 800, color: '#92400E' }}>
@@ -675,7 +822,7 @@ const LearnerProfileOverview = ({ learnerId }) => {
                       </Stack>
                       <Stack spacing={0.6} component="ul" sx={{ pl: 2, m: 0 }}>
                         {recommendations.map((t) => (
-                          <Typography key={t} component="li" sx={{ fontSize: 11.5, color: '#78350F', lineHeight: 1.35 }}>
+                          <Typography key={t} component="li" sx={{ fontSize: 11.5, fontWeight: 700, color: '#78350F', lineHeight: 1.35 }}>
                             {t}
                           </Typography>
                         ))}
@@ -692,7 +839,7 @@ const LearnerProfileOverview = ({ learnerId }) => {
                 <CardHeader
                   icon={IconChartBar}
                   color={HUE.blue}
-                  title="Attendance Trend (This Term)"
+                  title="Attendance Trend (All Terms)"
                   right={
                     d.attendance_pct !== null && (
                       <Chip
@@ -705,12 +852,12 @@ const LearnerProfileOverview = ({ learnerId }) => {
                 />
                 {d.attendance_trend.length === 0 ? (
                   <Typography sx={{ fontSize: 12.5, color: '#9CA3AF', py: 2, textAlign: 'center' }}>
-                    No attendance recorded yet this term.
+                    No attendance recorded yet.
                   </Typography>
                 ) : (
                   <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 110, px: 0.5 }}>
                     {d.attendance_trend.map((w) => (
-                      <Box key={w.week} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                      <Box key={w.week} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
                         <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: '#374151', mb: 0.5 }}>
                           {w.pct}%
                         </Typography>
@@ -723,7 +870,11 @@ const LearnerProfileOverview = ({ learnerId }) => {
                             bgcolor: w.pct < 95 ? '#FBBF24' : HUE.green,
                           }}
                         />
-                        <Typography sx={{ fontSize: 10.5, color: '#9CA3AF', mt: 0.5, fontWeight: 600 }}>
+                        <Typography
+                          noWrap
+                          title={w.week}
+                          sx={{ fontSize: 9.5, color: '#9CA3AF', mt: 0.5, fontWeight: 600, maxWidth: '100%', textAlign: 'center' }}
+                        >
                           {w.week}
                         </Typography>
                       </Box>
@@ -739,7 +890,7 @@ const LearnerProfileOverview = ({ learnerId }) => {
                   icon={IconClipboardList}
                   color={HUE.purple}
                   title="Financial Ledger"
-                  right={<ViewLink>View Full Ledger</ViewLink>}
+                  right={<ViewLink onClick={goToLedger}>View Full Ledger</ViewLink>}
                 />
                 {d.ledger.length === 0 ? (
                   <Typography sx={{ fontSize: 12.5, color: '#9CA3AF', py: 2, textAlign: 'center' }}>
@@ -783,6 +934,8 @@ const LearnerProfileOverview = ({ learnerId }) => {
                   <Button
                     variant="outlined"
                     startIcon={<IconCash size={16} />}
+                    onClick={goToCashPost}
+                    disabled={d.current_invoice_number == null}
                     sx={{
                       borderRadius: '10px',
                       textTransform: 'none',
@@ -797,6 +950,8 @@ const LearnerProfileOverview = ({ learnerId }) => {
                   <Button
                     variant="contained"
                     startIcon={<IconCreditCard size={16} />}
+                    onClick={goToPayInvoice}
+                    disabled={d.current_invoice_number == null}
                     sx={{
                       borderRadius: '10px',
                       textTransform: 'none',
@@ -894,7 +1049,9 @@ const LearnerProfileOverview = ({ learnerId }) => {
                               />
                             </TableCell>
                             <TableCell sx={{ px: 0.75 }}>
-                              <ViewLink>View Result</ViewLink>
+                              <ViewLink onClick={() => goToResult(row.registration_id)}>
+                                View Result
+                              </ViewLink>
                             </TableCell>
                           </TableRow>
                         ))}

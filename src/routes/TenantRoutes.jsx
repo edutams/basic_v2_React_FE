@@ -222,6 +222,7 @@ const BroadsheetPage = Loadable(lazy(() => import('@/pages/tenant/result/Broadsh
 const SummarySheetPage = Loadable(lazy(() => import('@/pages/tenant/result/SummarySheetPage')));
 const ReportSheetPage = Loadable(lazy(() => import('@/pages/tenant/result/ReportSheetPage')));
 const ClassDossierPage = Loadable(lazy(() => import('@/pages/tenant/result/ClassDossierPage')));
+const StudentDossierPage = Loadable(lazy(() => import('@/pages/tenant/result/StudentDossierPage')));
 const ReportCardPage = Loadable(lazy(() => import('@/pages/tenant/result/ReportCardPage')));
 const WardReportCardPage = Loadable(lazy(() => import('@/pages/tenant/result/WardReportCardPage')));
 const CommentBankPage = Loadable(lazy(() => import('@/pages/tenant/result/CommentBankPage')));
@@ -835,6 +836,14 @@ const TenantRoutes = [
         element: (
           <TenantProtectedRoute permission="result.view_dossier">
             <ClassDossierPage />
+          </TenantProtectedRoute>
+        ),
+      },
+      {
+        path: 'result-student_dossier',
+        element: (
+          <TenantProtectedRoute permission="result.view_dossier">
+            <StudentDossierPage />
           </TenantProtectedRoute>
         ),
       },

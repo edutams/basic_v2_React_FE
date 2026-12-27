@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Box, Grid, Typography, Paper, TextField, List, ListItemAvatar, ListItemText, ListItemButton,
   Avatar, Chip, IconButton, InputAdornment, Snackbar, Alert, CircularProgress, useTheme, Divider, Button,
@@ -8,6 +9,7 @@ import { IconSend, IconSearch, IconTrash, IconPaperclip, IconPencilPlus, IconCor
 import communicationApi from '@/api/tenant/communication/communicationApi';
 import { useTenantAuth } from '@/hooks/useTenantAuth';
 import { getEcho, leaveChannel } from '@/utils/echo';
+import { decodeLinkParams } from '@/utils/scoreLinks';
 
 const stripHtml = (s = '') => String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || 'Attachment';
 
@@ -41,6 +43,9 @@ const ChatTab = () => {
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const bottomRef = useRef(null);
   const fileRef = useRef(null);
+  const [searchParams] = useSearchParams();
+  const deepLinkUserId = decodeLinkParams(searchParams.get('t')).recipient_id;
+  const deepLinkHandled = useRef(false);
 
   const showSnack = (message, severity = 'success') => setSnackbar({ open: true, message, severity });
 
@@ -58,7 +63,31 @@ const ChatTab = () => {
     }
   }, []);
 
-  useEffect(() => { loadUsers(); }, [loadUsers]);
+  useEffect(() => {
+    if (deepLinkUserId) {
+      setShowAllUsers(true);
+      loadUsers('', true);
+    } else {
+      loadUsers();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Arriving here from another page (e.g. "Message Parent" on a learner's
+  // profile) with a specific recipient in mind — open that conversation
+  // the moment it shows up in the directory, instead of landing on an
+  // empty chat screen the person then has to search for themselves.
+  useEffect(() => {
+    if (!deepLinkUserId || deepLinkHandled.current || users.length === 0) {
+      return;
+    }
+    const match = users.find((u) => sameId(u.id, deepLinkUserId));
+    if (match) {
+      deepLinkHandled.current = true;
+      openChat(match);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [users, deepLinkUserId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });

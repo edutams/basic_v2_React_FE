@@ -61,6 +61,7 @@ const SubjectsTab = forwardRef(function SubjectsTab(
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const notify = (message, severity = 'success') => setSnackbar({ open: true, message, severity });
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [confirmApplyCompulsoryOpen, setConfirmApplyCompulsoryOpen] = useState(false);
 
   const pendingCount = useMemo(() => Object.keys(pendingChanges).length, [pendingChanges]);
 
@@ -267,11 +268,25 @@ const SubjectsTab = forwardRef(function SubjectsTab(
     await runSave();
   };
 
+  // Asks before staging anything — "compulsory" is driven by each
+  // subject's own status in Curriculum Setup, which can be wrong (e.g.
+  // every subject left at the DB default of "compulsory" because nobody
+  // explicitly marked the optional/trade ones). Catching that here, before
+  // a single checkbox gets touched, is what would have stopped the
+  // TASUESS incident (55 learners × all 30 subjects registered in one
+  // click, 2026-11-16) at the source instead of relying on the pending
+  // change count further down to be noticed.
+  const requestApplyCompulsoryToAll = () => {
+    if (compulsorySubjectIds.length === 0 || learners.length === 0) return;
+    setConfirmApplyCompulsoryOpen(true);
+  };
+
   // Registers every compulsory subject for every learner in one shot —
   // backs the sidebar's "Apply compulsory subjects to all learners" quick
   // action. Stages the change locally like every other toggle here; still
   // requires Save Selected to actually persist.
   const applyCompulsoryToAll = () => {
+    setConfirmApplyCompulsoryOpen(false);
     if (compulsorySubjectIds.length === 0 || learners.length === 0) return;
     setLearners((prev) =>
       prev.map((l) => ({
@@ -321,7 +336,7 @@ const SubjectsTab = forwardRef(function SubjectsTab(
   useImperativeHandle(ref, () => ({
     save: handleSaveSelected,
     refetch: fetchData,
-    applyCompulsoryToAll,
+    applyCompulsoryToAll: requestApplyCompulsoryToAll,
     copyChoices,
     learners,
     subjects,
@@ -491,6 +506,37 @@ const SubjectsTab = forwardRef(function SubjectsTab(
           <Button onClick={() => setConfirmSaveOpen(false)}>Cancel</Button>
           <Button variant="contained" onClick={confirmAndSave}>
             Yes, Save
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={confirmApplyCompulsoryOpen}
+        onClose={() => setConfirmApplyCompulsoryOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 700 }}>Apply Compulsory Subjects to All Learners?</DialogTitle>
+        <DialogContent>
+          {compulsorySubjectIds.length === subjects.length && subjects.length > 0 && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Every single subject in this list is currently marked "compulsory" in Curriculum
+              Setup — that's unusual and may mean some of these should actually be optional or
+              trade subjects. Double-check Curriculum Setup before continuing.
+            </Alert>
+          )}
+          <Typography variant="body2" color="text.secondary">
+            This will stage <strong>{compulsorySubjectIds.length}</strong> subject
+            {compulsorySubjectIds.length === 1 ? '' : 's'} as registered for all{' '}
+            <strong>{learners.length}</strong> learner{learners.length === 1 ? '' : 's'} in this
+            class — <strong>{compulsorySubjectIds.length * learners.length}</strong> registrations
+            in total. You'll still need to click Save Selected afterward to persist it.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConfirmApplyCompulsoryOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={applyCompulsoryToAll}>
+            Yes, Apply
           </Button>
         </DialogActions>
       </Dialog>

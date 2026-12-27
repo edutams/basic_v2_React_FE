@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useContext, useMemo } from 're
 import PageContainer from '@/components/container/PageContainer';
 import ParentCard from '@/components/shared/ParentCard';
 import { useNotification } from '@/hooks/useNotification';
+import { encodeLinkParams } from '@/utils/scoreLinks';
 import {
   IconEdit,
   IconTrash,
@@ -608,10 +609,10 @@ const LearnerManagement = () => {
 
   const handleGenerateReport = (row) => {
     // Reuses the existing, already-built Student Dossier report view rather
-    // than re-implementing report rendering here — it reads class_arm_id
-    // and session_term_id from the URL's query string, not router state.
+    // than re-implementing report rendering here — it reads
+    // student_registration_id from the URL's query string, not router state.
     const reg = row.current_registration;
-    if (!reg?.class_arm_id || !reg?.session_term_id) {
+    if (!reg?.id) {
       notify.error('This learner has no current-term registration to generate a report for');
       return;
     }
@@ -622,10 +623,9 @@ const LearnerManagement = () => {
 
   const handleConfirmGenerateReport = () => {
     const reg = reportTargetRow?.current_registration;
-    if (reg?.class_arm_id && reg?.session_term_id) {
-      navigate(
-        `/result-class_dossier?class_arm_id=${reg.class_arm_id}&session_term_id=${reg.session_term_id}`,
-      );
+    if (reg?.id) {
+      const token = encodeLinkParams({ student_registration_id: reg.id });
+      navigate(`/result-student_dossier?t=${token}`);
     }
     setGenerateReportConfirmOpen(false);
     setReportTargetRow(null);
@@ -662,8 +662,7 @@ const LearnerManagement = () => {
     const seen = new Set();
     selectedRows.forEach((row) => {
       const reg = row.current_registration;
-      if (reg?.class_arm_id && reg?.session_term_id)
-        seen.add(`${reg.class_arm_id}-${reg.session_term_id}`);
+      if (reg?.id) seen.add(reg.id);
     });
     return seen.size;
   }, [selectedRows]);
@@ -700,22 +699,16 @@ const LearnerManagement = () => {
   };
 
   const handleConfirmBulkGenerateReport = () => {
-    // The Dossier view opens a whole class-arm roster, not a single
-    // student — one tab per distinct arm+term among the selection, not one
-    // per learner, so the same roster doesn't open multiple times.
+    // One tab per selected learner's own result — not the whole class roster.
     const seen = new Set();
     let opened = 0;
     selectedRows.forEach((row) => {
       const reg = row.current_registration;
-      if (!reg?.class_arm_id || !reg?.session_term_id) return;
-      const key = `${reg.class_arm_id}-${reg.session_term_id}`;
-      if (seen.has(key)) return;
-      seen.add(key);
+      if (!reg?.id || seen.has(reg.id)) return;
+      seen.add(reg.id);
       opened += 1;
-      window.open(
-        `/result-class_dossier?class_arm_id=${reg.class_arm_id}&session_term_id=${reg.session_term_id}`,
-        '_blank',
-      );
+      const token = encodeLinkParams({ student_registration_id: reg.id });
+      window.open(`/result-student_dossier?t=${token}`, '_blank');
     });
     if (opened === 0) {
       notify.error('None of the selected learners have a current-term registration');
@@ -1813,8 +1806,7 @@ const LearnerManagement = () => {
         <DialogContent>
           <Typography>
             This will open <strong>{distinctReportTargets}</strong> new browser tab(s) — one per
-            distinct class/term among the selected learners — each showing that class's full report
-            roster.
+            selected learner, each showing just that learner's own result.
           </Typography>
         </DialogContent>
         <DialogActions>

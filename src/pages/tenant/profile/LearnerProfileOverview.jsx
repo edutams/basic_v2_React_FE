@@ -20,6 +20,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Tooltip,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { encodeLinkParams } from '@/utils/scoreLinks';
@@ -931,38 +932,58 @@ const LearnerProfileOverview = ({ learnerId }) => {
                   </TableContainer>
                 )}
                 <Stack direction="row" spacing={1.25} sx={{ mt: 1.75 }}>
-                  <Button
-                    variant="outlined"
-                    startIcon={<IconCash size={16} />}
-                    onClick={goToCashPost}
-                    disabled={d.current_invoice_number == null}
-                    sx={{
-                      borderRadius: '10px',
-                      textTransform: 'none',
-                      fontWeight: 700,
-                      fontSize: 12.5,
-                      borderColor: '#D1D5DB',
-                      color: '#374151',
-                    }}
+                  <Tooltip
+                    title={
+                      d.current_invoice_number == null
+                        ? 'No invoice for the current term yet — nothing to record a payment against.'
+                        : 'Record a cash/offline payment made by the parent toward the current invoice.'
+                    }
                   >
-                    Post Cash
-                  </Button>
-                  <Button
-                    variant="contained"
-                    startIcon={<IconCreditCard size={16} />}
-                    onClick={goToPayInvoice}
-                    disabled={d.current_invoice_number == null}
-                    sx={{
-                      borderRadius: '10px',
-                      textTransform: 'none',
-                      fontWeight: 700,
-                      fontSize: 12.5,
-                      bgcolor: HUE.green,
-                      '&:hover': { bgcolor: '#15803D' },
-                    }}
+                    <span>
+                      <Button
+                        variant="outlined"
+                        startIcon={<IconCash size={16} />}
+                        onClick={goToCashPost}
+                        disabled={d.current_invoice_number == null}
+                        sx={{
+                          borderRadius: '10px',
+                          textTransform: 'none',
+                          fontWeight: 700,
+                          fontSize: 12.5,
+                          borderColor: '#D1D5DB',
+                          color: '#374151',
+                        }}
+                      >
+                        Post Cash
+                      </Button>
+                    </span>
+                  </Tooltip>
+                  <Tooltip
+                    title={
+                      d.current_invoice_number == null
+                        ? 'No invoice for the current term yet — nothing to pay online.'
+                        : "See the fee breakdown and pay the current invoice online on the parent's behalf."
+                    }
                   >
-                    Make Online Payment
-                  </Button>
+                    <span>
+                      <Button
+                        variant="contained"
+                        startIcon={<IconCreditCard size={16} />}
+                        onClick={goToPayInvoice}
+                        disabled={d.current_invoice_number == null}
+                        sx={{
+                          borderRadius: '10px',
+                          textTransform: 'none',
+                          fontWeight: 700,
+                          fontSize: 12.5,
+                          bgcolor: HUE.green,
+                          '&:hover': { bgcolor: '#15803D' },
+                        }}
+                      >
+                        Make Online Payment
+                      </Button>
+                    </span>
+                  </Tooltip>
                 </Stack>
               </SurfaceCard>
             </Grid>

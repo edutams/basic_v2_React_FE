@@ -43,6 +43,7 @@ const ChatTab = () => {
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const bottomRef = useRef(null);
   const fileRef = useRef(null);
+  const draftInputRef = useRef(null);
   const [searchParams] = useSearchParams();
   const deepLinkUserId = decodeLinkParams(searchParams.get('t')).recipient_id;
   const deepLinkHandled = useRef(false);
@@ -92,6 +93,15 @@ const ChatTab = () => {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Opening a conversation should leave the composer ready to type
+  // immediately — most relevant for the deep-linked "Message Parent" case,
+  // but just as true for picking a conversation by hand.
+  useEffect(() => {
+    if (receiver) {
+      draftInputRef.current?.focus();
+    }
+  }, [receiver]);
 
   const openChat = async (u) => {
     setReceiver(u);
@@ -401,6 +411,7 @@ const ChatTab = () => {
                     <TextField
                       fullWidth
                       size="small"
+                      inputRef={draftInputRef}
                       placeholder={replyTo ? 'Type a reply…' : 'Type a message…'}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}

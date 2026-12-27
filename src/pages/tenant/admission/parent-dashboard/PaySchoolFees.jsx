@@ -47,6 +47,7 @@ import { fetchParentPayments } from '@/api/tenant/bursary/classLedger';
 import { createPendingPayment } from '@/api/tenant/bursary/bursaryPayment';
 import { makePayment } from '@/utils/paymentGateway';
 import { useNotification } from '@/hooks/useNotification';
+import { useTenantAuth } from '@/hooks/useTenantAuth';
 import PaidWardCard from '@/components/tenant/bursary/PaidWardCard';
 import { decodeLinkParams } from '@/utils/scoreLinks';
 import FeeListCard, {
@@ -385,6 +386,7 @@ const PageSkeleton = () => (
 const PaySchoolFees = () => {
   const navigate = useNavigate();
   const notify = useNotification();
+  const { user } = useTenantAuth();
   const [searchParams] = useSearchParams();
   // Set when this page is reached via a specific ward's own "Fund Wallet"
   // button (my-wards.jsx) — narrows everything below to just that ward's
@@ -583,7 +585,12 @@ const PaySchoolFees = () => {
     setError('');
     try {
       const payload = buildSchedulePayload(wardIds);
-      const res = await createPendingPayment({ schedules: payload });
+      // A batch spanning more than one ward has no single ward it can
+      // default to — the backend now rejects that ambiguity outright, so
+      // whenever "Pay All" bundles multiple wards together, bill it from
+      // the guardian's own wallet instead of guessing one ward's.
+      const payerUserId = wardIds.length > 1 ? user?.id : undefined;
+      const res = await createPendingPayment({ schedules: payload, payer_user_id: payerUserId });
       if (res?.success) {
         const paymentData = res.data || [];
         if (paymentData.length === 0) {

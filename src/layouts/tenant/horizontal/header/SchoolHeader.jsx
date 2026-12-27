@@ -159,7 +159,7 @@ const SchoolHeader = () => {
                 )}
               </Stack>
             )}
-            <Search />
+            {/* <Search /> */}
           </Stack>
         ) : null}
         {lgUp ? <SchoolNavigation /> : null}
@@ -257,7 +257,7 @@ const SchoolHeader = () => {
                 <Box display="flex" gap={1}>
                   <Notifications />
                   <Language />
-                  <Search />
+                  {/* <Search /> */}
                 </Box>
                 <IconButton color="inherit" onClick={() => setIsVisible(!isVisible)}>
                   <IconX size="21" />

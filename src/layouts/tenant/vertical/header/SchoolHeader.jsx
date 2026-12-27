@@ -135,7 +135,7 @@ const SchoolHeader = () => {
 
         {lgUp ? (
           <Stack direction="row" spacing={2} alignItems="center">
-            <Search />
+            {/* <Search /> */}
             {tenantInfo && (
               <Stack direction="column" spacing={0.5} alignItems="flex-start">
                 <Stack direction="row" spacing={1} alignItems="center">
@@ -215,7 +215,7 @@ const SchoolHeader = () => {
                 <Box display="flex" gap={1}>
                   <Notifications />
                   <Language />
-                  <Search />
+                  {/* <Search /> */}
                 </Box>
                 <IconButton color="inherit" onClick={() => setIsVisible(!isVisible)}>
                   <IconX size="21" />

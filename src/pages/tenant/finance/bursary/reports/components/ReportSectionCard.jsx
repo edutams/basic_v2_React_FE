@@ -11,7 +11,12 @@ import PropTypes from 'prop-types';
 // loading renders a panel-shaped skeleton (icon + title placeholder, one
 // rounded content block) — the same convention as BursaryOfficerDashboard's
 // PanelSkeleton — never a generic grid-of-boxes skeleton.
-const ReportSectionCard = ({ icon: Icon, iconBg, iconColor, title, headerRight, loading, skeletonHeight = 220, children, sx = {} }) => {
+//
+// Every card gets the same fixed height (not height:'100%', which only
+// looks uniform when the Grid row happens to stretch every sibling to its
+// tallest member) — a long table doesn't push the card taller than its
+// neighbours, it scrolls internally instead.
+const ReportSectionCard = ({ icon: Icon, iconBg, iconColor, title, headerRight, loading, height = 340, skeletonHeight = 220, children, sx = {} }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
 
@@ -26,7 +31,7 @@ const ReportSectionCard = ({ icon: Icon, iconBg, iconColor, title, headerRight, 
           boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
           bgcolor: isDark ? theme.palette.background.paper : '#ffffff',
           p: 2,
-          height: '100%',
+          height,
           ...sx,
         }}
       >
@@ -49,9 +54,14 @@ const ReportSectionCard = ({ icon: Icon, iconBg, iconColor, title, headerRight, 
         boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
         bgcolor: isDark ? theme.palette.background.paper : '#ffffff',
         p: 2,
-        height: '100%',
+        height,
         display: 'flex',
         flexDirection: 'column',
+        // A card's content (e.g. the trajectory chart's negative-margin
+        // trick to reach the border) can visually bleed past this
+        // rounded-corner panel — clip it here instead of letting it widen
+        // the page and cause a horizontal scrollbar.
+        overflow: 'hidden',
         ...sx,
       }}
     >
@@ -63,6 +73,7 @@ const ReportSectionCard = ({ icon: Icon, iconBg, iconColor, title, headerRight, 
           flexWrap: 'wrap',
           gap: 1,
           mb: 1.5,
+          flexShrink: 0,
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
@@ -87,7 +98,12 @@ const ReportSectionCard = ({ icon: Icon, iconBg, iconColor, title, headerRight, 
         </Box>
         {headerRight}
       </Box>
-      <Box sx={{ flex: 1, minHeight: 0 }}>{children}</Box>
+      {/* Top-anchored, not centered: a table/form with few rows floating in
+          the middle of the box looks wrong, so any slack from a fixed
+          height just shows as blank space below instead. Content that
+          actually wants to fill the box (the trajectory chart) centers
+          itself internally instead of relying on this wrapper to do it. */}
+      <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>{children}</Box>
     </Paper>
   );
 };
@@ -99,6 +115,7 @@ ReportSectionCard.propTypes = {
   title: PropTypes.node.isRequired,
   headerRight: PropTypes.node,
   loading: PropTypes.bool,
+  height: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   skeletonHeight: PropTypes.number,
   children: PropTypes.node,
   sx: PropTypes.object,

@@ -96,7 +96,7 @@ const SearchStudentCard = () => {
 
   return (
     <ReportSectionCard icon={IconSearch} title="Search Student">
-      <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 1.25, mt: -1 }}>
+      <Typography sx={{ fontSize: 12.5, fontWeight: 500, color: 'text.secondary', mb: 1.25 }}>
         View payment status and transaction history
       </Typography>
       <TextField

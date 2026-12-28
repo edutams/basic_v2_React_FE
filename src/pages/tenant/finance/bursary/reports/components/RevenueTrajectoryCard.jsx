@@ -12,7 +12,7 @@ import { formatCompact } from '../constants';
 // chart padding.
 const RevenueTrajectoryCard = ({ data, currentTermLabel, previousTermLabel, showPrevious = true, loading }) => (
   <ReportSectionCard icon={IconChartLine} title="Revenue Trajectory" loading={loading} skeletonHeight={260}>
-    <Box sx={{ mx: -2, mb: -2 }}>
+    <Box sx={{ mx: -2, mb: -2, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
       <ReusableTrendChart
         data={data}
         nameKey="week"

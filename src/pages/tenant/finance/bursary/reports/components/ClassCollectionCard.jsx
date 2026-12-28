@@ -84,7 +84,7 @@ const ClassCollectionCard = ({ sessionTerms, sessionOptions, termOptions, defaul
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: headerBg }}>
+            <TableRow sx={{ bgcolor: headerBg, position: 'sticky', top: 0, zIndex: 1 }}>
               <TableCell sx={thCell}>Class</TableCell>
               <TableCell sx={thCell} align="right">No. of Students</TableCell>
               <TableCell sx={thCell} align="right">Projected (₦)</TableCell>

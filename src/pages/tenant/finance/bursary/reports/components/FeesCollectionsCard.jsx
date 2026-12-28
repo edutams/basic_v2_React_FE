@@ -86,7 +86,7 @@ const FeesCollectionsCard = ({ sessionTerms, sessionOptions, termOptions, defaul
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: headerBg }}>
+            <TableRow sx={{ bgcolor: headerBg, position: 'sticky', top: 0, zIndex: 1 }}>
               <TableCell sx={thCell}>Fee Category</TableCell>
               <TableCell sx={thCell} align="right">Projected (₦)</TableCell>
               <TableCell sx={thCell} align="right">Collected (₦)</TableCell>

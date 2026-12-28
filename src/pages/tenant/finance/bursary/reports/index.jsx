@@ -96,7 +96,7 @@ const BursaryReports = () => {
 
   return (
     <PageContainer title="Bursary Reports" description="Revenue, collections, class performance and fee insights for informed decision making.">
-      <Box sx={{ mt: 1 }}>
+      <Box sx={{ mt: 1, overflowX: 'hidden' }}>
         {/* ===================== Header ===================== */}
         <Box
           sx={{

@@ -21,7 +21,7 @@ const TermRevenueSummaryCard = ({ rows, loading }) => {
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.09)' : '#EDEFF3' }}>
+            <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.09)' : '#EDEFF3', position: 'sticky', top: 0, zIndex: 1 }}>
               <TableCell sx={thCell}>Term</TableCell>
               <TableCell sx={thCell} align="right">Projected (₦)</TableCell>
               <TableCell sx={thCell} align="right">Collected (₦)</TableCell>

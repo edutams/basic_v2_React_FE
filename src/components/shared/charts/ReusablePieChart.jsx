@@ -14,6 +14,7 @@ const ReusablePieChart = ({
   height = 300,
   width = '100%',
   hideCard = false,
+  showLegend = true,
 }) => {
   const theme = useTheme();
 
@@ -59,7 +60,7 @@ const ReusablePieChart = ({
       show: false,
     },
     legend: {
-      show: true,
+      show: showLegend,
       position: 'right',
       horizontalAlign: 'center',
       floating: false,
@@ -105,6 +106,7 @@ ReusablePieChart.propTypes = {
   height: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   width: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   hideCard: PropTypes.bool,
+  showLegend: PropTypes.bool,
 };
 
 export default ReusablePieChart;

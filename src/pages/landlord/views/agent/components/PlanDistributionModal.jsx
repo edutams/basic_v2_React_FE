@@ -199,7 +199,7 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
     <StandardModal
       open={open}
       onClose={onClose}
-      title={plan ? `${plan.label} — Agents` : 'Agents'}
+      title={plan ? `${plan.label} — Schools` : 'Schools'}
       maxWidth="sm"
       padding={1.5}
       dividers={false}
@@ -211,10 +211,11 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>#</TableCell>
-              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Partner</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>School</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Agent</TableCell>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Email</TableCell>
-              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Their Plan Name</TableCell>
-              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Their Price (₦)</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Plan</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Amount Paid (₦)</TableCell>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Status</TableCell>
             </TableRow>
           </TableHead>
@@ -224,6 +225,7 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
                 <TableRow key={org.id ?? i} hover>
                   <TableCell sx={{ fontSize: '12px' }}>{i + 1}</TableCell>
                   <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>{org.name}</TableCell>
+                  <TableCell sx={{ fontSize: '12px' }}>{org.agent_name || '—'}</TableCell>
                   <TableCell sx={{ fontSize: '12px' }}>{org.email || '—'}</TableCell>
                   <TableCell sx={{ fontSize: '12px' }}>{org.display_name || '—'}</TableCell>
                   <TableCell sx={{ fontSize: '12px' }}>
@@ -259,11 +261,11 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   align="center"
                   sx={{ py: 3, color: theme.palette.text.secondary }}
                 >
-                  No agents on this plan.
+                  No schools on this plan.
                 </TableCell>
               </TableRow>
             )}
@@ -299,7 +301,7 @@ const PlanDistributionModal = ({
     xaxis: {
       categories: planDistribution.map((p) => p.label),
       title: {
-        text: 'Agents',
+        text: 'Schools',
         style: { fontWeight: 700, fontSize: '12px', color: isDark ? '#fff' : '#333' },
       },
       labels: { style: { colors: isDark ? '#aaa' : '#333' } },
@@ -312,7 +314,7 @@ const PlanDistributionModal = ({
     tooltip: { theme: isDark ? 'dark' : 'light' },
   };
 
-  const chartSeries = [{ name: 'Agents', data: planDistribution.map((p) => p.total) }];
+  const chartSeries = [{ name: 'Schools', data: planDistribution.map((p) => p.total) }];
 
   // Fixed viewport for the side panel — it scrolls internally past this
   // instead of growing the modal without bound when there are many plans
@@ -366,7 +368,7 @@ const PlanDistributionModal = ({
           <Grid size={{ xs: 12, sm: 6 }}>
             {planDistribution.length > 0 ? (
               <TopCard
-                label="Total Agents"
+                label="Total Schools"
                 value={totalOrganizations}
                 colorIndex={1}
                 icon={IconBuildingBank}
@@ -428,7 +430,7 @@ const PlanDistributionModal = ({
                 fontWeight={700}
                 sx={{ mb: 1.5, color: isDark ? '#fff' : '#1a1a1a', flexShrink: 0 }}
               >
-                Plan per Partner
+                Plan per School
               </Typography>
 
               {/* Scrolls on its own — the title above stays pinned in view

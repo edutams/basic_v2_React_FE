@@ -365,6 +365,15 @@ const OverviewTab = ({ data }) => {
   const planSeries = planDistribution.map((p) => p.total ?? 0);
   const planLabels = planDistribution.map((p) => p.label ?? '');
   const planColors = ['#EC468C', '#7987FF', '#FFA5CB', '#8B48E3', '#4CAF50', '#FF9800'];
+  // Revenue per plan — alongside the school count, this is what fills the
+  // card's side panel instead of leaving it mostly blank when there's only
+  // one or two plans (a single-slice donut + a single legend line is tiny).
+  const planStats = planDistribution.map((p, i) => ({
+    label: p.label,
+    total: p.total ?? 0,
+    revenue: (p.organizations ?? []).reduce((sum, org) => sum + (org.price ?? 0), 0),
+    color: planColors[i % planColors.length],
+  }));
 
   return (
     <Box sx={{ p: { xs: 1, md: 1.5 } }}>
@@ -512,24 +521,79 @@ const OverviewTab = ({ data }) => {
                   </Box>
                 </Box>
 
-                {/* Chart Section */}
+                {/* Chart Section — a fixed-width donut plus a per-plan stats
+                    list (schools + revenue), so the card stays full and
+                    informative even with just one or two plans, instead of
+                    a single tiny slice/legend line floating in blank space. */}
                 <Box
                   sx={{
                     flex: 1,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    gap: 2,
                     mt: 1,
                   }}
                 >
                   {planSeries.length > 0 ? (
-                    <ReusablePieChart
-                      series={planSeries}
-                      colors={planColors}
-                      labels={planLabels}
-                      height={140}
-                      hideCard
-                    />
+                    <>
+                      <Box sx={{ flexShrink: 0 }}>
+                        <ReusablePieChart
+                          series={planSeries}
+                          colors={planColors}
+                          labels={planLabels}
+                          height={140}
+                          hideCard
+                          showLegend={false}
+                        />
+                      </Box>
+                      <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+                        {planStats.map((plan) => (
+                          <Stack
+                            key={plan.label}
+                            direction="row"
+                            alignItems="center"
+                            justifyContent="space-between"
+                            spacing={1}
+                          >
+                            <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
+                              <Box
+                                sx={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: '50%',
+                                  bgcolor: plan.color,
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <Typography
+                                variant="caption"
+                                fontWeight={700}
+                                noWrap
+                                sx={{ color: theme.palette.text.primary, fontSize: '12px' }}
+                              >
+                                {plan.label}
+                              </Typography>
+                            </Stack>
+                            <Stack direction="row" alignItems="baseline" spacing={0.5} sx={{ flexShrink: 0 }}>
+                              <Typography
+                                variant="caption"
+                                fontWeight={700}
+                                sx={{ fontSize: '12px', color: theme.palette.text.primary }}
+                              >
+                                {plan.total} {plan.total === 1 ? 'school' : 'schools'}
+                              </Typography>
+                              <Typography
+                                variant="caption"
+                                sx={{ fontSize: '11px', color: theme.palette.text.secondary }}
+                              >
+                                · ₦{plan.revenue.toLocaleString()}
+                              </Typography>
+                            </Stack>
+                          </Stack>
+                        ))}
+                      </Stack>
+                    </>
                   ) : (
                     <Box
                       sx={{

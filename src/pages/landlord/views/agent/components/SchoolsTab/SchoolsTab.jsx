@@ -789,7 +789,9 @@ const SchoolsTab = ({
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const res = await agentApi.getAnalytics();
+        const res = organizationId
+          ? await agentApi.getAnalyticsByOrgId(organizationId)
+          : await agentApi.getAnalytics();
         if (res.status) setAnalytics(res.data);
       } catch (e) {
         console.error('Failed to fetch analytics', e);
@@ -798,7 +800,7 @@ const SchoolsTab = ({
       }
     };
     fetchAnalytics();
-  }, [analyticsRefreshKey, refreshKey]);
+  }, [analyticsRefreshKey, refreshKey, organizationId]);
 
   // Fetch subscription stats by school type
   useEffect(() => {

@@ -96,7 +96,7 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
       size="medium"
       title={
         <Typography fontSize={20} fontWeight={700} sx={{ color: theme.palette.text.secondary }}>
-          {plan ? `${plan.label} — Agents` : 'Agents'}
+          {plan ? `${plan.label} — Schools` : 'Schools'}
         </Typography>
       }
     >
@@ -105,10 +105,11 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>#</TableCell>
-              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Partner</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>School</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Agent</TableCell>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Email</TableCell>
-              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Their Plan Name</TableCell>
-              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Their Price (₦)</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Plan</TableCell>
+              <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Amount Paid (₦)</TableCell>
               <TableCell sx={{ fontWeight: 700, fontSize: '12px' }}>Status</TableCell>
             </TableRow>
           </TableHead>
@@ -118,6 +119,7 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
                 <TableRow key={org.id ?? i} hover>
                   <TableCell sx={{ fontSize: '12px' }}>{i + 1}</TableCell>
                   <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>{org.name}</TableCell>
+                  <TableCell sx={{ fontSize: '12px' }}>{org.agent_name || '—'}</TableCell>
                   <TableCell sx={{ fontSize: '12px' }}>{org.email || '—'}</TableCell>
                   <TableCell sx={{ fontSize: '12px' }}>{org.display_name || '—'}</TableCell>
                   <TableCell sx={{ fontSize: '12px' }}>
@@ -153,11 +155,11 @@ const PlanOrganizationsTableModal = ({ open, onClose, plan }) => {
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   align="center"
                   sx={{ py: 3, color: theme.palette.text.secondary }}
                 >
-                  No schools/agents on this plan.
+                  No schools on this plan.
                 </TableCell>
               </TableRow>
             )}
@@ -230,7 +232,7 @@ const PlanDistributionModal = ({
     },
     yaxis: {
       title: {
-        text: 'NO of Agents',
+        text: 'NO of Schools',
         style: {
           fontWeight: 700,
           fontSize: '12px',
@@ -262,7 +264,7 @@ const PlanDistributionModal = ({
     theme: { mode: theme.palette.mode },
   };
 
-  const chartSeries = [{ name: 'Agents', data: plans.map((p) => p.schoolCount ?? 0) }];
+  const chartSeries = [{ name: 'Schools', data: plans.map((p) => p.schoolCount ?? 0) }];
 
   return (
     <>
@@ -313,7 +315,7 @@ const PlanDistributionModal = ({
             <Grid size={{ xs: 12, sm: 6 }}>
               {plans.length > 0 ? (
                 <TopCard
-                  label="Total Agents"
+                  label="Total Schools"
                   value={totalOrgs.toLocaleString()}
                   colorIndex={1}
                   isDark={isDark}
@@ -369,7 +371,7 @@ const PlanDistributionModal = ({
                       fontWeight="700"
                       sx={{ color: isDark ? '#fff' : '#1E3A5F', mb: 2, fontSize: '15px' }}
                     >
-                      Plan per Partner
+                      Plan per School
                     </Typography>
                     <Divider sx={{ mb: 2 }} />
 
@@ -435,7 +437,7 @@ const PlanDistributionModal = ({
                                     variant="caption"
                                     sx={{ color: isDark ? '#aaa' : '#888' }}
                                   >
-                                    Agents
+                                    Schools
                                   </Typography>
                                   <Box
                                     sx={{

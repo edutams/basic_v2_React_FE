@@ -225,7 +225,7 @@ const ViewAgent = () => {
       }
     };
     fetchAnalytics();
-  }, [refreshKey]);
+  }, [id, refreshKey]);
 
   const [topRevenue, setTopRevenue] = useState({ topAgents: [], topRevenueSchools: [] });
 

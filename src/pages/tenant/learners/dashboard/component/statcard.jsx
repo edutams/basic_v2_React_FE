@@ -265,7 +265,7 @@ const StatCards = ({ overview = {}, loading = false, onCardClick }) => {
             }}
           >
             <Typography fontWeight="600" sx={{ fontSize: '0.82rem', color: 'text.primary' }}>
-              Pending Payment
+              Pending Payment (This Term)
             </Typography>
             <Typography
               fontWeight="700"

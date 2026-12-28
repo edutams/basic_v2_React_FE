@@ -4,10 +4,21 @@ import StatCard from '@/components/shared/StatCard';
 import { IconDatabase, IconWallet, IconTrendingUp, IconUsers } from '@tabler/icons-react';
 import { formatNaira } from '../constants';
 
+// Renders "▲ 12.5% vs Previous Term" / "▼ 8.0 pp vs Previous Term" — null
+// means there's no previous term to compare against (Compare Terms is off,
+// or the term has none), in which case no subtitle is shown at all.
+const changeSubtitle = (value, unit) => {
+  if (value == null) return undefined;
+  const up = value >= 0;
+  return `${up ? '▲' : '▼'} ${Math.abs(value)}${unit} vs Previous Term`;
+};
+
 const StatsRow = ({ stats, loading }) => {
-  const efficiencyUp = (stats?.collection_efficiency_change_pp ?? 0) >= 0;
   const studentsTotal = stats?.students_total ?? 0;
   const studentsPaidPct = studentsTotal > 0 ? ((stats.students_paid / studentsTotal) * 100).toFixed(1) : '0.0';
+  const projectedSubtitle = changeSubtitle(stats?.projected_revenue_change_pct, '%');
+  const collectedSubtitle = changeSubtitle(stats?.amount_collected_change_pct, '%');
+  const efficiencySubtitle = changeSubtitle(stats?.collection_efficiency_change_pp, ' pp');
 
   return (
     <Grid container spacing={2} sx={{ mb: 2.5 }}>
@@ -15,8 +26,10 @@ const StatsRow = ({ stats, loading }) => {
         <StatCard
           loading={loading}
           align="left"
+          subtitleAfterValue={!!projectedSubtitle}
           label="Projected Revenue (Current Term)"
           count={formatNaira(stats?.projected_revenue)}
+          subtitle={projectedSubtitle}
           icon={IconDatabase}
           colorIndex={1}
           reserveProgressRow={false}
@@ -26,8 +39,10 @@ const StatsRow = ({ stats, loading }) => {
         <StatCard
           loading={loading}
           align="left"
+          subtitleAfterValue={!!collectedSubtitle}
           label="Amount Collected (Current Term)"
           count={formatNaira(stats?.amount_collected)}
+          subtitle={collectedSubtitle}
           icon={IconWallet}
           colorIndex={2}
           reserveProgressRow={false}
@@ -37,10 +52,10 @@ const StatsRow = ({ stats, loading }) => {
         <StatCard
           loading={loading}
           align="left"
-          subtitleAfterValue
+          subtitleAfterValue={!!efficiencySubtitle}
           label="Collection Efficiency (Current Term)"
           count={`${stats?.collection_efficiency ?? 0}%`}
-          subtitle={`${efficiencyUp ? '▲' : '▼'} ${Math.abs(stats?.collection_efficiency_change_pp ?? 0)} pp vs Previous Term`}
+          subtitle={efficiencySubtitle}
           icon={IconTrendingUp}
           colorIndex={0}
           reserveProgressRow={false}

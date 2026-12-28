@@ -144,6 +144,7 @@ const CreateAdmissionBatch = Loadable(
 );
 
 const BursarySetup = Loadable(lazy(() => import('@/pages/tenant/finance/bursary/BursarySetup')));
+const BursaryReports = Loadable(lazy(() => import('@/pages/tenant/finance/bursary/reports')));
 const PaymentShedule = Loadable(
   lazy(() => import('@/pages/tenant/finance/bursary/PaymentShedule')),
 );
@@ -910,6 +911,14 @@ const TenantRoutes = [
         element: (
           <TenantProtectedRoute permission="bursary_manager.setup.index">
             <BursarySetup />
+          </TenantProtectedRoute>
+        ),
+      },
+      {
+        path: 'bursary-reports',
+        element: (
+          <TenantProtectedRoute permission="bursary_manager.reports.index">
+            <BursaryReports />
           </TenantProtectedRoute>
         ),
       },

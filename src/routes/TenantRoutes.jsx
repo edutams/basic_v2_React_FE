@@ -448,8 +448,19 @@ const TenantRoutes = [
       {
         path: 'profile/:type',
         element: (
+          // Also reachable from the Bursary and Admission Officer
+          // dashboards' "click a searched student" flow — neither role
+          // holds the setup.index permissions below, so their own
+          // dashboard permission is accepted too, or every bursar/
+          // admission officer hit /auth/404 clicking a search result.
           <TenantProtectedRoute
-            anyOf={['learner.setup.index', 'staff.setup.index', 'parent.setup.index']}
+            anyOf={[
+              'learner.setup.index',
+              'staff.setup.index',
+              'parent.setup.index',
+              'bursary_manager.dashboard.index',
+              'admission_manager.dashboard.index',
+            ]}
           >
             <UserProfilePage />
           </TenantProtectedRoute>

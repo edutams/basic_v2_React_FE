@@ -19,6 +19,20 @@ export const DUMMY_TERMS = [
   { id: 65, label: '2025/2026 — Second Term' },
 ];
 
+// Separate session/term pickers used by the Fees Collections and Class
+// Collection Performance cards' own per-card filters (distinct from the
+// page-level Previous/Current Term comparison pickers above).
+export const DUMMY_SESSIONS = [
+  { id: 1, label: '2026/2027' },
+  { id: 2, label: '2025/2026' },
+];
+
+export const DUMMY_TERM_OPTIONS = [
+  { id: 1, label: 'First Term' },
+  { id: 2, label: 'Second Term' },
+  { id: 3, label: 'Third Term' },
+];
+
 export const DUMMY_STATS = {
   projected_revenue: 68250000,
   amount_collected: 62750000,

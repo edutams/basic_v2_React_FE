@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Table, TableBody, TableCell, TableHead, TableRow, useTheme } from '@mui/material';
 import { IconUsersGroup } from '@tabler/icons-react';
+import { fetchBursaryClassCollection } from '@/api/tenant/bursary/bursaryReportsApi';
+import { useNotification } from 'src/hooks/useNotification';
 import ReportSectionCard from './ReportSectionCard';
 import SessionTermFilter from './SessionTermFilter';
-import { DUMMY_SESSIONS, DUMMY_TERM_OPTIONS } from '../constants';
+import { resolveSessionTermId } from '../constants';
 
 const thCell = { fontWeight: 700, py: 1, px: 1.25, fontSize: 12.5 };
 const tdCell = { py: 0.75, px: 1.25, fontSize: 13 };
@@ -14,23 +16,69 @@ const efficiencyColor = (pct) => {
   return '#DC2626';
 };
 
-const ClassCollectionCard = ({ rows }) => {
+// Owns its own session/term filter + fetch, same pattern as FeesCollectionsCard.
+const ClassCollectionCard = ({ sessionTerms, sessionOptions, termOptions, defaultSessionId, defaultTermId }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  const [sessionId, setSessionId] = useState(DUMMY_SESSIONS[0].id);
-  const [termId, setTermId] = useState(DUMMY_TERM_OPTIONS[1].id);
+  const notify = useNotification();
+  const [sessionId, setSessionId] = useState(defaultSessionId ?? null);
+  const [termId, setTermId] = useState(defaultTermId ?? null);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (sessionId == null && defaultSessionId != null) setSessionId(defaultSessionId);
+    if (termId == null && defaultTermId != null) setTermId(defaultTermId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultSessionId, defaultTermId]);
+
+  useEffect(() => {
+    if (sessionId == null || termId == null) return;
+    const sessionTermId = resolveSessionTermId(sessionTerms, sessionId, termId);
+    if (!sessionTermId) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    setLoading(true);
+    fetchBursaryClassCollection(sessionTermId)
+      .then((res) => {
+        if (active) setRows(res.data ?? []);
+      })
+      .catch(() => {
+        if (active) notify('Failed to load class collection performance', 'error');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [sessionId, termId, sessionTerms, notify]);
+
   const totalStudents = rows.reduce((sum, r) => sum + r.students, 0);
   const totalProjected = rows.reduce((sum, r) => sum + r.projected, 0);
   const totalCollected = rows.reduce((sum, r) => sum + r.collected, 0);
   const totalEfficiency = totalProjected > 0 ? (totalCollected / totalProjected) * 100 : 0;
-  const headerBg = isDark ? 'rgba(255,255,255,0.06)' : '#F9FAFB';
+  const headerBg = isDark ? 'rgba(255,255,255,0.09)' : '#EDEFF3';
 
   return (
     <ReportSectionCard
       icon={IconUsersGroup}
       title="Class Collection Performance"
+      loading={loading && rows.length === 0}
       headerRight={
-        <SessionTermFilter sessionId={sessionId} termId={termId} onSessionChange={setSessionId} onTermChange={setTermId} />
+        <SessionTermFilter
+          sessions={sessionOptions}
+          terms={termOptions}
+          sessionId={sessionId}
+          termId={termId}
+          onSessionChange={setSessionId}
+          onTermChange={setTermId}
+        />
       }
     >
       <Box sx={{ overflowX: 'auto' }}>

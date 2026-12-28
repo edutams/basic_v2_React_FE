@@ -10,7 +10,7 @@ const ToneIcon = ({ tone }) =>
     <IconCircleCheck size={15} color="#16A34A" style={{ marginTop: 2, flexShrink: 0 }} />
   );
 
-const IntelligenceInsightCard = ({ insights, recommendation }) => {
+const IntelligenceInsightCard = ({ insights, recommendation, loading }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
 
@@ -18,6 +18,8 @@ const IntelligenceInsightCard = ({ insights, recommendation }) => {
     <ReportSectionCard
       icon={IconSparkles}
       title="Intelligence Insight"
+      loading={loading}
+      skeletonHeight={180}
       headerRight={
         <Chip
           icon={<IconSparkles size={13} />}
@@ -34,7 +36,7 @@ const IntelligenceInsightCard = ({ insights, recommendation }) => {
       }
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        {insights.map((item, idx) => (
+        {(insights ?? []).map((item, idx) => (
           <Box key={idx} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
             <ToneIcon tone={item.tone} />
             <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>{item.text}</Typography>

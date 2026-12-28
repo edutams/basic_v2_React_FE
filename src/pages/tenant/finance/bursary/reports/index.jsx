@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   FormControl,
@@ -11,6 +11,9 @@ import {
 } from '@mui/material';
 import { IconChartBar, IconCalendar } from '@tabler/icons-react';
 import PageContainer from '@/components/container/PageContainer';
+import { fetchBursarySessionTerms } from '@/api/tenant/bursary/bursarySettingsApi';
+import { fetchBursaryReportsOverview } from '@/api/tenant/bursary/bursaryReportsApi';
+import { useNotification } from 'src/hooks/useNotification';
 import StatsRow from './components/StatsRow';
 import RevenueTrajectoryCard from './components/RevenueTrajectoryCard';
 import FeesCollectionsCard from './components/FeesCollectionsCard';
@@ -18,35 +21,78 @@ import IntelligenceInsightCard from './components/IntelligenceInsightCard';
 import SearchStudentCard from './components/SearchStudentCard';
 import ClassCollectionCard from './components/ClassCollectionCard';
 import TermRevenueSummaryCard from './components/TermRevenueSummaryCard';
-import {
-  DUMMY_TERMS,
-  DUMMY_STATS,
-  DUMMY_REVENUE_TRAJECTORY,
-  DUMMY_FEES_COLLECTIONS,
-  DUMMY_INSIGHTS,
-  DUMMY_INSIGHT_RECOMMENDATION,
-  DUMMY_SEARCH_RESULT,
-  DUMMY_CLASS_COLLECTION,
-  DUMMY_TERM_REVENUE_SUMMARY,
-} from './constants';
+import { deriveSessionTermOptions } from './constants';
 
-// ─────────────────────────────────────────────────────────────────────────
-// DESIGN REVIEW BUILD — every number on this page is dummy data from
-// ./constants.js, matching the approved mockup. No API calls are wired up
-// yet, on purpose: this is for visual sign-off first. Once approved, each
-// section's dummy data gets swapped for a real endpoint (one per section,
-// following the pattern already used by BursaryOfficerDashboard).
-// ─────────────────────────────────────────────────────────────────────────
 const BursaryReports = () => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
+  const notify = useNotification();
 
+  const [sessionTerms, setSessionTerms] = useState([]);
   const [compareTerms, setCompareTerms] = useState(true);
-  const [previousTermId, setPreviousTermId] = useState(DUMMY_TERMS[1].id);
-  const [currentTermId, setCurrentTermId] = useState(DUMMY_TERMS[0].id);
+  const [previousTermId, setPreviousTermId] = useState(null);
+  const [currentTermId, setCurrentTermId] = useState(null);
+  const [userPickedTerms, setUserPickedTerms] = useState(false);
 
-  const previousTerm = DUMMY_TERMS.find((t) => t.id === previousTermId);
-  const currentTerm = DUMMY_TERMS.find((t) => t.id === currentTermId);
+  const [overview, setOverview] = useState(null);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const syncingFromServer = useRef(false);
+
+  const { termSelectOptions, sessionOptions, termNameOptions } = useMemo(
+    () => deriveSessionTermOptions(sessionTerms),
+    [sessionTerms]
+  );
+
+  const defaultCardSessionTerm = useMemo(
+    () => sessionTerms.find((st) => st.id === overview?.current_term_id) ?? null,
+    [sessionTerms, overview]
+  );
+
+  // Session/term reference list — shared by the page-level Previous/Current
+  // Term selects and both cards' own per-card filters. Fetched once.
+  useEffect(() => {
+    fetchBursarySessionTerms()
+      .then((res) => setSessionTerms(res.data ?? []))
+      .catch(() => notify('Failed to load sessions/terms', 'error'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Overview: stats, revenue trajectory, (current-term) fees/class
+  // breakdown, term summary and insights — one request. Refetches whenever
+  // the page-level term selection or the compare toggle changes. On first
+  // load, current/previous term ids are omitted so the backend resolves
+  // them from the bursary's own active-term setting; the response then
+  // tells us what it picked, so the Select widgets can reflect it.
+  useEffect(() => {
+    // This run is just us syncing currentTermId/previousTermId from the
+    // server's own defaults (below) — not a real filter change, so skip
+    // re-fetching with what would be an identical request.
+    if (syncingFromServer.current) {
+      syncingFromServer.current = false;
+      return;
+    }
+
+    setOverviewLoading(true);
+    fetchBursaryReportsOverview({
+      currentTermId: userPickedTerms ? currentTermId : undefined,
+      previousTermId: userPickedTerms ? previousTermId : undefined,
+      compare: compareTerms,
+    })
+      .then((res) => {
+        setOverview(res.data);
+        if (!userPickedTerms) {
+          syncingFromServer.current = true;
+          setCurrentTermId(res.data.current_term_id);
+          setPreviousTermId(res.data.previous_term_id);
+        }
+      })
+      .catch(() => notify('Failed to load bursary reports overview', 'error'))
+      .finally(() => setOverviewLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userPickedTerms, currentTermId, previousTermId, compareTerms]);
+
+  const currentTerm = termSelectOptions.find((t) => t.id === currentTermId);
+  const previousTerm = termSelectOptions.find((t) => t.id === previousTermId);
 
   return (
     <PageContainer title="Bursary Reports" description="Revenue, collections, class performance and fee insights for informed decision making.">
@@ -112,8 +158,11 @@ const BursaryReports = () => {
 
             <FormControl size="small" sx={{ minWidth: 190, flexShrink: 0 }} disabled={!compareTerms}>
               <Select
-                value={previousTermId}
-                onChange={(e) => setPreviousTermId(e.target.value)}
+                value={previousTermId ?? ''}
+                onChange={(e) => {
+                  setUserPickedTerms(true);
+                  setPreviousTermId(e.target.value);
+                }}
                 startAdornment={<IconCalendar size={15} style={{ marginRight: 6 }} />}
                 sx={{
                   borderRadius: '8px',
@@ -123,14 +172,17 @@ const BursaryReports = () => {
                   '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
                 }}
                 renderValue={(val) => (
-                  <Box component="span">
-                    <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500, mr: 0.5 }}>
-                      Previous Term
+                  <Box component="span" sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5, overflow: 'hidden' }}>
+                    <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500, flexShrink: 0 }}>
+                      Previous Term:
+                    </Box>
+                    <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {termSelectOptions.find((t) => t.id === val)?.label ?? ''}
                     </Box>
                   </Box>
                 )}
               >
-                {DUMMY_TERMS.map((t) => (
+                {termSelectOptions.map((t) => (
                   <MenuItem key={t.id} value={t.id}>
                     {t.label}
                   </MenuItem>
@@ -140,8 +192,11 @@ const BursaryReports = () => {
 
             <FormControl size="small" sx={{ minWidth: 190, flexShrink: 0 }}>
               <Select
-                value={currentTermId}
-                onChange={(e) => setCurrentTermId(e.target.value)}
+                value={currentTermId ?? ''}
+                onChange={(e) => {
+                  setUserPickedTerms(true);
+                  setCurrentTermId(e.target.value);
+                }}
                 startAdornment={<IconCalendar size={15} style={{ marginRight: 6 }} />}
                 sx={{
                   borderRadius: '8px',
@@ -150,15 +205,18 @@ const BursaryReports = () => {
                   bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#F3F4F6',
                   '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
                 }}
-                renderValue={() => (
-                  <Box component="span">
-                    <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500, mr: 0.5 }}>
-                      Current Term
+                renderValue={(val) => (
+                  <Box component="span" sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5, overflow: 'hidden' }}>
+                    <Box component="span" sx={{ color: 'text.secondary', fontWeight: 500, flexShrink: 0 }}>
+                      Current Term:
+                    </Box>
+                    <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {termSelectOptions.find((t) => t.id === val)?.label ?? ''}
                     </Box>
                   </Box>
                 )}
               >
-                {DUMMY_TERMS.map((t) => (
+                {termSelectOptions.map((t) => (
                   <MenuItem key={t.id} value={t.id}>
                     {t.label}
                   </MenuItem>
@@ -169,35 +227,53 @@ const BursaryReports = () => {
         </Box>
 
         {/* ===================== Stat cards ===================== */}
-        <StatsRow stats={DUMMY_STATS} />
+        <StatsRow stats={overview?.stats} loading={overviewLoading} />
 
         {/* ===================== Middle row ===================== */}
         <Grid container spacing={2} sx={{ mb: 2 }}>
           <Grid size={{ xs: 12, lg: 5 }}>
             <RevenueTrajectoryCard
-              data={DUMMY_REVENUE_TRAJECTORY}
+              data={overview?.revenue_trajectory ?? []}
               currentTermLabel={currentTerm?.label}
               previousTermLabel={previousTerm?.label}
+              showPrevious={compareTerms}
+              loading={overviewLoading}
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 4 }}>
-            <FeesCollectionsCard rows={DUMMY_FEES_COLLECTIONS} />
+            <FeesCollectionsCard
+              sessionTerms={sessionTerms}
+              sessionOptions={sessionOptions}
+              termOptions={termNameOptions}
+              defaultSessionId={defaultCardSessionTerm?.session_id}
+              defaultTermId={defaultCardSessionTerm?.term_id}
+            />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-            <IntelligenceInsightCard insights={DUMMY_INSIGHTS} recommendation={DUMMY_INSIGHT_RECOMMENDATION} />
+            <IntelligenceInsightCard
+              insights={overview?.insights}
+              recommendation={overview?.recommendation}
+              loading={overviewLoading}
+            />
           </Grid>
         </Grid>
 
         {/* ===================== Bottom row ===================== */}
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, lg: 3 }}>
-            <SearchStudentCard result={DUMMY_SEARCH_RESULT} />
+            <SearchStudentCard />
           </Grid>
-          <Grid size={{ xs: 12, lg: 6 }}>
-            <ClassCollectionCard rows={DUMMY_CLASS_COLLECTION} />
+          <Grid size={{ xs: 12, lg: 5 }}>
+            <ClassCollectionCard
+              sessionTerms={sessionTerms}
+              sessionOptions={sessionOptions}
+              termOptions={termNameOptions}
+              defaultSessionId={defaultCardSessionTerm?.session_id}
+              defaultTermId={defaultCardSessionTerm?.term_id}
+            />
           </Grid>
-          <Grid size={{ xs: 12, lg: 3 }}>
-            <TermRevenueSummaryCard rows={DUMMY_TERM_REVENUE_SUMMARY} />
+          <Grid size={{ xs: 12, lg: 4 }}>
+            <TermRevenueSummaryCard rows={overview?.term_revenue_summary} loading={overviewLoading} />
           </Grid>
         </Grid>
       </Box>

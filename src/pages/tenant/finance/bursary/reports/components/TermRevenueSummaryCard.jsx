@@ -12,16 +12,16 @@ const efficiencyColor = (pct) => {
   return '#DC2626';
 };
 
-const TermRevenueSummaryCard = ({ rows }) => {
+const TermRevenueSummaryCard = ({ rows, loading }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
 
   return (
-    <ReportSectionCard icon={IconFileReport} title="Term Revenue Summary">
+    <ReportSectionCard icon={IconFileReport} title="Term Revenue Summary" loading={loading} skeletonHeight={220}>
       <Box sx={{ overflowX: 'auto' }}>
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#F9FAFB' }}>
+            <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.09)' : '#EDEFF3' }}>
               <TableCell sx={thCell}>Term</TableCell>
               <TableCell sx={thCell} align="right">Projected (₦)</TableCell>
               <TableCell sx={thCell} align="right">Collected (₦)</TableCell>
@@ -29,7 +29,7 @@ const TermRevenueSummaryCard = ({ rows }) => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((row) => {
+            {(rows ?? []).map((row) => {
               const efficiency = row.projected > 0 ? (row.collected / row.projected) * 100 : 0;
               return (
                 <TableRow

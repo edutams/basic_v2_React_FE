@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -48,8 +48,6 @@ import {
   IconShieldCheck,
 } from '@tabler/icons-react';
 import { useSearchParams } from 'react-router-dom';
-import ShowTourGuideButton from '@/components/shared/ShowTourGuideButton';
-import { AclTourProvider, StepContent } from '@/context/AclTourContext';
 import UserProfileDrawer from '@/components/shared/UserProfileDrawer';
 import StatCard from '@/components/shared/StatCard';
 import useNotification from '@/hooks/useNotification';
@@ -81,54 +79,6 @@ const BCrumb = [
   },
   {
     title: 'Activity Log',
-  },
-];
-
-const tourSteps = [
-  {
-    selector: '[data-tour="activity-log-header"]',
-    content: (
-      <StepContent
-        title="System Activity Logs"
-        body="Every action performed on the platform is recorded here. Each entry shows who performed it and what they did."
-      />
-    ),
-  },
-  {
-    selector: '[data-tour="activity-log-search"]',
-    content: (
-      <StepContent
-        title="Search"
-        body="Search across all activity entries by description or the person who performed them."
-      />
-    ),
-  },
-  {
-    selector: '[data-tour="activity-log-date"]',
-    content: (
-      <StepContent
-        title="Date Range"
-        body="Filter the logs by a specific date range to find activity performed within a period."
-      />
-    ),
-  },
-  {
-    selector: '[data-tour="activity-log-table"]',
-    content: (
-      <StepContent
-        title="Logs Table"
-        body="Each row shows the activity, who performed it, and when it was performed."
-      />
-    ),
-  },
-  {
-    selector: '[data-tour="activity-log-action"]',
-    content: (
-      <StepContent
-        title="View Details"
-        body="Click View Details to open the full activity record, including exactly what changed."
-      />
-    ),
   },
 ];
 
@@ -214,12 +164,18 @@ const ActivityLog = () => {
 
   const activeUserId = searchParams.get('user_id') || searchParams.get('causer_id') || searchParams.get('profile_id');
 
+  // Prefer the richer causer object already on the current page, but a
+  // user linked to by id must still open the drawer — it self-fetches the
+  // full profile from `id` regardless, so a bare id is enough rather than
+  // silently showing nothing when their row isn't on the loaded page.
   const activeUser = useMemo(() => {
     if (!activeUserId) return null;
     const logWithUser = logs.find(
       (l) => l.causer && String(l.causer.id) === String(activeUserId)
     );
-    return logWithUser ? { ...logWithUser.causer, properties: logWithUser.properties } : null;
+    return logWithUser
+      ? { ...logWithUser.causer, properties: logWithUser.properties }
+      : { id: activeUserId };
   }, [activeUserId, logs]);
 
   const handleCauserClick = (causer) => {
@@ -241,6 +197,10 @@ const ActivityLog = () => {
     });
   };
 
+  // Guards against a slower, earlier request's response clobbering the
+  // state committed by a faster, later one (e.g. rapid filter changes).
+  const latestLogsRequestIdRef = useRef(0);
+
   const fetchLogs = async (
     currentPage,
     limit,
@@ -251,6 +211,7 @@ const ActivityLog = () => {
     sev = severityFilter,
     usr = userFilter,
   ) => {
+    const requestId = ++latestLogsRequestIdRef.current;
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -265,15 +226,17 @@ const ActivityLog = () => {
       if (usr && usr !== 'all') params.append('user_type', usr);
 
       const response = await api.get(`/v1/landlord/activity-logs?${params.toString()}`);
+      if (requestId !== latestLogsRequestIdRef.current) return;
       setLogs(response.data.data || []);
       setTotal(response.data.total || 0);
       setError(null);
     } catch (err) {
+      if (requestId !== latestLogsRequestIdRef.current) return;
       setError('Failed to fetch activity logs');
       console.error(err);
       setLogs([]);
     } finally {
-      setLoading(false);
+      if (requestId === latestLogsRequestIdRef.current) setLoading(false);
     }
   };
 
@@ -440,7 +403,6 @@ const ActivityLog = () => {
   return (
     <PageContainer title="Activity Log" description="View system activity logs">
       <Breadcrumb title="Activity Log" items={BCrumb} />
-      <AclTourProvider steps={tourSteps} autoPlay storageKey="landlord_activity_log_tour_seen">
 
         <Grid container spacing={2} mb={3}>
           <Grid size={{ xs: 12, sm: 6, md: 2.4 }}>
@@ -516,7 +478,6 @@ const ActivityLog = () => {
             border: '1px solid',
             borderColor: 'divider',
           }}
-          data-tour="activity-log-table"
         >
           <Box
             display="flex"
@@ -525,12 +486,10 @@ const ActivityLog = () => {
             flexWrap="wrap"
             gap={1}
             mb={2.5}
-            data-tour="activity-log-header"
           >
             <Typography variant="h5" fontWeight={700}>
               {/* System Activity Logs */}
             </Typography>
-            <ShowTourGuideButton />
           </Box>
 
           {/* Controls & Filter Bar */}
@@ -553,7 +512,6 @@ const ActivityLog = () => {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 sx={{ minWidth: 260, flexGrow: 1 }}
-                data-tour="activity-log-search"
                 slotProps={{
                   input: {
                     startAdornment: (
@@ -617,7 +575,6 @@ const ActivityLog = () => {
                   },
                 }}
                 sx={{ width: 140 }}
-                data-tour="activity-log-date"
               />
 
               <TextField
@@ -821,7 +778,7 @@ const ActivityLog = () => {
                             </TableCell>
 
                             {/* 3-Dots Action Menu */}
-                            <TableCell align="center" sx={{ py: 0.5 }} data-tour="activity-log-action">
+                            <TableCell align="center" sx={{ py: 0.5 }}>
                               <IconButton size="small" onClick={(e) => handleMenuOpen(e, log)}>
                                 <IconDotsVertical size={18} color="#6B7280" />
                               </IconButton>
@@ -846,7 +803,6 @@ const ActivityLog = () => {
             </>
           )}
         </Paper>
-      </AclTourProvider>
 
       {/* Action Menu */}
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>

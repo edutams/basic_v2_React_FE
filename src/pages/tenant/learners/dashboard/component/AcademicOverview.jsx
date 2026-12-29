@@ -4,7 +4,7 @@ import {
   AssignmentTurnedInOutlined,
   QuizOutlined,
   DescriptionOutlined,
-  ImageOutlined,
+  MenuBookOutlined,
   EmojiEventsOutlined,
   EmojiEvents,
   PersonOutlined,
@@ -16,6 +16,12 @@ const cardSx = {
   borderColor: 'divider',
   boxShadow: '0 2px 4px rgba(15, 23, 42, 0.05), 0 12px 24px rgba(15, 23, 42, 0.1)',
   bgcolor: 'background.paper',
+};
+
+const ordinalSuffix = (n) => {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
 };
 
 const clickableSx = {
@@ -33,7 +39,7 @@ const MOCK_DATA = {
   assignmentsSubmitted: 24,
   quizzesTaken: 18,
   testsExamsTaken: 4,
-  resourcesAccessed: 32,
+  subjectsRegistered: 32,
   submissionRate: 92,
   quizAverageScore: 84,
   overallAverageScore: 78,
@@ -131,13 +137,21 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
     assignmentsSubmitted: data.assignments_submitted ?? MOCK_DATA.assignmentsSubmitted,
     quizzesTaken: data.quizzes_taken ?? MOCK_DATA.quizzesTaken,
     testsExamsTaken: data.tests_exams_taken ?? MOCK_DATA.testsExamsTaken,
-    resourcesAccessed: data.resources_accessed ?? MOCK_DATA.resourcesAccessed,
+    // Count of subjects the learner is registered for this term — real data
+    // from the same `subjects` array the Academic Performance chart uses
+    // (realSubjectScores()), not a separate "resources accessed" metric
+    // that was never wired to anything real.
+    subjectsRegistered: Array.isArray(data.subjects) ? data.subjects.length : MOCK_DATA.subjectsRegistered,
     submissionRate: data.submission_rate ?? MOCK_DATA.submissionRate,
     quizAverageScore: data.quiz_average_score ?? MOCK_DATA.quizAverageScore,
-    overallAverageScore: data.overall_average_score ?? MOCK_DATA.overallAverageScore,
-    strongestSubject: data.strongest_subject ?? MOCK_DATA.strongestSubject,
-    needsImprovement: data.needs_improvement ?? MOCK_DATA.needsImprovement,
-    classStanding: data.class_standing ?? MOCK_DATA.classStanding,
+    // Real from here down — no mock fallback. A null/0 from the backend is
+    // a real "not available yet" (no scored subjects, positions not
+    // generated), and showing an invented subject/rank instead would be
+    // actively misleading once this is wired to live data.
+    overallAverageScore: data.overall_average_score ?? 0,
+    strongestSubject: data.strongest_subject ?? null,
+    needsImprovement: data.needs_improvement ?? null,
+    classStanding: data.class_standing ?? null,
   };
 
   return (
@@ -193,12 +207,12 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
         </Box>
         <Box sx={{ flex: 1 }}>
           <MiniStatCard
-            icon={ImageOutlined}
+            icon={MenuBookOutlined}
             iconBg="#f3e8ff"
             iconColor="#9333ea"
-            label="Resources Accessed"
-            value={d.resourcesAccessed}
-            onClick={() => onCardClick('resources_accessed')}
+            label="Subjects Registered"
+            value={d.subjectsRegistered}
+            onClick={() => onCardClick('subjects')}
           />
         </Box>
       </Stack>
@@ -266,7 +280,7 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
                     Strongest Subject
                   </Typography>
                   <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: 'text.primary', lineHeight: 1.2 }}>
-                    {d.strongestSubject.name} ({d.strongestSubject.score}%)
+                    {d.strongestSubject ? `${d.strongestSubject.name} (${d.strongestSubject.score}%)` : 'No scores yet'}
                   </Typography>
                 </Box>
               </Box>
@@ -291,7 +305,7 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
                     Needs Improvement
                   </Typography>
                   <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: 'text.primary', lineHeight: 1.2 }}>
-                    {d.needsImprovement.name} ({d.needsImprovement.score}%)
+                    {d.needsImprovement ? `${d.needsImprovement.name} (${d.needsImprovement.score}%)` : 'Not enough data yet'}
                   </Typography>
                 </Box>
               </Box>
@@ -310,40 +324,53 @@ const AcademicOverview = ({ data = {}, onCardClick }) => {
               <Typography fontWeight="700" sx={{ fontSize: '0.78rem', color: 'text.primary' }}>
                 Class Standing
               </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <EmojiEvents sx={{ fontSize: 14, color: '#9333ea' }} />
-                <Typography fontWeight="800" sx={{ fontSize: '0.82rem', color: '#9333ea' }}>
-                  Top {d.classStanding.rank}%
+              {d.classStanding && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <EmojiEvents sx={{ fontSize: 14, color: '#9333ea' }} />
+                  <Typography fontWeight="800" sx={{ fontSize: '0.82rem', color: '#9333ea' }}>
+                    {ordinalSuffix(d.classStanding.rank)} Position
+                  </Typography>
+                </Box>
+              )}
+            </Stack>
+
+            {d.classStanding ? (
+              <>
+                <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', mb: 1 }}>
+                  Out of {d.classStanding.total} students
                 </Typography>
-              </Box>
-            </Stack>
 
-            <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', mb: 1 }}>
-              Out of {d.classStanding.total} students
-            </Typography>
-
-            {/* Human avatars row — show rank position with colored avatars */}
-            <Stack direction="row" spacing={0.5} justifyContent="center" alignItems="center">
-              {Array.from({ length: 10 }).map((_, i) => {
-                const isTop = i < Math.ceil(d.classStanding.rank / 10);
-                const isMe = i === Math.floor(d.classStanding.rank / 10) - 1;
-                return (
-                  <Avatar
-                    key={i}
-                    sx={{
-                      width: isMe ? 26 : 22,
-                      height: isMe ? 26 : 22,
-                      bgcolor: isMe ? '#9333ea' : isTop ? '#C4B5FD' : '#E5E7EB',
-                      color: isMe ? '#fff' : isTop ? '#7C3AED' : '#9CA3AF',
-                      border: isMe ? '2px solid #9333ea' : 'none',
-                      transition: 'all 0.2s',
-                    }}
-                  >
-                    <PersonOutlined sx={{ fontSize: isMe ? 15 : 12 }} />
-                  </Avatar>
-                );
-              })}
-            </Stack>
+                {/* Human avatars row — percentile band derived from the
+                    real rank/total, not the raw ordinal rank itself (a
+                    rank of 2 out of 45 is top ~4%, not "top 2 of 10"). */}
+                <Stack direction="row" spacing={0.5} justifyContent="center" alignItems="center">
+                  {Array.from({ length: 10 }).map((_, i) => {
+                    const percentile = Math.max(1, Math.round((d.classStanding.rank / d.classStanding.total) * 100));
+                    const isTop = i < Math.ceil(percentile / 10);
+                    const isMe = i === Math.ceil(percentile / 10) - 1;
+                    return (
+                      <Avatar
+                        key={i}
+                        sx={{
+                          width: isMe ? 26 : 22,
+                          height: isMe ? 26 : 22,
+                          bgcolor: isMe ? '#9333ea' : isTop ? '#C4B5FD' : '#E5E7EB',
+                          color: isMe ? '#fff' : isTop ? '#7C3AED' : '#9CA3AF',
+                          border: isMe ? '2px solid #9333ea' : 'none',
+                          transition: 'all 0.2s',
+                        }}
+                      >
+                        <PersonOutlined sx={{ fontSize: isMe ? 15 : 12 }} />
+                      </Avatar>
+                    );
+                  })}
+                </Stack>
+              </>
+            ) : (
+              <Typography sx={{ fontSize: '0.68rem', color: 'text.secondary' }}>
+                Not available yet — positions haven't been generated this term.
+              </Typography>
+            )}
           </Card>
         </Tooltip>
       </Stack>
